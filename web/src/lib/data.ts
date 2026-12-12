@@ -232,12 +232,14 @@ const MODEL: Record<string, string> = {
   'veo-3.1-generate-001': 'Veo 3.1',
   'veo-3.1-fast-generate-001': 'Veo 3.1 Fast',
   'gemini-3-pro-image': 'Nano Banana Pro',
+  'hf-seedance-2.5': 'Seedance 2.5',          // prin Higgsfield (pipeline/app.py)
+  'kling-4': 'Kling 4',
 }
 export const modelLabel = (m: string | null | undefined) => (m ? MODEL[m] ?? m : '–')
 
 export const CUT: Record<string, string> = {
   hard: 'Tăietură simplă', on_action: 'Pe acțiune', match: 'Pe potrivire', j_cut: 'J-cut', l_cut: 'L-cut',
-  smash: 'Bruscă', jump: 'Jump cut', insert: 'Insert',
+  smash: 'Bruscă', jump: 'Jump cut', insert: 'Insert', cut: 'Tăietură simplă',
 }
 export const KIND: Record<string, string> = { ambient: 'Ambient', action: 'Acțiune', dialogue: 'Dialog', documentary: 'Documentar' }
 

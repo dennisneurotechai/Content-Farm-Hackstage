@@ -1,3 +1,5 @@
+// Pagina /briefuri/:id: producția unui brief, pas cu pas. Deschisă din lista Brief-uri și din Scurtmetraj.
+// Citește briefs, scripts, script_progress, jobs, clips, posts, avatars (Realtime + interogare la 15 s); scrie doar aprobarea storyboard-ului (scripts.status).
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -5,6 +7,8 @@ import { CUT, KIND, POST_STATUS, briefStage, initialsOf, mediaUrl, modelLabel, m
 import Modal from '../components/Modal'
 import { Img, LazyVideo } from '../components/Media'
 import Icon from '../components/Icon'
+import PageHeader from '../components/PageHeader'
+import '../styles/briefuri.css'
 
 type Face = { id: string; name: string; sheet_url: string | null }
 type ClipLite = { id: string; variant: string; video_url: string | null; status: string }
@@ -14,26 +18,28 @@ const sum = (js: Job[], pred: (j: Job) => boolean) => js.filter(pred).reduce((t,
 
 const STEP_LABEL: Record<StepState, [string, string]> = { done: ['Gata', 'green'], active: ['În lucru', 'blue'], todo: ['Urmează', 'gray'], fail: ['Oprit', 'red'] }
 
+// Un pas al producției: bulina cu numărul (sau bifa), linia spre pasul următor, titlul, costul, starea și conținutul pasului (miniaturi, note).
 function Step({ n, title, state, cost, last, children }: { n: number; title: string; state: StepState; cost?: number | null; last?: boolean; children?: ReactNode }) {
   return (
-    <div className="story-step">
-      <div className="story-rail">
+    <li className="story-step">
+      <div className="story-rail" aria-hidden="true">
         <span className={`story-dot ${state === 'done' ? 'done' : state === 'active' ? 'active' : state === 'fail' ? 'fail' : ''}`}>{state === 'done' ? <Icon name="check" size={16} /> : n}</span>
         {!last && <span className="story-line" />}
       </div>
       <div className="story-body">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 32 }}>
-          <span className="one-line" style={{ flex: '1 1 0', fontSize: 16, fontWeight: 600 }}>{title}</span>
-          {cost != null && <span className="muted" style={{ fontSize: 13, whiteSpace: 'nowrap' }}>{money(cost)}</span>}
+        <div className="bf-step-head">
+          <span className="one-line">{title}</span>
+          {cost != null && <span className="bf-step-cost">{money(cost)}</span>}
           <span className={`pill pill-${STEP_LABEL[state][1]}`}>{STEP_LABEL[state][0]}</span>
         </div>
-        {children && <div style={{ marginTop: 10 }}>{children}</div>}
+        {children && <div className="bf-step-body">{children}</div>}
       </div>
-    </div>
+    </li>
   )
 }
 
-// Ecranul unui brief (feedback Dennis 13–14): rezumatul eficient sus, apoi producția ca storyline pe pași:
+// Ecranul unui brief (feedback Dennis 13–14, șablonul din docs/17-interfata.md): antetul cu starea, scopul și costul, rezumatul,
+// apoi producția ca listă verticală de pași:
 // Storyboard → Cadre-cheie → Video pe cadru → Montaj final → Publicare, fiecare cu starea, imaginile și costul lui.
 export default function Storyboard() {
   const { id } = useParams()
@@ -94,7 +100,7 @@ export default function Storyboard() {
     else load()
   }
 
-  if (script === undefined) return <div className="card"><div className="skeleton" style={{ height: 240 }} /></div>
+  if (script === undefined) return <div className="card"><div className="skeleton bf-skel-lg" /></div>
 
   const sb = script?.storyboard
   const shots = sb?.shots ?? []
@@ -115,108 +121,126 @@ export default function Storyboard() {
   const s3: StepState = !shots.length || st === 'draft' ? 'todo' : vDone === shots.length ? 'done' : anyFail('video_status') ? 'fail' : vDone || st === 'videos' ? 'active' : 'todo'
   const s4: StepState = clips.some((c) => c.video_url) ? 'done' : montageJobs.some((j) => j.status === 'failed') ? 'fail' : montageJobs.length || st === 'montage' ? 'active' : 'todo'
   const s5: StepState = posts.some((p) => p.status === 'published') ? 'done' : posts.some((p) => p.status === 'failed') ? 'fail' : posts.length || clips.some((c) => c.status === 'approved') ? 'active' : 'todo'
+  const stagePill = stage && <span className={`pill pill-${st === 'hold' ? 'amber' : stage[1]}`}>{st === 'hold' ? 'Oprit de om' : stage[0]}</span>
+
   return (
     <>
-      <div className="title-row" style={{ marginTop: 8 }}>
-        <div><h1>{sb?.title || brief?.subject || 'Brief'}</h1></div>
-        {st === 'draft' && <div className="title-actions"><button type="button" className="btn btn-primary" onClick={() => setConfirm(true)}>Aprobă</button></div>}
-      </div>
-      {err && <div className="alert alert-error" style={{ marginBottom: 16 }}>{err}</div>}
+      {/* Antetul: titlul clipului; sub el starea, scopul și costul; acțiunile: detaliile și „Aprobă” cât timp storyboard-ul așteaptă aprobarea. */}
+      <PageHeader
+        title={sb?.title || brief?.subject || 'Brief'}
+        meta={brief && <>
+          {stagePill}
+          <span className="pill pill-gray">{brief.goal === 'tickets' ? 'Vânzare de bilete' : 'Lansare de piesă'}</span>
+          <span className="bf-cost">Cost <b>{money(real)}</b> din {money(est)} estimat</span>
+        </>}
+        subtitle="Producția clipului, pas cu pas, de la storyboard la publicare."
+        actions={brief && <>
+          <Link to={`/briefuri/${id}/detalii`} className="btn btn-secondary">Detaliile brief-ului</Link>
+          {st === 'draft' && <button type="button" className="btn btn-primary" onClick={() => setConfirm(true)}>Aprobă</button>}
+        </>} />
+      {err && <div className="alert alert-error bf-alert">{err}</div>}
 
+      {/* Rezumatul: ideea (două rânduri) și distribuția cu fețele avatarelor. */}
       {brief && (
-        <section className="card tight" style={{ marginBottom: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'nowrap', overflow: 'hidden', flex: '1 1 260px', minWidth: 0 }}>
-              {stage && <span className={`pill pill-${st === 'hold' ? 'amber' : stage[1]}`}>{st === 'hold' ? 'Oprit de om' : stage[0]}</span>}
-              <span className="pill pill-gray">{brief.goal === 'tickets' ? 'Vânzare de bilete' : 'Lansare de piesă'}</span>
-              {brief.theme && <span className="pill pill-gray one-line" style={{ minWidth: 0 }}>{brief.theme}</span>}
-            </div>
-            <span style={{ fontSize: 14, whiteSpace: 'nowrap' }}><span className="muted">Cost </span><b>{money(real)}</b><span className="muted"> din {money(est)} estimat</span></span>
-          </div>
-          <p className="one-line" style={{ fontSize: 15, color: 'var(--text-2)' }}>{brief.subject}</p>
+        <section className="card tight bf-summary">
+          <p className="bf-idea">{brief.subject}</p>
           {(brief.cast ?? []).length > 0 && (
-            <div style={{ display: 'flex', gap: 16, overflowX: 'auto', scrollbarWidth: 'none' }}>
+            <div className="bf-faces">
               {brief.cast.map((c) => {
                 const f = byId.get(c.avatar_id)
                 const src = mediaUrl(f?.sheet_url ?? null)
                 return (
-                  <div key={c.avatar_id} style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0, maxWidth: 260 }}>
-                    {src ? <Img src={src} alt={f?.name ?? 'Avatar'} className="face" width={40} height={40} style={{ width: 40, height: 40 }} /> : <span className="initials" style={{ width: 40, height: 40, fontSize: 13 }}>{initialsOf(f?.name ?? '?')}</span>}
-                    <span style={{ minWidth: 0 }}>
-                      <span className="one-line" style={{ display: 'block', fontSize: 14, fontWeight: 600 }}>{f?.name ?? 'Avatar'}</span>
-                      <span className="one-line muted" style={{ display: 'block', fontSize: 12 }}>{c.role || (c.presence === 'all' ? 'În toate cadrele' : c.presence === 'once' ? 'O dată' : 'Ocazional')}</span>
+                  <div key={c.avatar_id} className="bf-face">
+                    {src ? <Img src={src} alt={f?.name ?? 'Avatar'} className="face" width={40} height={40} /> : <span className="initials">{initialsOf(f?.name ?? '?')}</span>}
+                    <span>
+                      <b className="one-line">{f?.name ?? 'Avatar'}</b>
+                      <small className="one-line">{c.role || (c.presence === 'all' ? 'În toate cadrele' : c.presence === 'once' ? 'O dată' : 'Ocazional')}</small>
                     </span>
                   </div>
                 )
               })}
             </div>
           )}
-          <Link to={`/briefuri/${id}/detalii`} className="small">Detaliile brief-ului</Link>
         </section>
       )}
 
-      {!script ? (
-        <section className="card empty">
+      {!brief && !script ? (
+        <section className="card empty bf-empty">
           <span className="bubble"><Icon name="doc" size={30} /></span>
-          <h2 style={{ fontSize: 20 }}>{stage?.[0] ?? 'Se scrie'}</h2>
-          <p className="muted">{brief?.status === 'failed' ? 'Scenariul nu s-a putut scrie.' : 'Claude scrie storyboard-ul; apare aici în câteva minute.'}</p>
+          <h2>Brief-ul nu există</h2>
+          <p className="muted">Poate a fost șters. Întoarce-te la lista de brief-uri.</p>
+        </section>
+      ) : !script ? (
+        <section className="card empty bf-empty">
+          <span className="bubble"><Icon name="doc" size={30} /></span>
+          <h2>{stage?.[0] ?? 'Se scrie'}</h2>
+          <p className="muted">{brief?.status === 'failed' ? 'Scenariul nu s-a putut scrie.' : 'Sistemul scrie storyboard-ul; apare aici în câteva minute.'}</p>
         </section>
       ) : (
-        <section className="card" style={{ paddingBottom: 8 }}>
-          <div className="story">
+        // Pașii producției, de sus în jos; miniaturile fiecărui pas în aceeași grilă regulată.
+        <section className="card bf-flow">
+          <ol className="story">
             <Step n={1} title={`Storyboard · ${shots.length} cadre`} state={s1} cost={sum(jobs, (j) => j.type === 'script.write')}>
-              {st === 'hold' && <div className="alert" style={{ background: 'rgba(196,120,0,0.1)', color: '#8a5300' }}>Oprit de om înainte de producție.</div>}
+              {st === 'hold' && <div className="alert bf-hold">Oprit de om înainte de producție.</div>}
               {st === 'draft' && <p className="muted small">Verifică cadrele de mai jos, apoi „Aprobă”; producția pornește singură.</p>}
             </Step>
             <Step n={2} title={`Cadre-cheie · ${kfDone} din ${shots.length}`} state={s2} cost={sum(jobs, (j) => ['keyframe', 'image.t2i', 'image.edit'].includes(j.type))}>
-              {kfDone > 0 && <div className="strip">{progress.filter((p) => p.keyframe_url).map((p) => <a key={p.shot_index} href={p.keyframe_url!} target="_blank" rel="noreferrer" className="strip-item"><Img src={p.keyframe_url!} alt={`Cadrul ${p.shot_index}`} /></a>)}</div>}
+              {kfDone > 0 && <div className="bf-thumbs">{progress.filter((p) => p.keyframe_url).map((p) => (
+                <a key={p.shot_index} href={p.keyframe_url!} target="_blank" rel="noreferrer" className="bf-thumb" aria-label={`Cadrul-cheie ${p.shot_index}, deschide imaginea`}>
+                  <Img src={p.keyframe_url!} alt={`Cadrul ${p.shot_index}`} />
+                  <span className="bf-tag">{p.shot_index}</span>
+                </a>
+              ))}</div>}
             </Step>
             <Step n={3} title={`Video pe cadru · ${vDone} din ${shots.length}`} state={s3} cost={sum(jobs, (j) => j.type === 'video.generate')}>
-              {vDone > 0 && <div className="strip">{progress.filter((p) => p.video_url).map((p) => (
-                <a key={p.shot_index} href={p.video_url!} target="_blank" rel="noreferrer" className="strip-item">
+              {vDone > 0 && <div className="bf-thumbs">{progress.filter((p) => p.video_url).map((p) => (
+                <a key={p.shot_index} href={p.video_url!} target="_blank" rel="noreferrer" className="bf-thumb" aria-label={`Video, cadrul ${p.shot_index}, deschide clipul`}>
                   {p.keyframe_url ? <Img src={p.keyframe_url} alt={`Video, cadrul ${p.shot_index}`} /> : <LazyVideo src={`${p.video_url}#t=0.5`} />}
-                  <span className="glass-tag" style={{ top: 'auto', bottom: 4, left: 4, padding: '2px 6px', fontSize: 10 }}>{modelLabel(p.video_model).replace('Seedance ', 'S').replace('Veo 3.1', 'Veo')}</span>
+                  <span className="bf-tag">{p.shot_index}</span>
+                  <span className="bf-play"><Icon name="play" size={12} /></span>
                 </a>
               ))}</div>}
             </Step>
             <Step n={4} title={`Montaj final${clips.length ? ` · ${clips.length} variante` : ''}`} state={s4} cost={sum(jobs, (j) => j.type.startsWith('montage.') || j.type === 'sfx.generate')}>
-              {clips.length > 0 && <div className="strip">{clips.map((c) => (
-                <Link key={c.id} to={`/clipuri/${c.id}`} className="strip-item" style={{ flexBasis: 80 }}>
+              {clips.length > 0 && <div className="bf-thumbs">{clips.map((c) => (
+                <Link key={c.id} to={`/clipuri/${c.id}`} className="bf-thumb" aria-label={`Varianta ${c.variant}`}>
                   {c.video_url ? <LazyVideo src={`${mediaUrl(c.video_url)}#t=0.5`} /> : null}
-                  <span className="glass-tag" style={{ top: 'auto', bottom: 4, left: 4, padding: '2px 6px', fontSize: 10 }}>{c.variant}</span>
+                  <span className="bf-tag">{c.variant}</span>
+                  <span className="bf-play"><Icon name="play" size={12} /></span>
                 </Link>
               ))}</div>}
             </Step>
             <Step n={5} title="Publicare" state={s5} last>
-              {posts.length > 0 ? posts.map((p) => {
+              {posts.length > 0 ? <div className="bf-people">{posts.map((p) => {
                 const [l, t] = POST_STATUS[p.status]
                 return (
                   <div key={p.id} className="row-line">
-                    <span className="one-line" style={{ flex: '1 1 0' }}>{platformLabel(p.platform)}</span>
-                    {p.url && <a href={p.url} target="_blank" rel="noreferrer" className="small">Vezi</a>}
+                    <span className="one-line bf-cast-name">{platformLabel(p.platform)}</span>
+                    {p.url && <a href={p.url} target="_blank" rel="noreferrer" className="small">Vezi postarea</a>}
                     <span className={`pill pill-${t}`}>{l}</span>
                   </div>
                 )
-              }) : <p className="muted small">Pornește singură când aprobi un clip.</p>}
+              })}</div> : <p className="muted small">Pornește singură când aprobi un clip.</p>}
             </Step>
-          </div>
+          </ol>
         </section>
       )}
 
+      {/* Cadrele storyboard-ului, desfășurate cât timp așteaptă aprobarea. */}
       {shots.length > 0 && (
-        <details className="card tight" style={{ marginTop: 20 }} open={st === 'draft'}>
-          <summary style={{ cursor: 'pointer', fontSize: 17, fontWeight: 600 }}>Cadrele · {shots.length}</summary>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 0, marginTop: 8 }}>
+        <details className="card tight bf-shots" open={st === 'draft'}>
+          <summary>Cadrele · {shots.length}</summary>
+          <div className="bf-shots-list">
             {shots.map((s) => {
               const p = prog.get(s.index)
               return (
-                <div key={s.index} className="row-line" style={{ alignItems: 'flex-start', gap: 14 }}>
-                  <div className="strip-item" style={{ flexBasis: 56 }}>{p?.keyframe_url && <Img src={p.keyframe_url} alt={`Cadrul ${s.index}`} />}<span className="shot-num">{s.index}</span></div>
-                  <div style={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                    <div style={{ fontSize: 15, fontWeight: 600 }}>{s.action || `Cadrul ${s.index}`}</div>
-                    <div className="one-line muted" style={{ fontSize: 12 }}>{[KIND[s.kind ?? ''] ?? s.kind, s.duration_s ? `${s.duration_s} s` : null, s.cut_in ? CUT[s.cut_in.type] ?? s.cut_in.type : null, `${modelLabel(p?.video_model ?? s.route?.model)} · ${money(p?.video_cost_usd ?? s.route?.est_cost_usd)}`].filter(Boolean).join(' · ')}</div>
-                    {(s.dialogue ?? []).map((d, i) => <div key={i} style={{ fontSize: 14, color: 'var(--text-2)' }}>„{d.line}”</div>)}
-                    {p?.error && <div className="alert alert-error" style={{ fontSize: 13 }}>{p.error}</div>}
+                <div key={s.index} className="row-line bf-shot">
+                  <div className="bf-thumb">{p?.keyframe_url && <Img src={p.keyframe_url} alt={`Cadrul ${s.index}`} />}<span className="bf-tag">{s.index}</span></div>
+                  <div className="bf-shot-body">
+                    <b>{s.action || `Cadrul ${s.index}`}</b>
+                    <small className="one-line">{[KIND[s.kind ?? ''] ?? s.kind, s.duration_s ? `${s.duration_s} s` : null, s.cut_in ? CUT[s.cut_in.type] ?? s.cut_in.type : null, modelLabel(p?.video_model ?? s.route?.model), (p?.video_cost_usd ?? s.route?.est_cost_usd) != null ? money(p?.video_cost_usd ?? s.route?.est_cost_usd) : null].filter(Boolean).join(' · ')}</small>
+                    {(s.dialogue ?? []).map((d, i) => <q key={i}>{d.line}</q>)}
+                    {p?.error && <div className="alert alert-error">{p.error}</div>}
                   </div>
                 </div>
               )
@@ -226,7 +250,7 @@ export default function Storyboard() {
       )}
 
       {confirm && (
-        <Modal title="Pornești producția?" text={`${shots.length} cadre. Cost video estimat ${money(est)}; cel real se scrie la fiecare job.`}
+        <Modal title="Pornești producția?" text={`${shots.length} cadre. Cost video estimat ${money(est)}; costul real se scrie la fiecare pas.`}
           onClose={() => setConfirm(false)}
           actions={<><button type="button" className="btn btn-secondary" onClick={() => setConfirm(false)}>Înapoi</button><button type="button" className="btn btn-primary" onClick={approve}>Pornește</button></>} />
       )}

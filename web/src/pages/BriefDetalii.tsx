@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { when, type Brief, type ScriptFull } from '../lib/data'
+import { initialsOf, when, type Brief, type ScriptFull } from '../lib/data'
+import PageHeader from '../components/PageHeader'
+import '../styles/briefuri.css'
 
-// Pagina secundară a brief-ului: ideea întreagă, brief-ul creativ scris de Claude, distribuția, textul postării.
+// Pagina /briefuri/:id/detalii, deschisă din pagina brief-ului: ideea întreagă, brief-ul creativ scris de Claude, textul postării
+// ca listă etichetă–valoare, distribuția în coloana laterală (docs/17-interfata.md). Doar citește briefs, scripts, avatars.
 export default function BriefDetalii() {
   const { id } = useParams()
   const [brief, setBrief] = useState<Brief | null>(null)
@@ -30,7 +33,7 @@ export default function BriefDetalii() {
 
   const sb = script?.storyboard
   const rows: [string, string | null | undefined][] = brief ? [
-    ['Ideea de la om', brief.subject],
+    ['Ideea', brief.subject],
     ['Scopul', brief.goal === 'tickets' ? 'Vânzare de bilete' : 'Lansare de piesă'],
     ['Tema', brief.theme],
     ['Linkul de bilet', brief.ticket_url],
@@ -38,34 +41,45 @@ export default function BriefDetalii() {
     ['Cârligul, primele 2 s', sb?.hook],
     ['Limbajul vizual', sb?.visual_language ? [sb.visual_language.palette, sb.visual_language.light, sb.visual_language.film, sb.visual_language.lenses].filter(Boolean).join(' · ') : null],
     ['Muzica', sb?.music?.asset ? `${sb.music.asset.split('/').pop()}${sb.music.drop_at_shot ? ` · drop pe cadrul ${sb.music.drop_at_shot}` : ''}` : null],
-    ['CTA', sb?.cta?.text ? `${sb.cta.text}${sb.cta.url ? ` · ${sb.cta.url}` : ''}` : null],
+    ['Îndemnul final', sb?.cta?.text ? `${sb.cta.text}${sb.cta.url ? ` · ${sb.cta.url}` : ''}` : null],
     ['Textul postării', sb?.caption],
-    ['Creat', when(brief.created_at)],
   ] : []
 
   return (
     <>
-      <div className="title-row" style={{ marginTop: 8 }}><div><h1>Detaliile brief-ului</h1></div></div>
-      {!brief ? <div className="card"><div className="skeleton" style={{ height: 200 }} /></div> : (
-        <div className="cols">
-          <section className="card tight col-main" style={{ gap: 0 }}>
-            {rows.filter(([, v]) => v).map(([k, v]) => (
-              <div key={k} className="row-line" style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
-                <span className="muted" style={{ flex: '0 0 170px', fontSize: 13, fontWeight: 600 }}>{k}</span>
-                <span style={{ flex: '1 1 260px', fontSize: 15, lineHeight: 1.45, overflowWrap: 'anywhere' }}>{v}</span>
-              </div>
-            ))}
+      <PageHeader title={sb?.title || 'Detaliile brief-ului'}
+        subtitle="Ideea scrisă de om și brief-ul creativ scris de sistem pe baza ei."
+        meta={brief && <>
+          <span className="pill pill-gray">{brief.goal === 'tickets' ? 'Vânzare de bilete' : 'Lansare de piesă'}</span>
+          <span>Creat {when(brief.created_at)}</span>
+        </>} />
+      {!brief ? <div className="card"><div className="skeleton bf-skel" /></div> : (
+        <div className="bf-layout">
+          {/* Coloana principală: lista etichetă–valoare, doar câmpurile completate. */}
+          <section className="card bf-main">
+            <dl className="bf-kv">
+              {rows.filter(([, v]) => v).map(([k, v]) => (
+                <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+              ))}
+            </dl>
           </section>
-          <aside className="card tight col-side">
-            <h2 style={{ marginBottom: 6 }}>Distribuția</h2>
-            {(brief.cast ?? []).length === 0 && <p className="muted small">Personajele le inventează sistemul din idee.</p>}
-            {(brief.cast ?? []).map((c) => (
-              <div key={c.avatar_id} className="row-line" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
-                <b>{names[c.avatar_id] ?? 'Avatar'}</b>
-                <span className="muted small">{[c.role, c.presence === 'all' ? 'în toate cadrele' : c.presence === 'once' ? 'o dată' : 'ocazional'].filter(Boolean).join(' · ')}</span>
-                {c.role_reference && <span className="muted small">Referință internă: {c.role_reference}</span>}
+          {/* Coloana laterală: distribuția, cu rolul, cât apare și referința internă. */}
+          <aside className="card tight">
+            <div className="bf-sec-head"><div><h2>Distribuția</h2></div></div>
+            {(brief.cast ?? []).length === 0 ? <p className="muted small">Personajele le inventează sistemul din idee.</p> : (
+              <div className="bf-people">
+                {brief.cast.map((c) => (
+                  <div key={c.avatar_id} className="row-line bf-person">
+                    <span className="initials bf-init">{initialsOf(names[c.avatar_id] ?? '?')}</span>
+                    <div>
+                      <b>{names[c.avatar_id] ?? 'Avatar'}</b>
+                      <small>{[c.role, c.presence === 'all' ? 'în toate cadrele' : c.presence === 'once' ? 'o dată' : 'ocazional'].filter(Boolean).join(' · ')}</small>
+                      {c.role_reference && <small>Referință internă: {c.role_reference}</small>}
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
+            )}
           </aside>
         </div>
       )}

@@ -490,3 +490,5 @@ textarea.input { border-radius: 20px; resize: vertical; line-height: 1.5; }
 
 /* Filele din antet (.seg cu legături) pe telefon: ținta de atingere de 44 px, ca la butoane. */
 @media (max-width: 720px) { .seg a { min-height: 44px; display: inline-flex; align-items: center; } }
+/* Toolbar pe telefon: căutarea se poate strânge, ca butonul de filtre să nu iasă din ecran. */
+@media (max-width: 720px) { .toolbar .search.compact { min-width: 0; } }

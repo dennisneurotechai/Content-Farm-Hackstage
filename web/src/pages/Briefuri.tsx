@@ -1,3 +1,4 @@
+// Pagina /briefuri: lista brief-urilor cu starea fiecăruia. Folosită din meniul principal; citește briefs, scripts, clips din Supabase.
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -5,11 +6,15 @@ import { briefStage, when, type Brief, type Script } from '../lib/data'
 import Icon from '../components/Icon'
 import { useSticky } from '../lib/cache'
 import FilterBar from '../components/FilterBar'
+import PageHeader from '../components/PageHeader'
+import Toolbar from '../components/Toolbar'
+import '../styles/briefuri.css'
 
 type Row = { b: Brief; s?: Script; clip: boolean }
 type Filter = 'all' | 'review' | 'work' | 'failed'
 
-// Lista brief-urilor (docs/design/ecrane/Briefuri.dc.html). `briefs` nu e în Realtime, deci interogare la 5 s.
+// Lista brief-urilor, șablonul din docs/17-interfata.md: PageHeader, Toolbar (căutare + filtrul de stare), tabel pe desktop,
+// rânduri compacte pe telefon. `briefs` nu e în Realtime, deci interogare la 5 s. Doar citește (briefs, scripts, clips).
 export default function Briefuri() {
   const created = (useLocation().state as { created?: boolean } | null)?.created
   const [rows, setRows] = useSticky<Row[] | null>('briefuri', null)
@@ -47,53 +52,57 @@ export default function Briefuri() {
   const count = (f: Filter) => staged.filter((r) => f === 'failed' ? r.st[1] === 'red' : f === 'review' ? r.st[0] === 'Storyboard de aprobat' || r.st[0] === 'Clip montat' : r.st[1] === 'blue' && r.st[0] !== 'Storyboard de aprobat').length
   const link = (r: Row) => (r.s ? `/briefuri/${r.b.id}` : '/briefuri')
 
+  const title = (r: Row) => r.s?.storyboard?.title || r.b.subject
+  const goal = (r: Row) => (r.b.goal === 'tickets' ? 'Vânzare de bilete' : 'Lansare de piesă')
+
   return (
     <>
-      <div className="title-row">
-        <div>
-          <h1>Brief-uri</h1>
-          <p>Fiecare idee, de la brief la clip. Statusul vine din pipeline și se actualizează singur.</p>
-        </div>
+      <PageHeader title="Brief-uri" subtitle="Fiecare idee, de la brief la clip; starea se actualizează singură." />
+
+      {created && <div className="alert alert-ok fade-in bf-alert">Brief-ul a pornit. Apare aici cu starea lui; storyboard-ul vine în câteva minute.</div>}
+      {err && <div className="alert alert-error bf-alert">Nu se încarcă lista: {err}</div>}
+
+      {/* Un singur rând de control: căutarea în stânga, filtrul de stare în dreapta (pe telefon, meniu compact). */}
+      <div className="bf-toolbar">
+      <Toolbar search={q} onSearch={setQ} placeholder="Caută un brief">
+        <FilterBar value={filter} onChange={setFilter}
+          options={([['all', 'Toate'], ['review', 'De aprobat'], ['work', 'În lucru'], ['failed', 'Eșuate']] as [Filter, string][]).map(([f, l]) => [f, f !== 'all' && rows ? `${l} · ${count(f)}` : l] as [Filter, string])} />
+      </Toolbar>
       </div>
 
-      {created && <div className="alert alert-ok fade-in" style={{ marginBottom: 16 }}>Brief-ul a pornit. Apare aici cu statusul lui; storyboard-ul vine în câteva minute.</div>}
-      {err && <div className="alert alert-error" style={{ marginBottom: 16 }}>Nu se încarcă lista: {err}</div>}
-
-      <label className="search"><Icon name="search" size={18} /><input type="search" aria-label="Caută un brief" placeholder="Caută un brief" value={q} onChange={(e) => setQ(e.target.value)} /></label>
-      <FilterBar value={filter} onChange={setFilter}
-        options={([['all', 'Toate'], ['review', 'De aprobat'], ['work', 'În lucru'], ['failed', 'Eșuate']] as [Filter, string][]).map(([f, l]) => [f, f !== 'all' && rows ? `${l} · ${count(f)}` : l] as [Filter, string])} />
-
       {rows === null ? (
-        <div className="card"><div className="skeleton" style={{ height: 180 }} /></div>
+        <div className="card"><div className="skeleton bf-skel" /></div>
       ) : shown.length === 0 ? (
-        <section className="card empty">
+        // Ecranul gol: un buton spre creare doar când nu există niciun brief; când filtrul nu prinde nimic, fără buton.
+        <section className="card empty bf-empty">
           <span className="bubble"><Icon name="doc" size={30} /></span>
-          <h2 style={{ fontSize: 20 }}>{rows.length ? 'Nimic aici' : 'Niciun brief încă'}</h2>
-          <p className="muted">Scrie o idee; pipeline-ul o transformă în storyboard.</p>
-          <Link to="/briefuri/nou" className="btn btn-primary">+ Brief</Link>
+          <h2>{rows.length ? 'Niciun brief aici' : 'Niciun brief încă'}</h2>
+          <p className="muted">{rows.length ? 'Schimbă filtrul sau caută alt titlu.' : 'Scrie o idee; sistemul o transformă în storyboard, apoi în clip.'}</p>
+          {!rows.length && <Link to="/briefuri/nou" className="btn btn-primary">Scrie primul brief</Link>}
         </section>
       ) : (
         <>
-          <section className="card hide-mobile" style={{ padding: '12px 8px 8px' }}>
+          {/* Desktop: un card cu tabel. */}
+          <section className="card hide-mobile bf-table-card">
             <div className="table-wrap">
-              <table className="table">
+              <table className="table bf-table">
                 <thead>
                   <tr>
-                    <th scope="col" style={{ width: '40%' }}>Brief-ul</th>
-                    <th scope="col" style={{ width: '16%' }}>Scopul</th>
-                    <th scope="col" style={{ width: '26%' }}>Unde e</th>
-                    <th scope="col" style={{ width: '18%' }}>Actualizat</th>
+                    <th scope="col" className="c-title">Brief-ul</th>
+                    <th scope="col" className="c-goal">Scopul</th>
+                    <th scope="col" className="c-stage">Starea</th>
+                    <th scope="col" className="c-when">Actualizat</th>
                   </tr>
                 </thead>
                 <tbody>
                   {shown.map((r) => (
                     <tr key={r.b.id}>
-                      <th scope="row"><Link to={link(r)} className="ellipsis" style={{ display: 'block', color: 'inherit', textDecoration: 'none', maxWidth: 420 }}>{r.s?.storyboard?.title || r.b.subject}</Link></th>
-                      <td className="muted">{r.b.goal === 'tickets' ? 'Vânzare de bilete' : 'Lansare de piesă'}</td>
+                      <th scope="row"><Link to={link(r)} className="ellipsis">{title(r)}</Link></th>
+                      <td className="muted">{goal(r)}</td>
                       <td>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
+                        <div className="bf-stage">
                           <span className={`pill pill-${r.st[1]}`}>{r.st[0]}</span>
-                          <span className="muted" style={{ fontSize: 12 }}>{r.st[2]}</span>
+                          <small>{r.st[2]}</small>
                         </div>
                       </td>
                       <td className="muted">{when(r.b.updated_at)}</td>
@@ -103,15 +112,20 @@ export default function Briefuri() {
               </table>
             </div>
           </section>
-          <div className="show-mobile" style={{ flexDirection: 'column', gap: 10 }}>
-            {shown.map((r) => (
-              <Link key={r.b.id} to={link(r)} className="card" style={{ padding: 14, textDecoration: 'none', color: 'inherit', display: 'block' }}>
-                <div className="ellipsis" style={{ fontSize: 15, fontWeight: 600 }}>{r.s?.storyboard?.title || r.b.subject}</div>
-                <div className="muted" style={{ fontSize: 12, margin: '2px 0 8px' }}>{r.b.goal === 'tickets' ? 'Bilete' : 'Piesă'} · {when(r.b.updated_at)}</div>
-                <span className={`pill pill-${r.st[1]}`}>{r.st[0]}</span>
-              </Link>
-            ))}
-          </div>
+          {/* Telefon: același card, rânduri compacte (titlu, scop și dată; starea în dreapta). */}
+          <section className="card show-mobile bf-mlist">
+            <div className="bf-people">
+              {shown.map((r) => (
+                <Link key={r.b.id} to={link(r)} className="row-line bf-mrow">
+                  <div>
+                    <b className="one-line">{title(r)}</b>
+                    <small className="one-line">{r.b.goal === 'tickets' ? 'Bilete' : 'Piesă'} · {when(r.b.updated_at)}</small>
+                  </div>
+                  <span className={`pill pill-${r.st[1]}`}>{r.st[0]}</span>
+                </Link>
+              ))}
+            </div>
+          </section>
         </>
       )}
     </>

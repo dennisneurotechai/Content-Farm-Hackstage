@@ -19,7 +19,7 @@ export default function FilterBar<T extends string>({ value, options, onChange }
         {open && (
           <>
             <div className="menu-back" onClick={() => setOpen(false)} />
-            <div className="menu" role="menu" style={{ left: 0, right: 'auto', width: 260 }}>
+            <div className="menu" role="menu" style={{ right: 0, left: 'auto', width: 'min(260px, calc(100vw - 32px))' }}>
               {options.map(([k, l]) => (
                 <button key={k} type="button" role="menuitemradio" aria-checked={value === k} className="menu-item"
                   style={value === k ? { fontWeight: 600, background: 'rgba(46,68,206,0.07)' } : undefined}

@@ -1,0 +1,157 @@
+/* Grupul „Brief-uri” (docs/17-interfata.md, regula 6): stilurile paginilor Briefuri, BriefNou, Storyboard, BriefDetalii, Scurtmetraj.
+   Importat din fiecare dintre aceste pagini. Toate clasele au prefixul `bf-`, ca să nu atingă alte pagini; ce e comun stă în index.css. */
+
+/* ───── Așezarea: coloana principală + coloana laterală de 320 px; pe telefon, laterala coboară sub cea principală ───── */
+.bf-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+.bf-main, .bf-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+@media (max-width: 960px) { .bf-layout { grid-template-columns: minmax(0, 1fr); } }
+
+/* Mesajele de sub antet (brief pornit, eroare la încărcare) */
+.bf-alert { margin-bottom: 16px; }
+
+/* Titlul unei secțiuni dintr-un card, cu o propoziție de context și, opțional, o acțiune în dreapta */
+.bf-sec-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.bf-sec-head > div { flex: 1 1 0; min-width: 0; }
+.bf-sec-head h2 { font-size: 17px; }
+.bf-sec-head p { margin-top: 2px; font-size: 13px; color: var(--muted); }
+
+/* ───── Formulare ───── */
+.bf-fields { display: flex; flex-direction: column; gap: 20px; }
+.bf-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; }
+.bf-opt { font-weight: 400; color: var(--muted); }
+.bf-help { margin-top: 8px; font-size: 13px; color: var(--muted); }
+select.bf-select { appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%235b6170' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 16px center; }
+/* Rândul de final al formularului: nota în stânga, butonul principal în dreapta */
+.bf-submit { display: flex; align-items: center; gap: 16px; justify-content: flex-end; }
+.bf-submit p { flex: 1 1 0; min-width: 0; font-size: 13px; color: var(--muted); }
+/* Durata scurtmetrajului: slider + valoarea, pe un rând */
+.bf-range { display: flex; align-items: center; gap: 16px; }
+.bf-range .range { flex: 1 1 0; min-width: 0; }
+.bf-range b { flex: 0 0 auto; min-width: 72px; text-align: right; font-size: 15px; }
+@media (max-width: 720px) {
+  .bf-row { grid-template-columns: minmax(0, 1fr); }
+  .bf-submit { flex-direction: column; align-items: stretch; }
+  .bf-submit .btn { width: 100%; }
+  /* Pe telefon, „Pornește” stă doar la finalul formularului, nu și în antet. */
+  .bf-head-submit { display: none; }
+}
+
+/* Distribuția din formular: alegerea avatarului și rândurile cu rol */
+.bf-picker { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 12px; margin-bottom: 16px; }
+.bf-picker .muted { padding: 8px 6px; font-size: 13px; }
+.bf-cast { display: flex; flex-direction: column; gap: 12px; }
+.bf-cast-item { display: flex; gap: 16px; padding: 16px; align-items: flex-start; }
+.bf-cast-body { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.bf-cast-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.bf-cast-name { flex: 1 1 0; min-width: 0; font-size: 16px; font-weight: 600; }
+.bf-cast-item .seg.small { background: var(--surface); }
+.bf-init-sm { width: 28px; height: 28px; font-size: 11px; }
+.bf-init { width: 44px; height: 44px; font-size: 13px; }
+@media (max-width: 720px) {
+  .bf-cast-item { gap: 12px; padding: 12px; }
+  .bf-cast-item > .initials { display: none; }
+  .bf-cast-top .seg.small { order: 3; width: 100%; display: flex; }
+  .bf-cast-top .seg.small button { flex: 1; }
+}
+
+/* ───── Pașii (coloana laterală a formularelor) ───── */
+.bf-steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px; font-size: 14px; color: var(--text-2); }
+.bf-steps li { display: flex; gap: 12px; align-items: flex-start; line-height: 1.4; }
+.bf-steps li > span:first-child { flex: 0 0 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 600; background: rgba(46, 68, 206, 0.1); color: var(--royal); margin-top: -3px; }
+.bf-note { font-size: 12px; color: var(--muted); padding: 0 8px; }
+
+/* ───── Lista de brief-uri ───── */
+.bf-table-card { padding: 12px 8px 8px; }
+.bf-table .c-title { width: 44%; }
+.bf-table .c-goal { width: 16%; }
+.bf-table .c-stage { width: 24%; }
+.bf-table .c-when { width: 16%; }
+.bf-table tbody tr { transition: background 0.15s; }
+@media (hover: hover) { .bf-table tbody tr:hover { background: rgba(7, 11, 30, 0.02); } }
+.bf-table a { display: block; max-width: 460px; color: inherit; text-decoration: none; }
+.bf-stage { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.bf-stage small { font-size: 12px; color: var(--muted); }
+/* Căutarea din Toolbar se poate strânge sub lățimea naturală a câmpului (altfel, la 390 px, „Filtre” iese din ecran cu ~10 px).
+   Reparația locală a grupului; locul ei corect e regula `.toolbar .search.compact` din index.css. */
+.bf-toolbar .toolbar .search.compact { min-width: 0; }
+.bf-toolbar .toolbar .search.compact input { width: 100%; }
+/* Pe telefon: un singur card cu rânduri compacte (titlu + scop/dată, starea în dreapta) */
+.bf-mlist { padding: 4px 16px; flex-direction: column; }
+.bf-mrow { min-height: 64px; color: inherit; text-decoration: none; }
+.bf-mrow > div { flex: 1 1 0; min-width: 0; }
+.bf-mrow b { display: block; font-size: 15px; font-weight: 600; }
+.bf-mrow small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+.bf-empty h2 { font-size: 20px; }
+.bf-empty p { max-width: 420px; }
+
+/* ───── Pagina brief-ului: rezumatul ───── */
+.bf-summary { display: flex; flex-direction: column; gap: 16px; margin-bottom: 24px; }
+.bf-idea { font-size: 15px; line-height: 1.5; color: var(--text-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.bf-faces { display: flex; gap: 20px; flex-wrap: wrap; }
+.bf-face { display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 280px; }
+.bf-face img, .bf-face .initials { width: 40px; height: 40px; font-size: 13px; }
+.bf-face > span:last-child { min-width: 0; }
+.bf-face b { display: block; font-size: 14px; font-weight: 600; }
+.bf-face small { display: block; font-size: 12px; color: var(--muted); }
+.bf-cost b { color: var(--text); font-weight: 600; }
+
+/* Pașii producției: listă verticală cu linia de legătură (story-* din index.css) */
+.bf-flow { padding-bottom: 8px; }
+.bf-flow .story { margin: 0; padding: 0; list-style: none; }
+.bf-flow .story-body { padding-bottom: 28px; }
+.bf-step-head { display: flex; align-items: center; gap: 10px; min-height: 32px; }
+.bf-step-head > span:first-child { flex: 1 1 0; font-size: 16px; font-weight: 600; }
+/* Pe telefon, titlul pasului se rupe pe două rânduri în loc să fie tăiat. */
+@media (max-width: 720px) { .bf-step-head > span:first-child { white-space: normal; font-size: 15px; line-height: 1.3; } }
+.bf-step-cost { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.bf-step-body { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.bf-hold { background: rgba(196, 120, 0, 0.1); color: #8a5300; }
+
+/* Miniaturile: grilă regulată, toate de aceeași mărime, 9:16 */
+.bf-thumbs { display: grid; grid-template-columns: repeat(auto-fill, 80px); gap: 8px; }
+.bf-thumb { position: relative; aspect-ratio: 9 / 16; border-radius: 12px; overflow: hidden; background: #1b2554; display: block; }
+.bf-thumb img, .bf-thumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bf-thumb .bf-tag { position: absolute; left: 4px; bottom: 4px; padding: 2px 7px; border-radius: 999px; background: rgba(7, 11, 30, 0.55); backdrop-filter: blur(8px); color: #fff; font-size: 11px; font-weight: 600; }
+.bf-thumb .bf-play { position: absolute; right: 4px; top: 4px; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(7, 11, 30, 0.45); color: #fff; }
+@media (max-width: 720px) { .bf-thumbs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* Cadrele storyboard-ului, desfășurabile */
+.bf-shots { margin-top: 24px; }
+.bf-shots summary { cursor: pointer; font-size: 17px; font-weight: 600; list-style-position: inside; }
+.bf-shots-list { margin-top: 8px; }
+.bf-shot { align-items: flex-start; gap: 14px; }
+.bf-shot .bf-thumb { flex: 0 0 56px; }
+.bf-shot-body { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.bf-shot-body b { font-size: 15px; font-weight: 600; }
+.bf-shot-body small { font-size: 12px; color: var(--muted); }
+.bf-shot-body q { font-size: 14px; color: var(--text-2); quotes: '„' '”'; }
+.bf-shot .alert { font-size: 13px; }
+
+/* ───── Detaliile brief-ului: listă etichetă–valoare ───── */
+.bf-kv { margin: 0; }
+.bf-kv > div { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); }
+.bf-kv > div:first-child { border-top: 0; padding-top: 0; }
+.bf-kv > div:last-child { padding-bottom: 0; }
+.bf-kv dt { font-size: 13px; font-weight: 600; color: var(--muted); padding-top: 2px; }
+.bf-kv dd { margin: 0; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-line; }
+.bf-kv a { overflow-wrap: anywhere; }
+@media (max-width: 720px) { .bf-kv > div { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+.bf-people { display: flex; flex-direction: column; }
+.bf-person { align-items: flex-start; }
+.bf-person > div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bf-person b { font-size: 15px; }
+.bf-person small { font-size: 13px; color: var(--muted); line-height: 1.4; }
+
+/* ───── Scurtmetrajele existente ───── */
+.bf-film-head { display: flex; align-items: center; gap: 12px; }
+.bf-film-head > div { flex: 1 1 0; min-width: 0; }
+.bf-film-head .bf-pills { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.bf-scenes { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.bf-scene { display: flex; align-items: center; gap: 12px; padding: 10px 14px; min-height: 44px; color: inherit; text-decoration: none; }
+.bf-scene > b { width: 18px; color: var(--royal); }
+.bf-scene > span:nth-child(2) { flex: 1 1 0; font-weight: 600; }
+.bf-skel { height: 160px; }
+.bf-skel-lg { height: 240px; }

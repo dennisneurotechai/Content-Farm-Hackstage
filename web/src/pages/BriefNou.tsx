@@ -1,12 +1,17 @@
+// Pagina /briefuri/nou: formularul „Clip dintr-o idee”, deschis din „+ Creează” sau din paginile care trimit o idee precompletată (state.idea).
+// Citește avatars; scrie un rând nou în briefs. Exportă și NextSteps, coloana laterală folosită și de Scurtmetraj.
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { initialsOf, type Avatar, type CastItem, type Presence } from '../lib/data'
+import PageHeader from '../components/PageHeader'
+import '../styles/briefuri.css'
 
 const PRESENCE: [Presence, string][] = [['all', 'În toate cadrele'], ['occasional', 'Ocazional'], ['once', 'O dată']]
-const STEPS = ['Brief creativ, de aprobat', 'Storyboard, aprobat pe cadre', 'Cadre-cheie, video cu voce', 'Montaj și variante, în Clipuri']
+// Pașii din coloana laterală, în ordinea în care se întâmplă după „Pornește”.
+const STEPS = ['Brief-ul creativ, de aprobat', 'Storyboard-ul, aprobat pe cadre', 'Cadrele-cheie și video cu voce', 'Montajul și variantele, în Clipuri']
 
-// Brief nou (docs/design/ecrane/Main.dc.html): ideea scrisă liber, scopul, limba, tema, distribuția.
+// Brief nou: ideea scrisă liber, scopul, limba, tema, distribuția; coloana principală + pașii în coloana laterală (docs/17-interfata.md).
 // Scrie un rând în `briefs` cu status 'new'; pipeline-ul lui Dennis îl ia de acolo.
 export default function BriefNou() {
   const nav = useNavigate()
@@ -51,32 +56,34 @@ export default function BriefNou() {
     else nav('/briefuri', { state: { created: true } })
   }
 
-  return (
-    <form onSubmit={submit}>
-      <div className="title-row">
-        <div>
-          <h1>Brief nou</h1>
-          <p>Scrie ideea cum îți vine. Sistemul o transformă într-un brief creativ complet, iar tu doar îl aprobi.</p>
-        </div>
-        <div className="title-actions"><button type="submit" className="btn btn-primary" disabled={!canSubmit}>{busy ? 'Se trimite…' : 'Pornește'}</button></div>
-      </div>
-      {error && <div className="alert alert-error" style={{ marginBottom: 16 }}>{error}</div>}
+  const startBtn = (cls = '') => (
+    <button type="submit" className={`btn btn-primary ${cls}`} disabled={!canSubmit}>{busy ? 'Se trimite…' : 'Pornește'}</button>
+  )
 
-      <div className="cols">
-        <div className="col-main">
+  return (
+    // Tot ecranul e formularul, ca „Pornește” din antet să trimită același formular ca butonul de la final.
+    <form onSubmit={submit}>
+      <PageHeader title="Brief nou" subtitle="Scrie ideea cum îți vine; sistemul o transformă într-un brief creativ complet, iar tu doar îl aprobi."
+        actions={startBtn('bf-head-submit')} />
+      {error && <div className="alert alert-error bf-alert">{error}</div>}
+
+      <div className="bf-layout">
+        <div className="bf-main">
+          {/* Ideea, scrisă liber */}
           <section className="card">
             <label className="label" htmlFor="idea">Ideea</label>
             <textarea id="idea" className="input" rows={5} value={idea} onChange={(e) => setIdea(e.target.value)}
               placeholder="Un clip în care Deținutul 1 evadează din celulă cu planul tatuat pe corp și ajunge la Beach, Please!" />
-            <p className="muted small" style={{ marginTop: 10 }}>Fără prompturi. Dacă lipsește ceva esențial, sistemul te întreabă.</p>
+            <p className="bf-help">Fără prompturi. Dacă lipsește ceva esențial, sistemul te întreabă.</p>
           </section>
 
-          <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+          {/* Scopul, linkul de bilet (doar la vânzare), limba și tema */}
+          <section className="card bf-fields">
             <div>
-              <div className="label">Scopul</div>
-              <div className="seg on-white">
-                <button type="button" className={goal === 'song' ? 'on' : ''} onClick={() => setGoal('song')}>Lansare de piesă</button>
-                <button type="button" className={goal === 'tickets' ? 'on' : ''} onClick={() => setGoal('tickets')}>Vânzare de bilete</button>
+              <div className="label" id="goal-l">Scopul</div>
+              <div className="seg on-white" role="group" aria-labelledby="goal-l">
+                <button type="button" aria-pressed={goal === 'song'} className={goal === 'song' ? 'on' : ''} onClick={() => setGoal('song')}>Lansare de piesă</button>
+                <button type="button" aria-pressed={goal === 'tickets'} className={goal === 'tickets' ? 'on' : ''} onClick={() => setGoal('tickets')}>Vânzare de bilete</button>
               </div>
             </div>
             {goal === 'tickets' && (
@@ -85,58 +92,59 @@ export default function BriefNou() {
                 <input id="ticket" className="input" type="url" value={ticketUrl} onChange={(e) => setTicketUrl(e.target.value)} placeholder="https://bilete.exemplu.ro/beach-please" />
               </div>
             )}
-            <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
-              <div style={{ flex: '1 1 220px' }}>
+            <div className="bf-row">
+              <div>
                 <label className="label" htmlFor="lang">Limba</label>
-                <select id="lang" className="input" value={language} onChange={(e) => setLanguage(e.target.value)}>
+                <select id="lang" className="input bf-select" value={language} onChange={(e) => setLanguage(e.target.value)}>
                   <option value="ro">Română</option>
                   <option value="en">Engleză</option>
                 </select>
               </div>
-              <div style={{ flex: '2 1 320px' }}>
-                <label className="label" htmlFor="theme">Tema <span className="muted" style={{ fontWeight: 400 }}>(opțional)</span></label>
+              <div>
+                <label className="label" htmlFor="theme">Tema <span className="bf-opt">(opțional)</span></label>
                 <input id="theme" className="input" value={theme} onChange={(e) => setTheme(e.target.value)} placeholder="evadare din închisoare" />
               </div>
             </div>
           </section>
 
+          {/* Distribuția: avatarele alese, cu rol, referință internă și cât apar */}
           <section className="card">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-              <div style={{ flexGrow: 1 }}>
-                <h2 style={{ fontSize: 15 }}>Distribuția</h2>
-                <div className="muted small" style={{ marginTop: 2 }}>Cine apare, ce rol are și cât apare.</div>
+            <div className="bf-sec-head">
+              <div>
+                <h2>Distribuția</h2>
+                <p>Cine apare, ce rol are și cât apare.</p>
               </div>
-              <button type="button" className="btn btn-tint btn-sm" onClick={() => setPicker(!picker)}>+ Avatar</button>
+              <button type="button" className="btn btn-tint btn-sm" aria-expanded={picker} onClick={() => setPicker(!picker)}>Adaugă avatar</button>
             </div>
 
             {picker && (
-              <div className="soft fade-in" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', padding: 12, marginBottom: 16 }}>
+              <div className="soft fade-in bf-picker">
                 {free.map((a) => (
                   <button key={a.id} type="button" className="user-pill"
                     onClick={() => { setCast([...cast, { avatar_id: a.id, role: '', role_reference: '', presence: cast.length ? 'occasional' : 'all' }]); setPicker(false) }}>
-                    <span className="initials" style={{ width: 28, height: 28, fontSize: 11 }}>{initialsOf(a.name)}</span>{a.name}
+                    <span className="initials bf-init-sm">{initialsOf(a.name)}</span>{a.name}
                   </button>
                 ))}
-                {free.length === 0 && <span className="muted small" style={{ padding: '8px 6px' }}>{avatars.length ? 'Toate avatarele sunt deja în distribuție.' : 'Nu există avatare încă.'}</span>}
-                <Link to="/avatare" className="btn btn-primary btn-sm">Avatar nou</Link>
+                {free.length === 0 && <span className="muted">{avatars.length ? 'Toate avatarele sunt deja în distribuție.' : 'Nu există avatare încă.'}</span>}
+                <Link to="/avatare" className="btn btn-secondary btn-sm">Avatar nou</Link>
               </div>
             )}
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div className="bf-cast">
               {cast.map((c, i) => {
                 const a = byId.get(c.avatar_id)
                 return (
-                  <div key={c.avatar_id} className="soft on-soft" style={{ display: 'flex', gap: 16, padding: 16, alignItems: 'flex-start' }}>
-                    <span className="initials" style={{ width: 44, height: 44, fontSize: 13 }}>{initialsOf(a?.name ?? '?')}</span>
-                    <div style={{ flexGrow: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-                        <span style={{ fontSize: 16, fontWeight: 600, flexGrow: 1 }}>{a?.name}</span>
-                        <div className="seg small" style={{ background: '#fff' }}>
+                  <div key={c.avatar_id} className="soft on-soft bf-cast-item">
+                    <span className="initials bf-init">{initialsOf(a?.name ?? '?')}</span>
+                    <div className="bf-cast-body">
+                      <div className="bf-cast-top">
+                        <span className="bf-cast-name one-line">{a?.name}</span>
+                        <div className="seg small" role="group" aria-label="Cât apare">
                           {PRESENCE.map(([p, l]) => (
-                            <button key={p} type="button" className={c.presence === p ? 'on' : ''} onClick={() => update(i, { presence: p })}>{l}</button>
+                            <button key={p} type="button" aria-pressed={c.presence === p} className={c.presence === p ? 'on' : ''} onClick={() => update(i, { presence: p })}>{l}</button>
                           ))}
                         </div>
-                        <button type="button" className="btn btn-secondary btn-sm" style={{ padding: '6px 12px' }} onClick={() => setCast(cast.filter((_, j) => j !== i))}>Scoate</button>
+                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => setCast(cast.filter((_, j) => j !== i))}>Scoate</button>
                       </div>
                       <input className="input" aria-label="Rolul" value={c.role} onChange={(e) => update(i, { role: e.target.value })} placeholder="Rolul în poveste" />
                       <input className="input" aria-label="Referința de rol" value={c.role_reference} onChange={(e) => update(i, { role_reference: e.target.value })}
@@ -147,24 +155,35 @@ export default function BriefNou() {
               })}
               {cast.length === 0 && <p className="muted small">Fără avatare, sistemul inventează personajele din idee.</p>}
             </div>
-            <p className="muted small" style={{ marginTop: 12 }}>Referința de rol nu apare niciodată în clip, subtitrări sau descrierea postării.</p>
+            <p className="bf-help">Referința de rol nu apare niciodată în clip, în subtitrări sau în descrierea postării.</p>
           </section>
+
+          {/* Finalul formularului: butonul principal */}
+          <div className="bf-submit">
+            <p>{idea.trim().length < 10 ? 'Scrie ideea în cel puțin o propoziție ca să poți porni.' : !ticketOk ? 'Adaugă un link de bilet valid.' : 'Gata de pornit.'}</p>
+            {startBtn()}
+          </div>
         </div>
 
-        <aside className="col-side">
-          <section className="card tight">
-            <h2 style={{ fontSize: 15, marginBottom: 14 }}>Ce urmează după ce pornești</h2>
-            <ol style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 12, fontSize: 14 }}>
-              {STEPS.map((s, i) => (
-                <li key={s} style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                  <span className="pill pill-blue" style={{ width: 26, height: 26, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 13 }}>{i + 1}</span>{s}
-                </li>
-              ))}
-            </ol>
-          </section>
-          <p className="muted" style={{ fontSize: 12, margin: '0 8px' }}>Tot conținutul generat cu AI se etichetează la publicare. Doar date fictive.</p>
+        <aside className="bf-side">
+          <NextSteps steps={STEPS} />
         </aside>
       </div>
     </form>
+  )
+}
+
+// Coloana laterală a formularelor de creare (BriefNou, Scurtmetraj): ce urmează după ce pornești, numerotat, plus nota de etichetare AI.
+export function NextSteps({ steps }: { steps: string[] }) {
+  return (
+    <>
+      <section className="card tight">
+        <div className="bf-sec-head"><div><h2>Ce urmează după ce pornești</h2></div></div>
+        <ol className="bf-steps">
+          {steps.map((s, i) => <li key={s}><span>{i + 1}</span><span>{s}</span></li>)}
+        </ol>
+      </section>
+      <p className="bf-note">Tot conținutul generat cu AI se etichetează la publicare. Doar date fictive.</p>
+    </>
   )
 }
