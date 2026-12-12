@@ -25,6 +25,7 @@ Un sistem AI care duce un brief până la clipul publicat: avatar digital, trend
 | `docs/06-descoperiri.md` | **Ce am aflat din testele de vineri:** furnizorul, costurile măsurate, capcanele, personajele consistente. Citește-l înainte de orice prompt sau model |
 | `docs/07-motor-imagini.md` | Motorul nostru de imagini (Z-Image pe Modal): deciziile testate, cum îl rescriem în `engine/`, piesa nouă pentru fișa de avatar |
 | `docs/00-start.md` | Pornirea de sâmbătă, 08:00–10:15, pas cu pas, cum rămânem sincroni și promptul de start pentru Claude-ul fiecăruia |
+| `docs/13-predare.md` | **Predarea (20:00):** linkuri, acces juriu, tool-urile AI, ce parte e făcută cu AI, costul măsurat pe clip |
 | `docs/STATUS.md` | Starea la zi: ce e gata, ce urmează, ce blochează. Se actualizează des |
 | `docs/DECISIONS.md` | Deciziile luate, cu ora și cine a decis |
 
