@@ -84,11 +84,10 @@ export default function Clipuri() {
           <h1>Clipuri</h1>
           <p>Clipurile montate, gata de aprobat, și fiecare job din spatele lor, cu costul măsurat.</p>
         </div>
-        <div className="title-actions"><Link to="/briefuri/nou" className="btn btn-primary">+ Brief</Link></div>
       </div>
       {err && <div className="alert alert-error" style={{ marginBottom: 16 }}>Nu se încarcă: {err}</div>}
 
-      <FilterBar value={filter} onChange={setFilter} options={[['all', 'Toate'], ['clipping', `Clipping · ${projects.size}`], ['ai', `Generate cu AI · ${generated.length}`]]} />
+      <FilterBar value={filter} onChange={setFilter} options={[['all', 'Toate'], ['clipping', `Din emisiuni · ${projects.size}`], ['ai', `Generate cu AI · ${generated.length}`]]} />
 
       {clips === null ? (
         <div className="moments" style={{ marginBottom: 40 }}>{[0, 1].map((i) => <div key={i} className="skeleton shimmer" style={{ height: 196 }} />)}</div>
@@ -96,7 +95,7 @@ export default function Clipuri() {
         <section className="card empty" style={{ marginBottom: 40 }}>
           <span className="bubble"><Icon name="clip" size={30} /></span>
           <h2 style={{ fontSize: 20 }}>{clips.length ? 'Niciun clip cu filtrul ăsta' : 'Niciun clip încă'}</h2>
-          <p className="muted">Pornește un brief sau o emisiune în Clipping; clipurile apar aici după montaj.</p>
+          <p className="muted">Pornește din „+ Creează”: un clip dintr-o idee sau clipuri dintr-o emisiune. Apar aici după montaj.</p>
           <Link to="/briefuri/nou" className="btn btn-primary">+ Brief</Link>
         </section>
       ) : (

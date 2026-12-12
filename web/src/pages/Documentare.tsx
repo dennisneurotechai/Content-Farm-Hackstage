@@ -1,3 +1,4 @@
+import { NavLink } from 'react-router-dom'
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
@@ -39,6 +40,8 @@ export default function Documentare() {
 
   return (
     <>
+      {/* Documentarea ține de Trenduri: două file ale aceleiași intrări din meniu */}
+      <div className="seg" style={{ marginBottom: 20 }}><NavLink to="/trenduri" end>Trenduri</NavLink><NavLink to="/documentare" end>Documentare</NavLink></div>
       <div className="title-row">
         <div>
           <h1>Documentare și trend</h1>

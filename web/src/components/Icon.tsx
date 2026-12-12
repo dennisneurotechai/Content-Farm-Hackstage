@@ -16,6 +16,8 @@ const PATHS = {
   filter: <path d="M4 6h16M7 12h10M10 18h4" />,
   chev: <path d="M7 10l5 5 5-5" />,
   expand: <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  trend: <><path d="M3 17l6-6 4 4 7-7" /><path d="M14 8h6v6" /></>,
   more: <><circle cx="5" cy="12" r="1.4" /><circle cx="12" cy="12" r="1.4" /><circle cx="19" cy="12" r="1.4" /></>,
 } as const
 

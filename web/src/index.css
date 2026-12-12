@@ -413,3 +413,24 @@ textarea.input { border-radius: 20px; resize: vertical; line-height: 1.5; }
   .shell > main.page { height: 100%; overflow-y: auto; overflow-x: clip; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; }
   .tabbar { transform: none; }
 }
+
+/* ───── UX/UI, Cristian 12 dec seara ───── */
+/* Barele de sus și de jos aproape opace: la derulare nu se mai citește conținutul prin ele. */
+.topbar { background: rgba(245, 245, 247, 0.96); }
+.topbar.scrolled { background: rgba(255, 255, 255, 0.96); }
+@media (max-width: 720px) { .tabbar { background: rgba(255, 255, 255, 0.97); box-shadow: 0 0 0 1px rgba(7, 11, 30, 0.06), var(--shadow-up); } }
+/* „+ Creează”: buton cu text pe desktop, cerc de 40 px pe telefon (lângă notificări). */
+.create-btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px 9px 14px; font-size: 15px; white-space: nowrap; }
+@media (max-width: 720px) {
+  .create-btn { width: 40px; height: 40px; padding: 0; justify-content: center; border-radius: 50%; }
+  .create-btn .create-text { display: none; }
+}
+/* Filele Trenduri | Documentare: linkuri cu aspectul filtrelor. */
+.seg a { padding: 8px 16px; border-radius: 999px; color: var(--text-2); font-size: 14px; text-decoration: none; white-space: nowrap; }
+.seg a.active { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 2px 8px rgba(7, 11, 30, 0.1); }
+/* Carduri egale: titlul are mereu loc de două rânduri, citatul un rând, variantele stau jos; în Trenduri rândul de jos e lipit de bază. */
+.moment-title { min-height: calc(2 * 1.3em); }
+.moment-hook-empty { visibility: hidden; }
+.trend-card > :last-child { margin-top: auto; }
+/* Pagina clipului pe telefon: player-ul încape cu tot cu butoanele lui deasupra barei de jos. */
+@media (max-width: 720px) { .player { width: min(100%, calc((100dvh - 330px) * 9 / 16)); margin-left: auto; margin-right: auto; } }

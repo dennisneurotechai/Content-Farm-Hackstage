@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, NavLink } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { when } from '../lib/data'
 import FilterBar from '../components/FilterBar'
@@ -73,6 +73,8 @@ export default function Trenduri() {
 
   return (
     <>
+      {/* Documentarea ține de Trenduri: două file ale aceleiași intrări din meniu */}
+      <div className="seg" style={{ marginBottom: 20 }}><NavLink to="/trenduri" end>Trenduri</NavLink><NavLink to="/documentare" end>Documentare</NavLink></div>
       <div className="title-row">
         <div><h1>Trenduri</h1></div>
         {last && <div className="title-actions hide-mobile"><span className="chip-live" style={{ display: 'flex' }}>Scanat {when(last)}</span></div>}
@@ -137,7 +139,7 @@ export default function Trenduri() {
           <p className="muted">Radarul viral scrie aici clipurile care o iau în sus, cu scorul și sursa lor.</p>
         </section>
       ) : (
-        <div className="clip-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))', alignItems: 'start' }}>
+        <div className="clip-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))', alignItems: 'stretch' }}>
           {shown.filter((t) => t !== hero).map((t) => {
             const s = t.structure ?? {}
             const k = kindOf(t)

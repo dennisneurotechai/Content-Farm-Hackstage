@@ -28,7 +28,8 @@ export default function MomentCard({ sb, clips, expected }: { sb: StoryMeta | nu
       <div className="moment-body">
         <div className="moment-title">{sb?.title ?? 'Clip'}</div>
         <div className="muted small">{meta}</div>
-        {hook && <div className="soft one-line" style={{ padding: '7px 12px', fontSize: 14 }}>„{hook}”</div>}
+        {/* Citatul; fără citat păstrăm locul gol, ca toate cardurile să aibă același aspect */}
+        {hook ? <div className="soft one-line" style={{ padding: '7px 12px', fontSize: 14 }}>„{hook}”</div> : <div className="soft one-line moment-hook-empty" aria-hidden="true" style={{ padding: '7px 12px', fontSize: 14 }}>–</div>}
         <div className="variant-row">
           {names.map((v) => {
             const c = live.find((x) => x.variant === v)
