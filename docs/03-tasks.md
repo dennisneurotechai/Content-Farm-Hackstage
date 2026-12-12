@@ -92,3 +92,13 @@ Fiecare task are un cod, un proprietar, ce trebuie să existe când e „gata”
 - [ ] **T3 (Cristian):** clasificarea cu Claude pentru top 20, după regulile din `02-plan.md`, cu propuneri doar pentru „format” și „trend”. Gata = 3 propuneri vizibile pe pagina Trenduri.
 - [ ] **T4 (Răzvan):** pagina Trenduri: lista cu scor, clasă, regiune, sursă, plus butonul „Folosește în brief”.
 - [ ] **T5 (Cristian):** a doua citire după 4–6 ore, pentru velocity. Dacă nu încape până la predare, intră la „pașii următori”.
+
+## Mini-proiect: clipping curat (sâmbătă 17:15, cerut de Dennis)
+
+Problema văzută de Dennis în aplicație: pagina Clipuri pare plină de dubluri (8 momente × 3 variante = 24 de carduri cu același titlu și caption), clipurile din emisiune poartă eticheta „Generat cu AI”, iar unele cadre cu două persoane sunt centrate între ele și nu încadrează pe nimeni.
+
+- [ ] **CC1 (Răzvan, `web/`): Clipuri pe proiecte.** Un episod de clipping = un proiect (card mare: miniatura episodului, titlul, „8 momente · 24 de variante”, starea). În proiect, **un card pe moment**, cu variantele ca pastile în card (Headline / Clean / Signature), nu carduri separate. Clipurile din pipeline (scripturi) rămân un card pe clip, cu variantele tot în card. Filtru: Toate / Clipping / Generate cu AI. Gata = pe pagina Clipuri nu mai apar două carduri cu același titlu.
+- [ ] **CC2 (Răzvan, `web/`):** eticheta „Generat cu AI” doar când `clips.ai_label` e true; la clipping afișăm „Editat cu AI”.
+- [ ] **CC3 (Cristian, `montage/`): încadrarea cu două persoane.** Niciodată crop centrat între două fețe. Reguli: (1) două fețe care nu încap amândouă în 9:16 → presetul Headline (banda 16:9 cu amândoi, titlu sus), implicit pentru emisiuni; (2) în presetele 9:16 pline, crop pe **vorbitorul activ** (diarizarea din transcriere + fața cea mai apropiată de el), fix pe segment, mutat doar când se schimbă vorbitorul (reguli în `14-editing-clipping.md`, secțiunea 3); (3) QA: dacă în cadrul final nu e nicio față întreagă, varianta se reface pe Headline. Gata = niciun cadru fără față în cele 24 de variante.
+- [ ] **CC4 (Cristian, `worker/`): variante diferite cu adevărat.** Variantele se numesc după preset, nu A/B/C, și au hook diferit (Claude scrie 2–3 hook-uri pe moment) și prim cadru diferit. `clips.ai_label = false` pentru clipping (filmare reală, doar editată).
+- [ ] **CC5 (Cristian):** refacerea celor 24 de variante ale episodului de test după CC3 și CC4; vechile rămân în storage, dar ies din listă (status `replaced`).
