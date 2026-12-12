@@ -49,3 +49,14 @@ Z-Image face imagini doar din text. Pentru planșa unui personaj pornind de la p
 | Video, voce, lip-sync | ElevenLabs |
 
 În pitch: „Imaginile le generăm pe GPU-ul nostru. Plătim modele mari doar pentru video.” E o cifră de cost pe care o putem măsura și arăta.
+
+## Realismul: cum se scrie promptul (testat 12:15)
+
+Promptul „cinematic film still in the visual style of…” scoate imagini care arată a desen sau a randare 3D. Cu descriere de **fotografie reală** iese realist (testat: `engine/test/detinut_realist_b.jpg`, `coridor_realist_a.jpg`). Regula pentru orice prompt trimis motorului (o aplică `pipeline/` automat):
+
+1. **Începe cu aparatul:** „Raw photo taken on a Sony A7 IV, 35mm f/1.8, handheld” sau „Candid smartphone photo, iPhone 15 Pro main camera, vertical”.
+2. **Scena, apoi lumina reală:** „harsh overhead fluorescent light with a green cast”, „available light only”.
+3. **Imperfecțiunile:** „visible skin pores, uneven skin tone, sweat, fabric wrinkles and lint, scratched paint, rust stains, puddles”.
+4. **Defectele de aparat:** „high ISO noise / sensor noise, slightly underexposed, slight motion blur, unedited”.
+5. **Ce nu e:** „not a render, not a 3D model, not an illustration, no CGI”.
+6. **Stilul serialului** se dă prin elemente concrete (paletă, haine, locuri), nu prin „in the style of the TV series”, care împinge spre aspect de film randat.
