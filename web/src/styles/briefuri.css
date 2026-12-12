@@ -63,29 +63,140 @@ select.bf-select { appearance: none; -webkit-appearance: none; cursor: pointer; 
   font-size: 13px; font-weight: 600; background: rgba(46, 68, 206, 0.1); color: var(--royal); margin-top: -3px; }
 .bf-note { font-size: 12px; color: var(--muted); padding: 0 8px; }
 
-/* ───── Lista de brief-uri ───── */
-.bf-table-card { padding: 12px 8px 8px; }
-.bf-table .c-title { width: 44%; }
-.bf-table .c-goal { width: 16%; }
-.bf-table .c-stage { width: 24%; }
-.bf-table .c-when { width: 16%; }
-.bf-table tbody tr { transition: background 0.15s; }
-@media (hover: hover) { .bf-table tbody tr:hover { background: rgba(7, 11, 30, 0.02); } }
-.bf-table a { display: block; max-width: 460px; color: inherit; text-decoration: none; }
-.bf-stage { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
-.bf-stage small { font-size: 12px; color: var(--muted); }
+/* ───── Lista de brief-uri: galeria (Briefuri.tsx) ─────
+   Aceeași familie cu Avatare și Trenduri: carduri albe de 16 px cu coperta mare deasupra, carduri egale pe rând,
+   ridicare la hover, intrare în cascadă. Doar transform și opacity se animă. */
 /* Căutarea din Toolbar se poate strânge sub lățimea naturală a câmpului (altfel, la 390 px, „Filtre” iese din ecran cu ~10 px).
    Reparația locală a grupului; locul ei corect e regula `.toolbar .search.compact` din index.css. */
 .bf-toolbar .toolbar .search.compact { min-width: 0; }
 .bf-toolbar .toolbar .search.compact input { width: 100%; }
-/* Pe telefon: un singur card cu rânduri compacte (titlu + scop/dată, starea în dreapta) */
-.bf-mlist { padding: 4px 16px; flex-direction: column; }
-.bf-mrow { min-height: 64px; color: inherit; text-decoration: none; }
-.bf-mrow > div { flex: 1 1 0; min-width: 0; }
-.bf-mrow b { display: block; font-size: 15px; font-weight: 600; }
-.bf-mrow small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+
+/* Celula din grilă: poartă intrarea în cascadă (opacitate + deplasare, întârziere de 30 ms pe index, primele 12),
+   ca hover-ul cardului din ea să nu moștenească întârzierea. */
+.bf-cell { display: flex; min-width: 0; opacity: 1; transform: none;
+  transition: opacity var(--dur-ui) var(--ease-enter), transform var(--dur-ui) var(--ease-enter); transition-delay: calc(var(--i, 0) * 30ms); }
+@starting-style { .bf-cell { opacity: 0; transform: translateY(8px); } }
+.bf-cell.big { margin-bottom: 32px; }
+
+/* Cardul: alb, 16 px, chenar fin; coperta sus, textul dedesubt, rândul de jos lipit de bază. */
+.bf-card { position: relative; flex: 1 1 auto; display: flex; flex-direction: column; gap: 14px; padding: 12px; min-width: 0;
+  background: var(--surface); border-radius: var(--r-card); color: var(--text); text-decoration: none;
+  box-shadow: 0 0 0 1px rgba(7, 11, 30, 0.06), 0 1px 3px rgba(7, 11, 30, 0.04);
+  transition: transform var(--dur-hover) var(--ease-out), box-shadow var(--dur-hover) var(--ease-out); }
+a.bf-card:focus-visible { outline: 2px solid var(--royal); outline-offset: 2px; }
+@media (hover: hover) {
+  a.bf-card:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px rgba(7, 11, 30, 0.08), 0 10px 28px rgba(7, 11, 30, 0.1); }
+  a.bf-card:hover .bf-cv > img:not(.bf-cv-bg), a.bf-card:hover .bf-cv > video { transform: scale(1.02); }
+}
+/* Feedback la apăsare: o strângere ușoară (0,985; cardul e mare, 0,97 ca la butoane ar sări prea tare), în 100 ms */
+a.bf-card:active { transform: scale(0.985); transition-duration: var(--dur-press); }
+
+/* Coperta: cadru fix 4:5, colțuri interioare de 12 px, decupaj spre partea de sus (fețele). */
+.bf-cv { position: relative; aspect-ratio: 4 / 5; border-radius: 12px; overflow: hidden; background: #1b2554; flex: none; }
+.bf-cv > img, .bf-cv > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; display: block;
+  transition: transform var(--dur-ui) var(--ease-out); }
+/* Clipurile pe cardurile din grilă: decupaj de sus, ca eticheta AI din colțul clipului să rămână în cadru */
+.bf-cv > video { object-position: 50% 0; }
+/* Cardul mare: clipul întreg (contain) pe fundalul estompat al cadrului-cheie; fundalul nu se mișcă la hover */
+.bf-card.big .bf-cv > video { object-fit: contain; }
+.bf-cv > .bf-cv-bg { position: absolute; inset: -24px; width: calc(100% + 48px); height: calc(100% + 48px); object-fit: cover; filter: blur(24px) brightness(0.55); transform: none; }
+/* Semnul de clip: cerc de sticlă în colțul stânga-sus (dreapta-sus e eticheta AI din clip), ca să se vadă că la hover pornește previzualizarea */
+.bf-cv-play { position: absolute; left: 10px; top: 10px; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: rgba(7, 11, 30, 0.45); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: #fff; }
+/* Placeholder: fundalul de brand (ca sunetele din Trenduri), cu titlul brief-ului mare, jos */
+.bf-cv-ph { position: absolute; inset: 0; display: flex; align-items: flex-end; padding: 20px;
+  background: radial-gradient(120% 80% at 30% 15%, #3b4fe0 0%, #141a5c 55%, #070b1e 100%); color: #fff; }
+.bf-cv-ph span { font-size: 22px; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; text-wrap: balance;
+  max-width: 560px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Corpul: starea, titlul pe 2 rânduri (loc rezervat, ca toate cardurile să fie egale), ideea pe 2 rânduri, distribuția, pașii */
+.bf-cb { flex: 1 1 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 0 4px 4px; min-width: 0; }
+.bf-ctitle { margin: 0; width: 100%; font-size: 17px; font-weight: 600; line-height: 1.3; letter-spacing: -0.02em; min-height: calc(2 * 1.3em);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.bf-cidea { width: 100%; font-size: 14px; line-height: 1.45; color: var(--muted); min-height: calc(2 * 1.45em);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+
+/* Distribuția: fețe de 28 px suprapuse, cu inel alb, apoi numele cu bifa de verificat */
+.bf-castrow { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; }
+.bf-stack { display: flex; flex: none; }
+.bf-face-sm { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--surface); background: #e9ebf2; font-size: 11px; }
+.bf-stack > * + * { margin-left: -8px; }
+.bf-face-more { display: inline-flex; align-items: center; justify-content: center; font-weight: 600; color: var(--text-2); }
+.bf-cast-names { flex: 1 1 0; font-size: 14px; font-weight: 600; }
+.bf-castn { display: inline-flex; align-items: center; gap: 3px; margin-right: 4px; }
+.bf-cast-none { font-size: 13px; color: var(--hint); min-height: 28px; display: inline-flex; align-items: center; }
+
+/* Pașii producției: 5 segmente subțiri, fiecare în starea lui (ca pașii din pagina brief-ului) */
+.bf-steps-bar { width: 100%; display: flex; flex-direction: column; gap: 6px; }
+.bf-steps-bar ol { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.bf-steps-bar li { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.bf-seg { height: 4px; border-radius: 2px; background: rgba(7, 11, 30, 0.08); }
+.bf-steps-bar li.st-done .bf-seg { background: var(--royal); }                                                       /* gata */
+.bf-steps-bar li.st-active .bf-seg { background: linear-gradient(90deg, var(--royal) 50%, rgba(46, 68, 206, 0.25) 50%); } /* în lucru */
+.bf-steps-bar li.st-fail .bf-seg { background: #c93b22; }                                                       /* oprit de o eroare */
+.bf-steps-bar li.st-fail.hold .bf-seg { background: #c47800; }                                                  /* oprit de om */
+.bf-seg-label { font-size: 12px; color: var(--hint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bf-steps-bar li.st-done .bf-seg-label { color: var(--text-2); }
+.bf-steps-bar li.cur .bf-seg-label { color: var(--text); font-weight: 600; }
+.bf-steps-text { font-size: 12px; color: var(--muted); }
+
+/* Rândul de jos: scopul și data, lipit de bază, peste o linie fină */
+.bf-cfoot { margin-top: auto; width: 100%; display: flex; align-items: center; gap: 6px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.bf-dot { color: var(--hint); }
+.bf-cta { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; font-weight: 600; color: var(--royal); white-space: nowrap; }
+.bf-cta svg { transform: rotate(-90deg); }
+
+/* Cardul mare (ca „Cel mai bun trend”): coperta 2/3 în stânga, detaliile 1/3 în dreapta */
+.bf-card.big { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 24px; padding: 16px; }
+.bf-card.big .bf-cv { aspect-ratio: 16 / 10; }
+.bf-card.big .bf-cb { padding: 8px 4px 4px 0; gap: 12px; }
+.bf-card.big .bf-ctitle { font-size: 26px; line-height: 1.2; min-height: 0; -webkit-line-clamp: 3; }
+.bf-card.big .bf-cidea { font-size: 15px; min-height: 0; -webkit-line-clamp: 3; }
+.bf-card.big .bf-steps-bar { margin-top: auto; padding-top: 8px; }
+.bf-card.big .bf-cfoot { margin-top: 0; }
+/* Plăcuțele cu cifre din cardul mare (aceeași formă ca .av-stat din Avatare) */
+.bf-stats { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
+.bf-stat { display: flex; flex-direction: column; min-width: 0; padding: 8px 12px; border-radius: 12px; background: var(--bg); font-size: 12px; color: var(--muted); }
+.bf-stat b { font-size: 16px; font-weight: 600; color: var(--text); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.bf-eyebrow { font-size: 13px; font-weight: 600; color: var(--royal); letter-spacing: 0.02em; text-transform: uppercase; }
+.bf-card.big .bf-cv-ph span { font-size: 32px; }
+
+/* Grila: 3 pe rând pe desktop, 2 la ~1000 px, 1 pe telefon; carduri de aceeași înălțime */
+.bf-section-head { display: flex; align-items: baseline; gap: 10px; margin: 0 4px 16px; }
+.bf-section-head h2 { font-size: 20px; letter-spacing: -0.02em; }
+.bf-section-count { font-size: 15px; color: var(--muted); }
+.bf-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.bf-skel-hero { height: 420px; border-radius: var(--r-card); margin-bottom: 32px; }
+.bf-skel-card { aspect-ratio: 4 / 6.4; border-radius: var(--r-card); }
 .bf-empty h2 { font-size: 20px; }
 .bf-empty p { max-width: 420px; }
+
+@media (max-width: 1100px) {
+  .bf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bf-card.big { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .bf-card.big .bf-cv { aspect-ratio: 1 / 1; }
+}
+@media (max-width: 720px) {
+  .bf-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .bf-cell.big { margin-bottom: 24px; }
+  /* Pe telefon cardul mare e un card ca celelalte, cu eticheta deasupra titlului */
+  .bf-card.big { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 12px; }
+  .bf-card.big .bf-cb { padding: 0 4px 4px; }
+  /* Pe telefon clipul umple coperta (decupat de sus), ca în grilă; fundalul estompat nu mai e nevoie */
+  .bf-card.big .bf-cv { aspect-ratio: 4 / 5; }
+  .bf-card.big .bf-cv > video { object-fit: cover; }
+  .bf-cv > .bf-cv-bg { display: none; }
+  .bf-card.big .bf-steps-bar { margin-top: 4px; }
+  .bf-stat { padding: 6px 8px; font-size: 11px; }
+  .bf-stat b { font-size: 15px; }
+  .bf-card.big .bf-ctitle { font-size: 21px; }
+  .bf-card.big .bf-cv-ph span { font-size: 24px; }
+  .bf-ctitle, .bf-cidea { min-height: 0; }
+  .bf-cfoot { min-height: 44px; padding-top: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  @starting-style { .bf-cell { opacity: 1; transform: none; } }
+}
 
 /* ───── Pagina brief-ului: rezumatul ───── */
 .bf-summary { display: flex; flex-direction: column; gap: 16px; margin-bottom: 24px; }
