@@ -58,7 +58,12 @@ RATE_USD_PER_S = {
     # Seedance 2.5 prin API-ul Higgsfield (decizia de la 17:40). Estimare până citim costul real din consola Higgsfield.
     "hf-seedance-2.5": 0.20,
     "kling-4": 0.14,  # măsurat vineri: ≈ 0,85 $ pe 6 s
+    # Kie.ai (12 dec, 23:55): costul real vine din creditsConsumed (1 credit ≈ 0,005 $); acestea sunt doar estimări
+    "kie-seedance-2.5": 0.17,
+    "kie-wan-3": 0.08,
 }
+KIE_API = "https://api.kie.ai/api/v1"
+KIE_MODELS = {"kie-seedance-2.5": "bytedance/seedance-2-5", "kie-wan-3": "wan/3-0-video"}
 HF_API = "https://api.higgsfield.ai"
 
 app = modal.App(APP_NAME)
@@ -272,7 +277,8 @@ def route(shot: dict, cast_by_id: dict, quality: str) -> dict:
         chain, res = ["veo-3.1-fast-generate-001"], "720p"
     elif quality == "seedance":  # Seedance 2.5: întâi prin contul ElevenLabs al lui Cristi (dacă e cheia), apoi Higgsfield (Dennis, 20:40)
         # Seedance dacă ElevenLabs îl deblochează, altfel Kling 4 (mai ieftin, ≈ 0,14 $/s); Higgsfield doar ultima rezervă
-        chain, res = ["bytedance-seedance-v2.5", "kling-4", "hf-seedance-2.5"], "1080p"
+        chain, res = (["kie-seedance-2.5", "kie-wan-3"] if os.environ.get("KIE_API_KEY") else []) + \
+            ["bytedance-seedance-v2.5", "veo-3.1-lite-generate-001"], "1080p"
     elif quality == "veo":  # Veo 3.1 complet pe toate cadrele (Dennis, 14:51)
         chain, res = ["veo-3.1-generate-001", "veo-3.1-fast-generate-001"], "1080p"
     elif shot.get("kind") in ("dialogue", "documentary") or len(shot.get("dialogue") or []) > 1:
@@ -594,12 +600,52 @@ def hf_poll(request_id: str) -> dict:
     return {"status": "generating"}
 
 
+def kie(method: str, path: str, body=None) -> dict:
+    import requests
+    r = requests.request(method, f"{KIE_API}{path}", json=body, timeout=120,
+                         headers={"Authorization": f"Bearer {os.environ['KIE_API_KEY']}", "Content-Type": "application/json"})
+    res = r.json()
+    if res.get("code") != 200:  # Kie întoarce erorile cu HTTP 200 și `code` în corp
+        raise RuntimeError(f"kie {res.get('code')}: {res.get('msg')}")
+    return res.get("data") or {}
+
+
+def kie_submit(model: str, inp: dict, d: float) -> str:
+    """Image-to-video pe Kie.ai: cadrul-cheie e primul cadru, 9:16, 720p (cel mai bun raport calitate/cost)."""
+    body = {"model": KIE_MODELS[model], "input": {"prompt": inp["prompt"], "first_frame_url": public_url(inp["start"]),
+                                                  "duration": max(4, min(30, round(d))), "aspect_ratio": "9:16"}}
+    if model == "kie-wan-3":
+        body["input"].update({"resolution": "720P", "audio": True})
+    else:
+        body["input"].update({"resolution": "720p", "generate_audio": True})
+    if inp.get("end"):
+        body["input"]["last_frame_url"] = public_url(inp["end"])
+    return kie("POST", "/jobs/createTask", body)["taskId"]
+
+
+def kie_poll(task_id: str) -> dict:
+    d = kie("GET", f"/jobs/recordInfo?taskId={task_id}")
+    if d.get("state") == "success":
+        urls = json.loads(d.get("resultJson") or "{}").get("resultUrls") or []
+        return {"status": "completed", "content_url": urls[0] if urls else None,
+                "credits": d.get("creditsConsumed")}
+    if d.get("state") == "fail":
+        return {"status": "failed", "failure_reason": d.get("failCode"), "error_message": d.get("failMsg")}
+    return {"status": "generating"}
+
+
 def submit_video(inp: dict) -> tuple[str, str, float]:
     """Încearcă modelele din lanțul routerului; un model refuzat (422/403/404) nu costă nimic."""
     r = inp["route"]
     errors = []
     for model in r["chain"]:
         d = r["duration_s"]
+        if model.startswith("kie-"):
+            try:
+                return model, "kie:" + kie_submit(model, inp, d), max(4, min(30, round(d)))
+            except Exception as e:
+                errors.append(f"{model}: {e}")
+                continue
         if model.startswith("hf-"):
             try:
                 return model, "hf:" + hf_submit(inp, d, r["resolution"]), max(4, min(30, round(d)))
@@ -618,7 +664,7 @@ def submit_video(inp: dict) -> tuple[str, str, float]:
         code, res = el("POST", "/flows/video", body)
         if code < 300 and res.get("id"):
             return model, res["id"], d
-        errors.append(f"{model}: {code} {json.dumps(res)[:200]}")
+        errors.append(f"{model}: {code} {json.dumps(res)[:200 if code != 422 else 2500]}")
     raise RuntimeError(" | ".join(errors))
 
 
@@ -633,7 +679,9 @@ def handle_video_jobs(log: list):
             if not out.get("generation_id"):
                 model, gen_id, d = submit_video(inp)
                 out = {"generation_id": gen_id, "model": model, "duration_s": d, "submitted_at": time.time()}
-            if out["generation_id"].startswith("hf:"):
+            if out["generation_id"].startswith("kie:"):
+                res = kie_poll(out["generation_id"][4:])
+            elif out["generation_id"].startswith("hf:"):
                 res = hf_poll(out["generation_id"][3:])
             else:
                 code, res = el("GET", f"/flows/video/{out['generation_id']}")
@@ -655,14 +703,16 @@ def handle_video_jobs(log: list):
                                                             "generation_id": out["generation_id"]}},
                prefer="return=minimal")
             cost = round(RATE_USD_PER_S.get(out["model"], 0) * float(out["duration_s"]), 4)
+            if res.get("credits") is not None:  # Kie dă costul real
+                cost = round(float(res["credits"]) * 0.005, 4)
             db("PATCH", "jobs", {"id": f"eq.{job['id']}"}, {"model": out["model"]}, prefer="return=minimal")
             rpc("finish_job", {"p_id": job["id"], "p_output": {**out, "path": path,
-                                                                "cost_source": "estimare" if out["model"].startswith("hf-") else "tarif",
+                                                                "cost_source": "kie_credits" if res.get("credits") is not None else "estimare" if out["model"].startswith("hf-") else "tarif",
                                                                 "seconds": round(time.time() - out["submitted_at"])},
                                "p_error": None, "p_cost_usd": cost})
             log.append(f"cadrul {inp['shot_index']} animat ({out['model']}, {cost} $)")
         except Exception as e:
-            db("PATCH", "jobs", {"id": f"eq.{job['id']}"}, {"status": "failed", "error": str(e)[:900],
+            db("PATCH", "jobs", {"id": f"eq.{job['id']}"}, {"status": "failed", "error": str(e)[:3000],
                                                            "output": out or None}, prefer="return=minimal")
             log.append(f"cadrul {inp.get('shot_index')} eșuat: {str(e)[:200]}")
 
