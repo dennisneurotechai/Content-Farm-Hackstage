@@ -20,7 +20,8 @@
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; overflow-x: hidden; touch-action: manipulation; }
+html, body { margin: 0; touch-action: manipulation; }
+body { overflow-x: clip; }
 body { user-select: none; -webkit-user-select: none; }
 input, textarea, select { user-select: text; -webkit-user-select: text; }
 input, select, textarea, button { font: inherit; font-size: 16px; color: inherit; }
@@ -34,7 +35,7 @@ p { margin: 0; }
 .crumb { font-size: 14px; text-decoration: none; }
 
 /* Cadrul paginii */
-.shell { min-height: 100vh; }
+.shell { min-height: 100vh; min-height: 100dvh; }
 .topbar {
   position: sticky; top: 0; z-index: 20;
   display: flex; align-items: center; gap: 24px; padding: 16px 40px;
@@ -157,7 +158,7 @@ textarea.input { border-radius: 20px; resize: vertical; line-height: 1.5; }
   .clip-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .clip-card { padding: 8px; gap: 8px; border-radius: 22px; }
   .tabbar {
-    display: flex; position: fixed; left: 16px; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 30;
+    display: flex; position: fixed; left: 16px; right: 16px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 30; transform: translateZ(0);
     padding: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.78);
     backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: var(--shadow-up);
   }
@@ -322,3 +323,21 @@ textarea.input { border-radius: 20px; resize: vertical; line-height: 1.5; }
 .moment-thumb.shimmer { background: linear-gradient(100deg, #10164a 30%, #1d2672 50%, #10164a 70%) 0 0 / 300% 100%; }
 @keyframes shimmer { to { background-position: -300% 0; } }
 @media (max-width: 720px) { .moment-thumb { flex-basis: 88px; } }
+
+/* Mobil: bara de jos nu urcă peste tastatură */
+@media (max-width: 720px) {
+  body:has(input:focus, textarea:focus, select:focus) .tabbar, body:has(input:focus, textarea:focus, select:focus) .more-sheet { display: none; }
+}
+
+/* QA 17:10: ținte de atingere, rânduri de butoane, focus de tastatură */
+:where(button, a, [role='switch'], select):focus-visible { outline: 3px solid rgba(46, 68, 206, 0.45); outline-offset: 2px; }
+.export-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.chip-btn { border: 0; cursor: pointer; }
+.avatar-pills { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+@media (max-width: 720px) {
+  .seg button { min-height: 40px; }
+  .chip-btn { padding: 9px 14px; font-size: 13px; }
+  .export-row > .btn, .export-row > a.btn { flex: 1 1 100%; justify-content: center; }
+  .avatar-pills { flex-wrap: nowrap; gap: 4px; }
+  .avatar-pills .pill { padding: 3px 8px; font-size: 11px; white-space: nowrap; }
+}

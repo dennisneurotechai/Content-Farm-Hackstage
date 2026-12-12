@@ -13,6 +13,7 @@ Orele lui Cristian dinainte de 13:45 au fost corectate la 13:45 după orele comm
 
 ## Jurnal
 
+- Sâm 17:02 · Răzvan · QA de UI pe mobil: bara de jos nu mai plutește (overflow doar pe body, cu clip; 100dvh; safe-area cu viewport-fit=cover), se ascunde când e deschisă tastatura; butoanele de export pe pagina clipului pe toată lățimea pe mobil, scurtăturile de modificare mai mari, etichetele avatarelor pe un rând, butoanele de selectare de 40 px, contur de focus pentru tastatură · nimic pentru ceilalți
 - Sâm 17:02 · Cristian · Trenduri: lista urmărită crește la 17 conturi românești verificate (`settings.trend_accounts`): selly, inna, irinarimes, theorose, deliamatache, antonia, alinaeremia, smiley_omul, andra, killafonic, iuliaalbu, mariusmoga, cleopatrastratan, themotans, nicoletanuca, elenagheorghe, andreeabalan. Scoase la verificare: `smiley` (alt cont; Smiley e `smiley_omul`), `feli`, `andramusic`, `miraofficial`, `carlasdreamsofficial` (gol), `ocheanu`. Rescanare pornită
 - Sâm 17:06 · Dennis · brief complet pentru Cristian în `docs/14-editing-clipping.md`: regulile NeuroEdits, preseturile, clipping-ul din episodul lui Selly, radarul viral; regula datelor personale relaxată în `CLAUDE.md` (decizia lui Dennis) · Cristian: citește 14 înainte de următorul commit
 - Sâm 16:58 · Cristian · **Trenduri: prima scanare reală** (7 conturi, 17 s): 20 de clipuri în `trends`, primul INNA, scor 76 (18 mii vizualizări/oră, de 49 de ori mediana contului); numele și hook-urile fără emoji · **Răzvan:** pagina Trenduri are date acum

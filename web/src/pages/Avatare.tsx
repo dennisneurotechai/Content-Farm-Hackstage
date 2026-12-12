@@ -56,7 +56,7 @@ export default function Avatare() {
                   <div className="one-line" style={{ fontSize: 17, fontWeight: 600 }}>{a.name}</div>
                   <div className="one-line muted" style={{ fontSize: 13, marginTop: 2 }}>{a.kind === 'artist' ? 'Artist, cu acord' : 'Personaj inventat'}</div>
                 </div>
-                <div style={{ display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap' }}>
+                <div className="avatar-pills">
                   {blocked ? <span className="pill pill-red">Fără acord</span> : <span className={`pill pill-${sheets >= PRO_KINDS.length ? 'green' : 'gray'}`}>{sheets}/{PRO_KINDS.length} planșe</span>}
                   <span className="pill pill-gray">{photos} poze</span>
                 </div>

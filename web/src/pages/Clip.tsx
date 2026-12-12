@@ -147,7 +147,7 @@ export default function Clip() {
               </div>
               <div style={{ display: 'flex', gap: 6, marginTop: 12, flexWrap: 'wrap' }}>
                 {['Alt hook', 'Fără muzică', 'Subtitrări mai mari'].map((x) => (
-                  <button key={x} type="button" className="pill pill-gray" style={{ border: 0, cursor: 'pointer' }} onClick={() => setPrompt(x)}>{x}</button>
+                  <button key={x} type="button" className="pill pill-gray chip-btn" onClick={() => setPrompt(x)}>{x}</button>
                 ))}
               </div>
             </form>
@@ -170,7 +170,7 @@ export default function Clip() {
             <p className="muted small" style={{ marginTop: 10 }}>Se reface doar pasul atins; modificarea iese ca variantă nouă, originalul rămâne.</p>
           </section>
 
-          <section className="card tight" style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+          <section className="card tight export-row">
             <button type="button" className="btn btn-secondary" disabled={busy || exportJob?.status === 'queued' || exportJob?.status === 'running'} onClick={exportPremiere}>
               {exportJob && (exportJob.status === 'queued' || exportJob.status === 'running') ? 'Se pregătește exportul…' : 'Export Premiere (ZIP)'}
             </button>
