@@ -66,7 +66,8 @@ export const WORD_STYLES = {
  */
 export const HEADLINE = {
   titleSize: 74, titleBottom: 610, titleMarginH: 70, keySize: 92, keyColour: '&H00F6BB8D',
-  subSize: 62, subTop: 1310, subMarginH: 90, chunkWords: 3, subColour: '&H00FFFFFF',
+  // subtitrările de jos sunt secundare (titlul e singurul text mare): mai mici, gri deschis; bucăți rupte la punctuație
+  subSize: 50, subTop: 1300, subMarginH: 110, chunkWords: 4, subColour: '&H00C8C8C8',
 } as const;
 
 /** Geometria textului randat (libass): înălțimea rândului față de mărimea fontului și fundalul casetei (Outline la BorderStyle 3). */

@@ -62,17 +62,17 @@ test('yt-dlp: selectorul de format chiar urmează după -f, URL-ul după --', ()
 
 import { buildFfmpegArgs } from '../src/render.ts';
 
-test('Headline: 16:9 pe negru, titlul pe tot clipul cu *cuvântul-cheie* în serif, subtitrări de cel mult 3 cuvinte în banda de jos', () => {
+test('Headline: 16:9 pe negru, titlul pe tot clipul cu *cuvântul-cheie* în serif, subtitrări de cel mult 4 cuvinte în banda de jos, rupte la punctuație', () => {
   const sb = { source_footage: true, layout: 'letterbox' as const, subtitle_style: 'headline' as const,
     shots: [{ index: 1, on_screen_text: 'Am furat *săpunuri* din RDG' }] };
-  const words = ['Unu', 'doi', 'trei', 'patru', 'cinci'].map((w, i) => ({ w, s: i * 0.5, e: i * 0.5 + 0.4 }));
-  const an = { 1: { speech: { text: 'x', segments: [{ text: words.map((w) => w.w).join(' '), s: 0, e: 2.4, words }] } } };
+  const words = ['Unu', 'doi', 'trei', 'patru', 'cinci', 'spune.', 'când', 'îmi'].map((w, i) => ({ w, s: i * 0.5, e: i * 0.5 + 0.4 }));
+  const an = { 1: { speech: { text: 'x', segments: [{ text: words.map((w) => w.w).join(' '), s: 0, e: 3.9, words }] } } };
   const tl = buildTimeline(sb, [{ shot_index: 1, src: 'e.mp4', duration_s: 20, has_audio: true }], undefined, undefined, { analysis: an });
   assert.equal(tl.layout, 'letterbox');
   assert.equal(track(tl, 'text')[0].duration_s, 20);                     // titlul stă tot clipul, nu doar 3,5 s
   const ass = buildAss(tl)!;
   assert.match(ass, /,Head,,0,0,0,,Am furat \{\\fnInstrument Serif\\i1\\fs92\\c&H00F6BB8D&\}săpunuri\{\\fnInter Tight ExtraBold\\i0/);
-  assert.deepEqual([...ass.matchAll(/,HSub,,0,0,0,,(.+)$/gm)].map((m) => m[1]), ['Unu doi trei', 'patru cinci']);
+  assert.deepEqual([...ass.matchAll(/,HSub,,0,0,0,,(.+)$/gm)].map((m) => m[1]), ['Unu doi trei patru', 'cinci spune.', 'Când îmi']);
   const args = buildFfmpegArgs(tl, { 'e.mp4': '/x/e.mp4' }, '/x/o.mp4', '/x/s.ass').join(' ');
   assert.match(args, /force_original_aspect_ratio=decrease,pad=1080:1920:\(ow-iw\)\/2:\(oh-ih\)\/2:black/);
   assert.match(args, /fontsdir='[^']*assets\/fonts\/'/);

@@ -48,6 +48,28 @@ export function headlineText(t: string): string {
   return assText(t).replace(/\*([^*]+)\*/g, (_m, k: string) => `{\\fn${FONT_SERIF}\\i1\\fs${h.keySize}\\c${h.keyColour}&}${k}{\\fn${FONT}\\i0\\fs${h.titleSize}\\c&H00FFFFFF&}`);
 }
 
+/**
+ * Bucățile subtitrărilor Headline: cel mult HEADLINE.chunkWords cuvinte, dar o bucată se încheie mereu după un cuvânt cu
+ * punctuație (. ? ! , ; :), ca să nu lipim sfârșitul unei fraze de începutul următoarei („spune. când îmi”).
+ */
+export function headlineChunks<W extends { w: string }>(words: W[]): W[][] {
+  const out: W[][] = [];
+  let cur: W[] = [];
+  for (const w of words) {
+    cur.push(w);
+    if (cur.length >= HEADLINE.chunkWords || /[.?!,;:…]$/.test(w.w)) { out.push(cur); cur = []; }
+  }
+  if (cur.length) out.push(cur);
+  return out;
+}
+
+/** Textul unei bucăți: cu majusculă dacă bucata de dinainte a încheiat o propoziție (Whisper scrie uneori cu literă mică). */
+export function chunkText(ws: { w: string }[], prev: { w: string }[] | null): string {
+  const t = ws.map((w) => w.w.trim()).join(' ');
+  const sentenceStart = !prev || /[.?!…]$/.test(prev[prev.length - 1].w.trim());
+  return sentenceStart ? t.charAt(0).toLocaleUpperCase('ro') + t.slice(1) : t;
+}
+
 /** Evenimentele unei subtitrări după stil: block = replica; word = câte un cuvânt; karaoke = replica cu \k pe fiecare cuvânt. */
 export function subtitleEvents(it: TimelineItem, style: string | undefined): string[] {
   const end = it.start_s + it.duration_s;
@@ -57,14 +79,13 @@ export function subtitleEvents(it: TimelineItem, style: string | undefined): str
       return `Dialogue: 0,${assTime(w.s)},${assTime(to)},Word,,0,0,0,,${assText(w.w)}`;
     });
   }
-  if (style === 'headline' && it.words?.length) {                       // bucăți de cel mult chunkWords cuvinte, în banda de jos
-    const out: string[] = [];
-    for (let i = 0; i < it.words.length; i += HEADLINE.chunkWords) {
-      const ws = it.words.slice(i, i + HEADLINE.chunkWords), next = it.words[i + HEADLINE.chunkWords];
+  if (style === 'headline' && it.words?.length) {                       // bucăți în banda de jos, rupte la punctuație
+    const chunks = headlineChunks(it.words);
+    return chunks.map((ws, k) => {
+      const next = chunks[k + 1]?.[0];                                   // bucata stă până începe următoarea
       const to = Math.min(end, Math.max(ws[ws.length - 1].e, next?.s ?? ws[ws.length - 1].e));
-      out.push(`Dialogue: 0,${assTime(ws[0].s)},${assTime(to)},HSub,,0,0,0,,${assText(ws.map((w) => w.w).join(' '))}`);
-    }
-    return out;
+      return `Dialogue: 0,${assTime(ws[0].s)},${assTime(to)},HSub,,0,0,0,,${assText(chunkText(ws, chunks[k - 1] ?? null))}`;
+    });
   }
   if (style === 'karaoke' && it.words?.length) {
     let t = it.start_s, body = '';

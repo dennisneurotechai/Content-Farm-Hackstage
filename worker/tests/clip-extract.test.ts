@@ -86,7 +86,7 @@ describe('clip.extract', () => {
     await h(job({ file: 'uploads/episod.mp4', rights: 'Selly', avoid: [[30, 40]] }));
     const sb = f.calls.scripts[0] as { layout: string; preset: string; class: string; shots: { on_screen_text: string }[] };
     expect([sb.layout, sb.preset, sb.class, sb.shots[0].on_screen_text]).toEqual(['letterbox', 'headline', 'amuzant', 'Am furat *săpunuri*']);
-    expect(f.calls.jobs.map((j) => [j.input.variant, (j.input.overrides as { subtitle_style: string }).subtitle_style])).toEqual([['headline', 'headline']]);
+    expect(f.calls.jobs.map((j) => [j.input.variant, (j.input.overrides as { subtitle_style: string }).subtitle_style])).toEqual([['headline', 'headline']]);   // fără headlines de la Claude: o singură variantă
     const p = await probe(OUT + f.calls.uploads[0].replaceAll('/', '_'));
     expect([p.width, p.height]).toEqual([1280, 720]);
   }, 120_000);
@@ -107,12 +107,14 @@ describe('clip.extract', () => {
     const f = fakes();
     const h = clipExtract({ ...f, tmpDir: WORK, log: () => {}, faceCheck: async () => 3,
       transcribe: async () => ({ text: '', segments }),
-      pick: async () => ({ cost_usd: 0, moments: [{ start_s: 2.2, end_s: 20, title: 'T', hook: 'h', hooks: ['h', 'h2', 'h3'], headline: 'Un *titlu*', caption: 'c', why: 'w' }] }) });
+      pick: async () => ({ cost_usd: 0, moments: [{ start_s: 2.2, end_s: 20, title: 'T', hook: 'h', hooks: ['h', 'h2', 'h3'], headline: 'Un *titlu*',
+        headlines: ['Un *titlu*', 'Alt *titlu*', 'Al treilea *titlu*'], caption: 'c', why: 'w' }] }) });
     const r = await h(job({ file: 'uploads/episod.mp4', rights: 'Selly', preset: 'vertical' }));
     const sb = f.calls.scripts[0] as { preset: string; layout: string; framing_fallback: string; shots: { on_screen_text: string }[] };
     expect(sb.preset).toBe('headline'); expect(sb.layout).toBe('letterbox'); expect(sb.framing_fallback).toMatch(/3 eșantioane/);
     expect(sb.shots[0].on_screen_text).toBe('Un *titlu*');
-    expect(f.calls.jobs.map((j) => j.input.variant)).toEqual(['headline']);
+    expect(f.calls.jobs.map((j) => [j.input.variant, (j.input.overrides as { hook_text?: string }).hook_text]))
+      .toEqual([['headline', undefined], ['headline-2', 'Alt *titlu*'], ['headline-3', 'Al treilea *titlu*']]);   // 3 titluri diferite
     expect((r.output.moments as { fallback: string }[])[0].fallback).toMatch(/fără față/);
     const p = await probe(OUT + f.calls.uploads[0].replaceAll('/', '_'));
     expect(p.width! / p.height!).toBeCloseTo(16 / 9, 1);

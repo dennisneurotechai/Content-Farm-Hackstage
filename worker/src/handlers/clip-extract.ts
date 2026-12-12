@@ -24,6 +24,12 @@ export interface ClipExtractDeps {
   faceCheck?: typeof faceCheck;                                         // CC3 QA: testele dau rezultatul; implicit YuNet pe tăietură
 }
 
+/** Titlurile de sus ale momentului Headline, câte unul pe variantă: headline-ul (sau hook-ul), apoi cele diferite de el. */
+export function headlines(m: Moment): string[] {
+  const first = m.headline || m.hook;
+  return [first, ...(m.headlines ?? []).map((h) => h.trim()).filter((h) => h && h !== first)];
+}
+
 /** Hook-urile momentului, câte unul pe variantă (CC4): primul e mereu hook-ul principal, apoi cele diferite de el, fără goluri. */
 export function hooks(m: Moment): string[] {
   return [m.hook, ...(m.hooks ?? []).map((h) => h.trim()).filter((h) => h && h !== m.hook)];
@@ -74,7 +80,7 @@ export function clipExtract(d: ClipExtractDeps): Handler {
         if ((await stat(cut)).size > MAX_UPLOAD_BYTES) throw new Error(`moment ${i + 1}: fișierul depășește 50 MB`);
         const scriptId = await d.clips.createScript({
           kind: 'clipping', source_footage: true, label: CLIPPING.label, title: m.title, caption: m.caption, preset: headline ? 'headline' : preset,
-          class: m.class ?? null, ...(fallback && { framing_fallback: fallback }), hooks: hooks(m),
+          class: m.class ?? null, ...(fallback && { framing_fallback: fallback }), hooks: hooks(m), headlines: headlines(m),
           ...(headline && { layout: 'letterbox' }), hook: m.hook, headline: m.headline ?? null,
           ...(job.input.cta ? { cta: job.input.cta } : {}),
           source: { url: url ?? null, file: file ?? null, start_s: m.start_s, end_s: m.end_s, rights, job_id: job.id }, why: m.why,
@@ -87,8 +93,11 @@ export function clipExtract(d: ClipExtractDeps): Handler {
           meta: { source: 'clip.extract', start_s: m.start_s, end_s: m.end_s, crop: plan } });
         const jobs: string[] = [];
         for (const [k, [variant, style]] of Object.entries(headline ? CLIP_PRESETS.headlineVariants : CLIP_VARIANTS).entries()) {
-          // CC4: fiecare variantă 9:16 are alt hook, deci alt prim cadru; Headline păstrează titlul de sus
-          const overrides = { subtitle_style: style, sfx: false, ...(!headline && k > 0 && hooks(m)[k] ? { hook_text: hooks(m)[k] } : {}) };
+          // CC4: fiecare variantă are alt text pe primul cadru: alt hook (9:16) sau alt titlu de sus (Headline);
+          // o variantă Headline fără titlu propriu nu se mai face (ar fi identică cu prima)
+          const alt = (headline ? headlines(m) : hooks(m))[k];
+          if (headline && k > 0 && !alt) continue;
+          const overrides = { subtitle_style: style, sfx: false, ...(k > 0 && alt ? { hook_text: alt } : {}) };
           jobs.push(await d.clips.enqueue('montage.render', scriptId, { script_id: scriptId, variant, overrides }));
         }
         out.push({ script_id: scriptId, title: m.title, hook: m.hook, preset: headline ? 'headline' : 'vertical', fallback, start_s: m.start_s, end_s: m.end_s, scenes: plan.length, jobs });

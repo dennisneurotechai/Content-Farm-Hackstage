@@ -28,9 +28,9 @@ export const CLIP_CLAUDE = { model: 'claude-opus-5-5', effort: 'medium', maxToke
 export const CLIP_VARIANTS = { headline: 'block', signature: 'word', clean: 'karaoke' } as const;   // CC4: numele = presetul (web/ le afișează)
 /**
  * Preseturile clipping-ului (docs/14-editing-clipping.md): headline (implicit: emisiune cu doi oameni) = tăietura rămâne 16:9
- * (landscapeHeight), montajul o pune pe negru cu titlul sus; vertical = reîncadrare 9:16 pe față, cu variantele CLIP_VARIANTS.
+ * (landscapeHeight), montajul o pune pe negru cu titlul sus, în 3 variante cu titluri diferite (Moment.headlines); vertical = reîncadrare 9:16 pe față, cu variantele CLIP_VARIANTS.
  */
-export const CLIP_PRESETS = { default: 'headline', landscapeHeight: 720, headlineVariants: { headline: 'headline' } } as const;
+export const CLIP_PRESETS = { default: 'headline', landscapeHeight: 720, headlineVariants: { headline: 'headline', 'headline-2': 'headline', 'headline-3': 'headline' } } as const;
 
 /**
  * Trendurile (modulul de trend, trends.scan): ce clipuri de pe TikTok o iau în sus, pe o listă urmărită de conturi.
