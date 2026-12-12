@@ -28,4 +28,5 @@ cp .env.example .env   # completezi SUPABASE_URL și SUPABASE_SERVICE_ROLE_KEY
 npm test               # include testul migrării pe Postgres în Docker și o randare reală
 (cd ../montage && npm ci && npm test)
 ./deploy/install.sh    # serviciul content-farm-worker
+npm run smoke:montage  # proba pe Supabase real: script [TEST] → montage.render → MP4 public; șterge tot după
 ```
