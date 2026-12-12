@@ -363,7 +363,7 @@ def handle_approved_scripts(auto: bool, log: list):
         log.append(f"script {script['id'][:8]}: {len(rows)} portrete de personaj în coadă")
 
 
-IDENTITY_KINDS = ["sheet_detail", "sheet_face", "source_photo"]  # ordinea: portretul pro, planșa feței, pozele reale
+IDENTITY_KINDS = ["sheet_detail", "source_photo"]  # portretul pro + pozele reale (planșele 4K ar umfla cererea la zeci de MB)
 
 
 def identity_refs(avatar_id: str, per_person: int) -> list[str]:
