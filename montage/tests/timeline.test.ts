@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildTimeline, track, type Storyboard } from '../src/timeline.ts';
-import { AI_LABEL, OUTPUT } from '../src/constants.ts';
+import { AI_LABEL_TEXT, OUTPUT } from '../src/constants.ts';
 
 const sb: Storyboard = {
   music: { asset: 'music/m.mp3', drop_at_shot: 2, drop_s: 20 },
@@ -30,7 +30,7 @@ test('subtitrări din replici, text pe ecran, eticheta AI pe tot clipul', () => 
   const tl = buildTimeline(sb, media);
   assert.deepEqual(track(tl, 'subtitles').map((x) => x.text), ['Planul e pe mine.', 'Acum.']);
   assert.deepEqual(track(tl, 'text').map((x) => x.text), ['Planul']);
-  assert.deepEqual(track(tl, 'label'), [{ text: AI_LABEL.text, start_s: 0, duration_s: 6.5 }]);
+  assert.deepEqual(track(tl, 'label'), [{ text: AI_LABEL_TEXT, start_s: 0, duration_s: 6.5 }]);
 });
 
 test('drop-ul: secunda 20 din piesă cade pe începutul cadrului 2 (secunda 4 din clip)', () => {

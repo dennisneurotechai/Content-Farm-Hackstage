@@ -13,6 +13,7 @@ Format pentru jurnal: `- Sâm 11:42 · Cristian · ce s-a schimbat · ce înseam
 
 ## Jurnal
 
+- Sâm 12:30 · Cristian · B3 (parțial): subtitrările din replici (jos, deasupra interfeței TikTok/Instagram, împărțite pe rânduri), `on_screen_text` sus pe fundal, eticheta AI în dreapta sus, toate arse cu libass (Noto Sans, diacritice corecte); teste: montage 12/12, worker 12/12 · Dennis: replicile din `shot.dialogue[].line` și `shot.on_screen_text` apar automat în clip; Răzvan: nimic de schimbat
 - Sâm 12:15 · Cristian · **montajul merge pe proiectul real:** proba `npm run smoke:montage` (din `worker/`) a pus un script [TEST] cu 2 cadre și muzică, jobul `montage.render` a ieșit `done` în 5,6 s, MP4-ul public are 1080×1920, 6 s, cu sunet; proba își șterge singură tot · M2 de bază e gata pentru poarta de 14:00, așteaptă doar cadrele reale de la `pipeline/` și jobul pus de el
 - Sâm 12:05 · Cristian · handlerul `montage.render` în worker: ia cel mai nou video pe cadru din `assets`, muzica, randează, urcă în `media/clips/<clip_id>/<variant>.mp4`, scrie `clips` (o reluare actualizează același clip); teste: worker 12/12, montage 8/8 · Dennis: pune jobul ca în `docs/02-plan.md` și clipul iese singur; Răzvan: clipul apare în `clips` ca `draft` de la începutul montajului, cu `video_url` la final
 - Sâm 11:50 · Cristian · `montage/`: timeline din storyboard + cadre, randare FFmpeg 1080×1920 30 fps (cadre de orice rezoluție/fps, cu sau fără sunet, muzică în buclă, eticheta AI în colț); 8 teste, inclusiv o randare reală · urmează handlerul `montage.render` în worker

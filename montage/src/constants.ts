@@ -26,11 +26,20 @@ export const MUSIC_GAIN_DB = -14;
 export const MUSIC_FADE_OUT_S = 1.5;
 
 /** Eticheta AI, obligatorie pe tot conținutul (regula 9.2). */
-export const AI_LABEL = {
-  text: 'Conținut generat cu AI',
-  font: 'Noto Sans',               // are diacriticele românești; instalat pe lab
-  size: 34,
-  margin: 40,
+export const AI_LABEL_TEXT = 'Conținut generat cu AI';
+
+/** Fontul tuturor textelor: are diacriticele românești; instalat pe lab (fonts-noto). */
+export const FONT = 'Noto Sans';
+
+/**
+ * Stilurile textelor (ASS, randate cu libass), în pixeli pe cadrul 1080x1920.
+ * Marginile țin textul în afara zonelor acoperite de interfața TikTok/Instagram
+ * (jos ~25%: descriere și butoane; dreapta: like, comentarii).
+ */
+export const TEXT_STYLES = {
+  subtitles: { size: 62, bold: true, align: 2, marginV: 520, marginH: 90, box: false },   // jos, centrat
+  text:      { size: 76, bold: true, align: 8, marginV: 300, marginH: 90, box: true },    // sus, centrat, pe fundal
+  label:     { size: 30, bold: false, align: 9, marginV: 120, marginH: 40, box: true },   // dreapta sus
 } as const;
 
 export const TIMELINE_VERSION = 1;

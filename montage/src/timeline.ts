@@ -1,7 +1,7 @@
 // Construiește clips.timeline (formatul din docs/02-plan.md, versiunea 1) din storyboard
 // și din cadrele video găsite. Funcție pură: nu citește fișiere și nu rulează FFmpeg.
 // Folosit de worker/src/handlers/montage-render.ts; citit de render.ts și de exportul Premiere.
-import { AI_LABEL, MUSIC_GAIN_DB, OUTPUT, TIMELINE_VERSION } from './constants.ts';
+import { AI_LABEL_TEXT, MUSIC_GAIN_DB, OUTPUT, TIMELINE_VERSION } from './constants.ts';
 
 export interface TimelineItem {
   src?: string;                    // calea din bucket-ul media sau URL
@@ -77,7 +77,7 @@ export function buildTimeline(sb: Storyboard, media: ShotMedia[], musicSrc?: str
       { kind: 'music', items: music },
       { kind: 'subtitles', items: subtitles },
       { kind: 'text', items: text },
-      { kind: 'label', items: [{ text: AI_LABEL.text, start_s: 0, duration_s: total }] },
+      { kind: 'label', items: [{ text: AI_LABEL_TEXT, start_s: 0, duration_s: total }] },
     ],
   };
 }

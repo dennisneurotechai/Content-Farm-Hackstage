@@ -27,7 +27,8 @@ test('randează MP4 1080x1920 30 fps cu sunet din cadre neuniforme', async () =>
     media.push({ shot_index: i, src: `scripts/x/shot-${i}/${n}.mp4`, duration_s: p.duration_s, has_audio: p.has_audio });
   }
   assert.equal(media[1].has_audio, false);
-  const tl = buildTimeline({ shots: [{ index: 1 }, { index: 2 }, { index: 3, duration_s: 3 }] }, media, 'music/m.mp3', 2);
+  const tl = buildTimeline({ shots: [{ index: 1, dialogue: [{ line: 'Planul e pe mine. Ieșim diseară, prin tunelul din spatele celulei.' }] },
+    { index: 2, on_screen_text: 'EVADAREA', dialogue: [{ line: 'Țineți-vă după mine!' }] }, { index: 3, duration_s: 3 }] }, media, 'music/m.mp3', 2);
   const local = Object.fromEntries(media.map((m, i) => [m.src, `${TMP}s${i + 1}.mp4`]));
   local['music/m.mp3'] = `${TMP}music.mp3`;
 
