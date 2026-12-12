@@ -13,6 +13,7 @@ Format pentru jurnal: `- Sâm 11:42 · Cristian · ce s-a schimbat · ce înseam
 
 ## Jurnal
 
+- Sâm 10:45 · Cristian · serviciul `content-farm-worker` instalat și activat pe lab; pornește când apare `worker/.env` cu credențialele Supabase · nimic de făcut pentru ceilalți
 - Sâm 10:40 · Cristian · migrarea 1 (12 tabele, coada `claim_job`/`finish_job`, RLS, bucket `media`) și workerul în `worker/`, testate pe Postgres local · se aplică pe Supabase când vin credențialele; pentru joburi: `insert into jobs (type, input)`, iar workerul ia doar `noop`/`montage.*`/`publish.*`/`metrics.collect`; detalii în `docs/DECISIONS.md` 10:35
 - Sâm 10:35 · Dennis · pasul 0 al creierului (idee liberă → brief creativ complet, aprobat de om) și decizia Supabase în organizația lui Cristian · Cristian: creezi proiectul la tine și ne inviți; workerul pe Mac-ul de acasă, doar prin interogare
 - Sâm 10:30 · Dennis · ghidul pas cu pas pentru avatar și referința de rol internă, în `docs/09-avatar.md` · Răzvan: ecranul Avatar nou devine un ghid (o cerere pe ecran, cameră, verificare, bară de consistență); Cristian: `briefs.cast` primește `role_reference`, `avatar_assets` primește `qc`
