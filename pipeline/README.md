@@ -5,7 +5,8 @@ Un singur fișier, `app.py`, pe Modal (`content-farm-pipeline`). La fiecare minu
 | Status | Ce se întâmplă | Următorul status |
 | --- | --- | --- |
 | brief `new` | Claude (Opus 5.5) scrie storyboard-ul după `docs/12-regie.md` și `docs/11-realism.md`; routerul pune pe fiecare cadru `route` (model, rezoluție, cost estimat) | brief `scripted`, script `draft` (sau `approved` cu `AUTO_APPROVE=1`) |
-| script `approved` | câte un cadru-cheie pe cadru pe `engine/` (`keyframe` cu planșele ca referințe, `image.t2i` fără planșă), apoi `kick` la motor | `keyframes` |
+| script `approved` | fișa de personaj automată: câte un portret de referință pe fiecare personaj din `storyboard.characters` (Z-Image) | `characters` |
+| `characters` | cadrele-cheie: `keyframe` pe Qwen-Image-Edit cu portretele (și planșele avatarelor) ca referințe; fără personaj, `image.t2i`; dacă Qwen pică, cadrul se reface singur pe Z-Image | `keyframes` |
 | `keyframes` | toate gata → câte un job `video.generate` pe cadru | `videos` |
 | `videos` | ElevenLabs `flows/video` cu cadrul-cheie ca start frame, replicile în română, sunet nativ; video-ul în `media/scripts/<id>/shot-<n>/video.mp4` și în `assets` | toate gata → `montage.render` pentru lab, script `montage` |
 

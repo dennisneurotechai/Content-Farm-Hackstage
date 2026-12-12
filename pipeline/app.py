@@ -156,13 +156,14 @@ Regulile evenimentului: doar personajele din distribuție; muzică, logo-uri și
 
 SHOT_SCHEMA = {
     "type": "object",
-    "required": ["index", "kind", "duration_s", "avatar_ids", "size", "angle", "lens", "camera_move",
+    "required": ["index", "kind", "duration_s", "avatar_ids", "character_ids", "size", "angle", "lens", "camera_move",
                  "action", "image_prompt", "motion_prompt", "dialogue", "on_screen_text", "sfx", "cut_in"],
     "properties": {
         "index": {"type": "integer"},
         "kind": {"type": "string", "enum": ["ambient", "action", "dialogue", "documentary"]},
         "duration_s": {"type": "number", "minimum": 2, "maximum": 8},
-        "avatar_ids": {"type": "array", "items": {"type": "string"}},
+        "avatar_ids": {"type": "array", "items": {"type": "string"}, "description": "doar id-urile din distribuție (uuid)"},
+        "character_ids": {"type": "array", "items": {"type": "string"}, "description": "id-urile din `characters` care apar în cadru"},
         "size": {"type": "string"}, "angle": {"type": "string"}, "lens": {"type": "string"},
         "camera_move": {"type": "string"}, "action": {"type": "string"},
         "image_prompt": {"type": "string"}, "motion_prompt": {"type": "string"},
@@ -296,35 +297,80 @@ def handle_new_briefs(quality: str, auto: bool, log: list):
 
 
 # ───────────── 2. Cadrele-cheie pe motorul nostru ─────────────
+CHAR_PROMPT = ("Reference photo of one person for a film casting sheet. {look} Standing, three-quarter body, facing the "
+               "camera, neutral expression, arms relaxed, the whole face and the clothes clearly visible. Plain light grey "
+               "wall, soft window light from the left, natural skin with pores, real fabric. Shot on a 50mm lens, f/4, "
+               "sharp focus on the eyes. Not a render, not CGI, not an illustration, no plastic skin.")
+
+
+def shot_chars(shot: dict, chars: dict) -> list[str]:
+    ids = shot.get("character_ids") or [a for a in shot.get("avatar_ids") or [] if a in chars]
+    return [c for c in ids if c in chars]
+
+
 def handle_approved_scripts(auto: bool, log: list):
+    """approved → characters: câte un portret de referință pe personajul fictiv (fișa de personaj automată)."""
     statuses = "(approved,draft)" if auto else "(approved)"
     for script in db("GET", "scripts", {"status": f"in.{statuses}", "order": "created_at", "limit": "10"}):
         shots = (script.get("storyboard") or {}).get("shots") or []
         if not shots or not all(s.get("image_prompt") and s.get("route") for s in shots):
             continue  # scripturi scrise de mână sau de probele altora: nu sunt ale pipeline-ului
-        if not take("scripts", script["id"], script["status"], "keyframes"):
+        if not take("scripts", script["id"], script["status"], "characters"):
+            continue
+        chars = (script["storyboard"].get("characters") or [])
+        rows = [{"type": "image.t2i", "provider": "engine", "script_id": script["id"],
+                 "input": {"prompt": CHAR_PROMPT.format(look=c["look"]), "width": KEYFRAME_W, "height": KEYFRAME_H,
+                           "seed": 4242 + i, "finish": 0.3, "role": "character", "character_id": c["id"],
+                           "out_path": f"scripts/{script['id']}/characters/{c['id']}.jpg"}}
+                for i, c in enumerate(chars) if c.get("look")]
+        if rows:
+            db("POST", "jobs", body=rows, prefer="return=minimal")
+            kick_engine()
+        log.append(f"script {script['id'][:8]}: {len(rows)} portrete de personaj în coadă")
+
+
+def handle_character_scripts(log: list):
+    """characters → keyframes: cadrele-cheie, cu portretele personajelor (și planșele avatarelor) ca referințe."""
+    for script in db("GET", "scripts", {"status": "eq.characters", "limit": "5"}):
+        cjobs = [j for j in script_jobs(script["id"], ["image.t2i"]) if j["input"].get("role") == "character"]
+        if any(j["status"] in ("queued", "running") for j in cjobs):
+            continue
+        if not take("scripts", script["id"], "characters", "keyframes"):
             continue
         sb = script["storyboard"]
+        portraits = {j["input"]["character_id"]: j["output"]["path"] for j in cjobs if j["status"] == "done"}
+        looks = {c["id"]: c for c in sb.get("characters") or []}
         ids = sorted({a for s in sb["shots"] for a in real_ids(s.get("avatar_ids"))})
         sheets = {a["id"]: a.get("sheet_url") for a in db("GET", "avatars", {
             "id": f"in.({','.join(ids)})", "select": "id,sheet_url"})} if ids else {}
         rows = []
         for s in sb["shots"]:
-            refs = [sheets[a] for a in real_ids(s.get("avatar_ids")) if sheets.get(a)]
-            base = {"prompt": s["image_prompt"], "width": KEYFRAME_W, "height": KEYFRAME_H, "seed": s["index"] * 101,
-                    "script_id": script["id"], "shot_index": s["index"], "role": "start",
-                    "out_path": f"scripts/{script['id']}/shot-{s['index']}/start.jpg"}
+            names, refs = [], []
+            for a in real_ids(s.get("avatar_ids")):
+                if sheets.get(a):
+                    refs.append(sheets[a]); names.append("the person")
+            for c in shot_chars(s, looks):
+                if portraits.get(c):
+                    refs.append(portraits[c]); names.append(looks[c].get("name") or c)
+            prompt = s["image_prompt"]
             if refs:
-                rows.append({"type": "keyframe", "input": {**base, "refs": refs}})
-            else:
-                rows.append({"type": "image.t2i", "input": base})
+                keep = "; ".join(f"image {i + 1} is {n}" for i, n in enumerate(names))
+                prompt = (f"Use the reference images only for identity ({keep}): keep exactly the same face, age, head "
+                          f"shape, hair, beard, glasses, build and tattoos. New photo: {prompt}")
+            base = {"prompt": prompt, "width": KEYFRAME_W, "height": KEYFRAME_H, "seed": s["index"] * 101,
+                    "script_id": script["id"], "shot_index": s["index"], "role": "start",
+                    "t2i_prompt": s["image_prompt"],
+                    "out_path": f"scripts/{script['id']}/shot-{s['index']}/start.jpg"}
+            rows.append({"type": "keyframe", "input": {**base, "refs": refs}} if refs
+                        else {"type": "image.t2i", "input": base})
             if s.get("end_frame_prompt") and refs:
-                rows.append({"type": "keyframe", "input": {**base, "prompt": s["end_frame_prompt"], "refs": refs,
-                                                           "role": "end", "seed": s["index"] * 101 + 7,
+                rows.append({"type": "keyframe", "input": {**base, "prompt": prompt.replace(s["image_prompt"], s["end_frame_prompt"]),
+                                                           "refs": refs, "role": "end", "seed": s["index"] * 101 + 7,
                              "out_path": f"scripts/{script['id']}/shot-{s['index']}/end.jpg"}})
         db("POST", "jobs", body=[{**r, "provider": "engine", "script_id": script["id"]} for r in rows],
            prefer="return=minimal")
-        log.append(f"script {script['id'][:8]}: {len(rows)} cadre-cheie în coadă")
+        n_ref = sum(1 for r in rows if r["type"] == "keyframe")
+        log.append(f"script {script['id'][:8]}: {len(rows)} cadre-cheie în coadă ({n_ref} cu personajele ca referință)")
         kick_engine()
 
 
@@ -336,7 +382,19 @@ def script_jobs(script_id: str, types: list[str]) -> list[dict]:
 
 def handle_keyframed_scripts(log: list):
     for script in db("GET", "scripts", {"status": "eq.keyframes", "limit": "5"}):
-        jobs = script_jobs(script["id"], ["keyframe", "image.t2i"])
+        jobs = [j for j in script_jobs(script["id"], ["keyframe", "image.t2i"]) if j["input"].get("role") != "character"]
+        for j in jobs:
+            if j["type"] == "keyframe" and j["status"] == "failed":
+                # rezerva: dacă Qwen pică, cadrul se face pe Z-Image, fără referințe, ca să nu se oprească clipul
+                inp = {k: v for k, v in j["input"].items() if k != "refs"}
+                inp["prompt"] = inp.get("t2i_prompt") or inp["prompt"]
+                db("POST", "jobs", body={"type": "image.t2i", "provider": "engine", "script_id": script["id"],
+                                        "input": {**inp, "fallback_of": j["id"]}}, prefer="return=minimal")
+                db("PATCH", "jobs", {"id": f"eq.{j['id']}"}, {"type": "keyframe.failed"}, prefer="return=minimal")
+                log.append(f"cadrul {inp.get('shot_index')}: Qwen a eșuat ({(j.get('error') or '')[:120]}), refăcut pe Z-Image")
+                j["status"] = "replaced"
+                kick_engine()
+        jobs = [j for j in jobs if j["status"] != "replaced"]
         if any(j["status"] == "failed" for j in jobs):
             db("PATCH", "scripts", {"id": f"eq.{script['id']}"}, {"status": "failed"}, prefer="return=minimal")
             log.append(f"script {script['id'][:8]}: un cadru-cheie a eșuat")
@@ -464,7 +522,7 @@ def step(log: list):
     quality = os.environ.get("QUALITY", "draft")
     auto = os.environ.get("AUTO_APPROVE", "1") == "1"
     for fn, args in [(handle_new_briefs, (quality, auto)), (handle_approved_scripts, (auto,)),
-                     (handle_keyframed_scripts, ()), (handle_video_jobs, ()), (handle_video_scripts, ())]:
+                     (handle_character_scripts, ()), (handle_keyframed_scripts, ()), (handle_video_jobs, ()), (handle_video_scripts, ())]:
         try:
             fn(*args, log)
         except Exception as e:  # un pas stricat nu le oprește pe celelalte
