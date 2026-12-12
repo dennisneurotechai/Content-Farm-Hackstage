@@ -13,6 +13,7 @@ Orele lui Cristian dinainte de 13:45 au fost corectate la 13:45 după orele comm
 
 ## Jurnal
 
+- Sâm 16:54 · Răzvan · Clipping refăcut în zona emisiunii în lucru: antet cu pașii (transcriere, momente, montaj X/Y) și starea reală („Se montează” până sunt gata toate variantele), carduri de moment cu miniatura verticală, durata, hook-ul și variantele Bloc / Cuvânt cu cuvânt / Karaoke (în lucru sau gata, cu link la clip); bara de sus opacă la scroll · nimic pentru ceilalți
 - Sâm 16:57 · Dennis · radarul viral intră în plan (`02-plan.md`, task-urile T1–T5): Cristian face scanarea Apify și clasificarea, Răzvan pagina Trenduri · clipul-vedetă: scenariul scris (e0ab45e0, 8 cadre, Selly și Dizo legați de avatare), cadrele-cheie în lucru
 - Sâm 16:46 · Cristian · K1: reparat apelul yt-dlp (selectorul de format lipsea după `-f`), argumentele scoase în `ytDlpArgs` cu test; primul `clip.extract` repornit
 - Sâm 16:47 · Dennis · scenariul final al clipului-vedetă (combinat cu propunerea Grok, 8 cadre, ~35 s) scris în brief-ul aac47ecc și pornit pe Seedance (status new) · Cristian: montajul primește 8 cadre cu sunet nativ, ploaie în 5–7

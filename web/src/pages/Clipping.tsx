@@ -136,56 +136,78 @@ export default function Clipping() {
 
       {jobs && jobs.length > 0 && (
         <>
-          <div style={{ display: 'flex', gap: 8, overflowX: 'auto', scrollbarWidth: 'none', marginBottom: 16 }}>
-            {jobs.map((j) => {
-              const [l, t] = JOB_STATUS[j.status]
-              return (
-                <button key={j.id} type="button" onClick={() => setOpen(j.id)} className="card" style={{ border: 0, cursor: 'pointer', textAlign: 'left', padding: '12px 16px', flex: '0 0 260px', boxShadow: j.id === open ? '0 0 0 2px var(--royal), var(--shadow)' : undefined }}>
-                  <span className="one-line" style={{ display: 'block', fontSize: 15, fontWeight: 600 }}>{label(j)}</span>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
-                    <span className={`pill pill-${t}`}>{l}</span>
-                    <span className="muted one-line" style={{ fontSize: 12 }}>{when(j.created_at)}</span>
-                  </span>
+          {jobs.length > 1 && (
+            <div className="ep-tabs">
+              {jobs.map((j) => (
+                <button key={j.id} type="button" className={j.id === open ? 'on' : ''} onClick={() => setOpen(j.id)}>
+                  <span className={`dot-s tone-${JOB_STATUS[j.status][1]}`} />
+                  <span className="one-line">{label(j)}</span>
                 </button>
-              )
-            })}
-          </div>
-
-          {current && (
-            <section className="card tight" style={{ marginBottom: 16 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <div style={{ flex: '1 1 0', minWidth: 0 }}>
-                  <h2 className="one-line">{label(current)}</h2>
-                  <div className="muted small one-line" style={{ marginTop: 2 }}>
-                    {[current.output?.duration_s ? `${Math.round(current.output.duration_s / 60)} min` : null, `${moments.length} momente`, `cost ${money(current.cost_usd)}`].filter(Boolean).join(' · ')}
-                  </div>
-                </div>
-                <span className={`pill pill-${JOB_STATUS[current.status][1]}`}>{current.status === 'running' ? 'Se taie' : JOB_STATUS[current.status][0]}</span>
-              </div>
-              {current.status === 'failed' && current.error && <div className="alert alert-error" style={{ marginTop: 12 }}>{current.error}</div>}
-              {(current.status === 'queued' || current.status === 'running') && <p className="muted small" style={{ marginTop: 10 }}>Transcrierea și tăierea durează câteva minute; momentele apar aici pe rând.</p>}
-            </section>
+              ))}
+            </div>
           )}
 
-          <div className="clip-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 420px), 1fr))' }}>
+          {current && (() => {
+            const running = current.status === 'queued' || current.status === 'running'
+            const expected = moments.length * 3
+            const ready = clips.filter((c) => c.video_url).length
+            const steps: [string, boolean][] = [
+              ['Transcriere', moments.length > 0 || current.status === 'done'],
+              ['Momente alese', moments.length > 0],
+              [`Montaj ${expected ? `${ready}/${expected}` : ''}`.trim(), expected > 0 && ready >= expected],
+            ]
+            const meta = [current.output?.duration_s ? `${Math.round(current.output.duration_s / 60)} min` : null, moments.length ? `${moments.length} momente` : null, current.cost_usd ? `cost ${money(current.cost_usd)}` : null, when(current.created_at)].filter(Boolean).join(' · ')
+            return (
+              <section className="card tight ep-head">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <div style={{ flex: '1 1 0', minWidth: 0 }}>
+                    <h2 className="one-line">{label(current)}</h2>
+                    <div className="muted small one-line" style={{ marginTop: 2 }}>{meta}</div>
+                  </div>
+                  {(() => {
+                    const [t, tone] = running ? ['Se taie', 'blue'] : current.status === 'done' && expected > 0 && ready < expected ? ['Se montează', 'blue'] : JOB_STATUS[current.status]
+                    return <span className={`pill pill-${tone}`}>{t}</span>
+                  })()}
+                </div>
+                {current.status === 'failed' && current.error ? <div className="alert alert-error" style={{ marginTop: 12 }}>{current.error}</div> : (
+                  <div className="ep-steps">
+                    {steps.map(([t, ok], i) => {
+                      const active = !ok && (i === 0 || steps[i - 1][1])
+                      return <span key={t} className={ok ? 'ok' : active ? 'now' : ''}>{ok ? <Icon name="check" size={13} /> : <b>{i + 1}</b>}{t}</span>
+                    })}
+                  </div>
+                )}
+              </section>
+            )
+          })()}
+
+          <div className="moments">
+            {moments.length === 0 && current && (current.status === 'queued' || current.status === 'running') && [0, 1].map((i) => <div key={i} className="skeleton shimmer" style={{ height: 196 }} />)}
             {moments.map((m) => {
               const sb = m.storyboard
               const mine = clips.filter((c) => c.script_id === m.id)
+              const cover = mine.find((c) => c.video_url)
+              const dur = sb?.source?.end_s != null && sb?.source?.start_s != null ? Math.round(sb.source.end_s - sb.source.start_s) : null
               return (
-                <article key={m.id} className="card" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span className="one-line" style={{ flex: '1 1 0', fontSize: 16, fontWeight: 600 }}>{sb?.title ?? 'Moment'}</span>
-                    <span className="muted small" style={{ whiteSpace: 'nowrap' }}>{mmss(sb?.source?.start_s)}–{mmss(sb?.source?.end_s)}</span>
-                  </div>
-                  {sb?.shots?.[0]?.on_screen_text && <div className="soft one-line" style={{ padding: '8px 12px', fontSize: 14 }}>„{sb.shots[0].on_screen_text}”</div>}
-                  <div className="strip">
-                    {mine.length === 0 && <span className="muted small">Se montează variantele…</span>}
-                    {mine.map((c) => (
-                      <Link key={c.id} to={`/clipuri/${c.id}`} className="strip-item" style={{ flexBasis: 84 }} title={STYLE[c.variant] ?? c.variant}>
-                        {c.video_url && <video src={`${mediaUrl(c.video_url)}#t=1`} muted playsInline preload="metadata" />}
-                        <span className="glass-tag" style={{ top: 'auto', bottom: 4, left: 4, padding: '2px 6px', fontSize: 10 }}>{c.variant} · {CLIP_STATUS[c.status][0]}</span>
-                      </Link>
-                    ))}
+                <article key={m.id} className="card moment">
+                  <Link to={cover ? `/clipuri/${cover.id}` : '#'} className={`moment-thumb${cover ? '' : ' shimmer'}`} onClick={(e) => { if (!cover) e.preventDefault() }}>
+                    {cover ? <video src={`${mediaUrl(cover.video_url)}#t=1`} muted playsInline preload="metadata" /> : <span>Se montează</span>}
+                    <span className="glass-tag" style={{ top: 6, left: 6, padding: '2px 7px', fontSize: 10 }}>Montat cu AI</span>
+                  </Link>
+                  <div className="moment-body">
+                    <div className="moment-title">{sb?.title ?? 'Moment'}</div>
+                    <div className="muted small">{mmss(sb?.source?.start_s)}–{mmss(sb?.source?.end_s)}{dur != null ? ` · ${dur} s` : ''}</div>
+                    {sb?.shots?.[0]?.on_screen_text && <div className="soft one-line" style={{ padding: '7px 12px', fontSize: 14 }}>„{sb.shots[0].on_screen_text}”</div>}
+                    <div className="variant-row">
+                      {['A', 'B', 'C'].map((v) => {
+                        const c = mine.find((x) => x.variant === v)
+                        const tone = !c?.video_url ? 'gray' : CLIP_STATUS[c.status][1]
+                        const text = `${STYLE[v]}${c?.video_url ? '' : ' · în lucru'}`
+                        return c?.video_url
+                          ? <Link key={v} to={`/clipuri/${c.id}`} className={`pill pill-${tone}`} title={CLIP_STATUS[c.status][0]}>{text}</Link>
+                          : <span key={v} className="pill pill-gray" style={{ opacity: 0.7 }}>{text}</span>
+                      })}
+                    </div>
                   </div>
                 </article>
               )
