@@ -34,6 +34,7 @@ Toate părțile vorbesc prin aceste tabele. Le creează Cristian sâmbătă la 1
 | `scripts` | id, brief_id, trend_id, research_id, storyboard (json, mai jos), status | pipeline | web, pipeline |
 | `jobs` | id, type, input (json), output (json), status (queued / running / done / failed), provider, model, cost_usd, cost_credits, script_id, clip_id, avatar_id, attempts, max_attempts, worker_id, run_after, created_at, started_at, finished_at, error. Se iau doar cu `claim_job(worker, tipuri[])`, se închid cu `finish_job` | toți | toți |
 | `assets` | id, script_id, shot_index, kind (image / video / voice / music / sfx), url, meta (json) | pipeline | montage |
+| `script_progress` (vedere) | un rând pe script și cadru: tăietura, cadrul-cheie (stare, link public), video-ul (stare, link, model, cost, încercări), eroarea, costul total al scriptului | migrarea 5 | Dennis (SQL Editor), web (Storyboard, Clipuri) |
 | `clips` | id, script_id, variant, video_url, timeline (json), status (draft / approved / rejected), ai_label, approved_by | montage | web, publish |
 | `edits` | id, clip_id, prompt, status, result_clip_id | web | pipeline, montage |
 | `posts` | id, clip_id, platform, account, external_id, url, tracked_link, posted_at, status (pending / published / failed), error | publish | web |

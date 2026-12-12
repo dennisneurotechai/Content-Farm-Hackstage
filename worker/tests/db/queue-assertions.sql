@@ -63,9 +63,9 @@ begin
   -- 8. anon nu poate apela funcțiile cozii
   if has_function_privilege('anon', 'claim_job(text, text[])', 'execute') then raise exception 'anon poate apela claim_job'; end if;
 
-  -- 9. RLS pornit pe toate cele 14 tabele (12 din migrarea 1, links și clicks din migrarea 3)
+  -- 9. RLS pornit pe toate cele 15 tabele (12 din migrarea 1, links și clicks din migrarea 3, settings din migrarea 5)
   select count(*) into n from pg_tables where schemaname = 'public' and rowsecurity;
-  if n <> 14 then raise exception 'RLS pornit doar pe % tabele', n; end if;
+  if n <> 15 then raise exception 'RLS pornit doar pe % tabele', n; end if;
 
   -- 10. migrarea 3: codul de link validat, clicurile numărate pe postare
   insert into scripts(storyboard) values ('{}') returning id into j.script_id;
@@ -98,6 +98,28 @@ begin
     insert into posts(clip_id, platform, status) values (j.clip_id, 'tiktok', 'published');
     raise exception 'a doua postare activă tiktok acceptată';
   exception when unique_violation then null;
+  end;
+
+  -- 12. migrarea 5: script_progress, un rând pe cadru, cu cadrul-cheie, video-ul și costul total
+  declare sid uuid; r record;
+  begin
+    insert into scripts(status, storyboard) values ('videos', '{"shots":[{"index":1,"duration_s":4,"cut_in":{"type":"hard"}},{"index":2,"duration_s":3,"cut_in":{"type":"j_cut"},"route":{"model":"seedance"}}]}')
+      returning id into sid;
+    -- încercarea eșuată e mai veche: vederea arată ultima
+    insert into jobs(type, status, script_id, input, output, cost_usd, created_at) values
+      ('image.t2i', 'done', sid, '{"shot_index":1,"role":"start"}', '{"path":"scripts/x/shot-1/start.jpg"}', 0.003, now()),
+      ('image.t2i', 'done', sid, '{"shot_index":2}', '{"url":"https://cdn.example/2.jpg"}', 0.003, now()),
+      ('video.generate', 'failed', sid, '{"shot_index":2}', null, 0, now() - interval '5 minutes'),
+      ('video.generate', 'done', sid, '{"shot_index":2}', '{"path":"media/scripts/x/shot-2/video.mp4","model":"seedance-2-fast"}', 0.4, now());
+    select count(*) into n from script_progress where script_id = sid;
+    if n <> 2 then raise exception 'script_progress: % rânduri, nu 2', n; end if;
+    select * into r from script_progress where script_id = sid and shot_index = 1;
+    if r.keyframe_url <> 'https://docfztvbvctrnqzhnsqt.supabase.co/storage/v1/object/public/media/scripts/x/shot-1/start.jpg' or r.video_status is not null
+      then raise exception 'cadrul 1 greșit: % %', r.keyframe_url, r.video_status; end if;
+    select * into r from script_progress where script_id = sid and shot_index = 2;
+    if r.keyframe_url <> 'https://cdn.example/2.jpg' or r.video_status <> 'done' or r.video_model <> 'seedance-2-fast'
+      or r.video_url not like '%/public/media/scripts/x/shot-2/video.mp4' or r.cut_in <> 'j_cut' or r.script_cost_usd <> 0.406
+      then raise exception 'cadrul 2 greșit: %', row_to_json(r); end if;
   end;
 end $$;
 select 'ASSERTIONS_OK';
