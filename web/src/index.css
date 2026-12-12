@@ -472,3 +472,29 @@ textarea.input { border-radius: 20px; resize: vertical; line-height: 1.5; }
   .cat-chips { display: none; }
   .menu-cats { display: block; }
 }
+
+/* ───── Componentele comune ale șablonului (docs/17-interfata.md) ───── */
+/* PageHeader: titlul și contextul în stânga, filele și acțiunile în dreapta; pe telefon, ce e în dreapta coboară sub titlu. */
+.page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; margin-bottom: 24px; }
+.page-header-main { flex: 1 1 360px; min-width: 0; }
+.page-header h1 { margin: 0; font-size: 34px; line-height: 1.15; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.page-header-meta { margin-top: 6px; font-size: 14px; color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.page-header-sub { margin: 6px 0 0; font-size: 16px; color: var(--muted); max-width: 720px; }
+.page-header-side { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.page-header-actions { display: flex; gap: 10px; }
+/* Toolbar: un singur rând de control deasupra conținutului. */
+.toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+.toolbar .search.compact { flex: 0 1 320px; width: auto; }
+.toolbar-filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+.toolbar .filter-wrap { margin-bottom: 0; }
+@media (max-width: 720px) {
+  .page-header { margin-bottom: 16px; gap: 12px; }
+  .page-header h1 { font-size: 26px; }
+  .page-header-sub { display: none; }
+  .page-header-side { width: 100%; }
+  .page-header-actions { flex: 1; }
+  .page-header-actions .btn { flex: 1; }
+  .toolbar { flex-wrap: nowrap; }
+  .toolbar .search.compact { flex: 1 1 0; }
+  .toolbar-filters { margin-left: 0; flex-wrap: nowrap; }
+}
