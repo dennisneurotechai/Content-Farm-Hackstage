@@ -26,6 +26,10 @@ Desenat în Claude Design (canvasul „Content Farm: ecranele interfeței”, al
 | `Briefuri.dc.html`, `m-Briefuri.dc.html` | Lista brief-urilor, cu statusul din pipeline (new, scripting, scripted, failed) și al scriptului | `/briefuri` |
 | `Avatar-fisa.dc.html`, `m-Avatar-fisa.dc.html` | Fișa unui avatar: planșele aprobate, vocea, acordul | `/avatare/:id` |
 | `m-Avatar-planse.dc.html`, `m-Avatar-voce.dc.html` | Ghidul de avatar pe mobil: planșele una câte una (Aprobă / Refă) și înregistrarea vocii | `/avatare/nou` |
+| `Trenduri.dc.html`, `m-Trenduri.dc.html` | Trenduri / Internet Intelligence: sunete, formate, hook-uri cu sursa, recomandate pentru brief (feedback Dennis 16) | `/trenduri` |
+| `Clipping.dc.html`, `m-Clipping.dc.html` | Clipping din emisiuni: link YouTube sau fișier, drepturile bifate, stilul subtitrărilor, pașii, momentele de aprobat (K1, feedback 17) | `/clipping` |
+| `Scurtmetraj.dc.html`, `m-Scurtmetraj.dc.html` | Scurtmetraj AI: povestea, durata, distribuția, actele cu scenele lor, costul (feedback 18) | `/scurtmetraj` |
+| `Setari.dc.html`, `m-Setari.dc.html` | Setări complete: cont, echipă, conturi, buget, modele, notificări, reguli; pe mobil, listă cu pagini secundare (feedback 19) | `/setari` |
 | `a-*.dc.html` | Ecranele de mobil la 360 px (Android compact), pentru testul de încadrare | |
 | `Logo.dc.html` | Logo-ul (F-ul în mișcare); fișierele în `logo/` | |
 
