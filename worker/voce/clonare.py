@@ -22,7 +22,7 @@ FRAZE_R = ["Frate, rar am trăit așa ceva: trei rânduri de oameni, la rampă, 
            "Ne revedem la Beach, Please! Biletele sunt pe beachplease.ro, grăbiți-vă, că se termină repede."]
 MODELE = ["eleven_multilingual_v2", "eleven_v3"]
 # Clona veche a lui Selly de pe același cont (din 12 dec), comparată pe aceleași fraze cu cea nouă
-VECHE = "yEQYjsT1KzyD3VNSiOVX"
+VECHE = os.environ.get("VOCE_VECHE", "yEQYjsT1KzyD3VNSiOVX")   # gol = fără comparație (clona veche e pe alt cont)
 
 
 def env(nume: str) -> str:
@@ -67,15 +67,15 @@ def emb(enc, f: Path):
 def main():
     from resemblyzer import VoiceEncoder
     sel = json.loads((D / "selectie.json").read_text())
-    st = D / "clona.json"
+    st = D / f"clona-{CHEIE}.json"   # câte o clonă pe cont (cheie)
     vid = json.loads(st.read_text())["voice_id"] if st.exists() else cloneaza(sel)
     st.write_text(json.dumps({"voice_id": vid, "nume": NUME}, indent=1))
     print("voice_id:", vid)
-    cmp_ = D / "cmp"; cmp_.mkdir(exist_ok=True)
+    cmp_ = D / os.environ.get("CMP_DIR", "cmp"); cmp_.mkdir(exist_ok=True)
     enc = VoiceEncoder("cpu")
     orig = [emb(enc, D / r["fis"]) for r in sel["test"]]
     c = np.mean(orig, axis=0); c /= np.linalg.norm(c)
-    voci = {"noua": vid, "veche": VECHE}
+    voci = {"noua": vid, **({"veche": VECHE} if VECHE else {})}
     rez, lista = {f"{n}/{m}": [] for n in voci for m in MODELE}, []
     pauza = cmp_ / "pauza.mp3"
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-t", "0.8", "-b:a", "128k", str(pauza)], check=True)
@@ -106,11 +106,11 @@ def main():
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(cmp_ / "lista.txt"),
                     "-ac", "1", "-ar", "44100", "-af", "loudnorm=I=-16", "-b:a", "160k", str(out)], check=True)
     url, key = env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY")
-    dest = "voice/selly-comparatie.mp3"
+    dest = os.environ.get("COMPARATIE_DEST", "voice/selly-comparatie.mp3")
     r = requests.post(f"{url}/storage/v1/object/media/{dest}", data=out.read_bytes(), timeout=120,
                       headers={"Authorization": f"Bearer {key}", "Content-Type": "audio/mpeg", "x-upsert": "true"})
     print("comparație:", f"{url}/storage/v1/object/public/media/{dest}" if r.status_code < 300 else f"urcare {r.status_code}")
-    json.dump({"voice_id": vid, "asemanare": rez, "plafon": plafon}, (D / "cmp" / "scoruri.json").open("w"), indent=1)
+    json.dump({"voice_id": vid, "asemanare": rez, "plafon": plafon}, (cmp_ / "scoruri.json").open("w"), indent=1)
     if "--salveaza-avatar" in sys.argv:
         r = requests.patch(f"{url}/rest/v1/avatars?name=eq.Selly", json={"voice_id": vid}, timeout=30,
                            headers={"Authorization": f"Bearer {key}", "apikey": key, "Prefer": "return=minimal"})
