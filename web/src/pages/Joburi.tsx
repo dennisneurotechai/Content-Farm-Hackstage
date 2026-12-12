@@ -14,12 +14,13 @@ type SortKey = 'created_at' | 'cost_usd' | 'status' | 'type'
 export default function Joburi() {
   const [rows, setRows] = useSticky<Job[] | null>('joburi', null)
   useJobTitles(rows ?? [])
-  const shown = (rows ?? []).filter((j) => { if (!q.trim()) return true; const d = describeJob(j); return `${d.title} ${d.action}`.toLowerCase().includes(q.trim().toLowerCase()) })
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(0)
   const [status, setStatus] = useState<'all' | Job['status']>('all')
   const [q, setQ] = useState('')
   const [sort, setSort] = useState<{ key: SortKey; asc: boolean }>({ key: 'created_at', asc: false })
+  // Căutarea filtrează pagina încărcată; stă după useState-ul lui q (folosit înainte de declarare dădea „Cannot access before initialization”)
+  const shown = (rows ?? []).filter((j) => { if (!q.trim()) return true; const d = describeJob(j); return `${d.title} ${d.action}`.toLowerCase().includes(q.trim().toLowerCase()) })
 
   useEffect(() => {
     if (!supabase) return
