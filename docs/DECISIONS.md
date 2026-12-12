@@ -4,6 +4,7 @@ Orice decizie care îi atinge pe ceilalți: ce s-a decis, de ce, cine, când. Ce
 
 | Când | Decizia | De ce | Cine |
 | --- | --- | --- | --- |
+| Sâm 12 dec, 10:21 | Avatarul: fotografiere ghidată (corp, față din toate unghiurile, expresii, mâini, tatuaje) → pachet de planșe (generală + detalii), generat pe GPU-ul nostru cu Qwen-Image-Edit; în brief, distribuție „+ Avatar” cu rol și prezență. Tabel nou `avatar_assets`, `briefs.cast` în loc de `avatar_ids[]` | Consistență completă a personajului în fiecare cadru; cost aproape zero | Dennis |
 | Sâm 12 dec, 07:05 | Modelul video final se alege în prima oră dintre Kling 4, Seedance 2.5 și Veo 3.1, pe primul cadru cu replică în română. Kling 4 înlocuiește Kling 3 Pro; Wan 3.0 nu intră (închis, nu e în ElevenLabs) | Kling 4 are lip-sync mai bun și referințe multiple; româna nu e pe lista oficială, deci decide testul | Dennis |
 | Sâm 12 dec, 06:40 | Motorul nostru de imagini (Z-Image pe Modal) intră în sistem din prima oră: rescris la 10:00 în `engine/`, după `docs/07-motor-imagini.md`; ia joburile din `jobs` (`provider='engine'`) | Imagini la câțiva cenți în loc de 0,18 $; e semi-gata; codul vechi nu se aduce (5.2) | Dennis |
 | Vin 11 dec | ElevenLabs API e furnizorul unic pentru imagine, video și voce; fal.ai iese, Higgsfield rămâne rezervă | Are API, e mai ieftin decât sursa, creditele sunt deja plătite | Dennis |

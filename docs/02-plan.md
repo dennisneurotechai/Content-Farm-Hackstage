@@ -27,7 +27,8 @@ Toate părțile vorbesc prin aceste tabele. Le creează Cristian sâmbătă la 1
 | Tabel | Câmpuri principale | Cine scrie | Cine citește |
 | --- | --- | --- | --- |
 | `avatars` | id, name, kind (fictional / artist), description, personality, voice_id, sheet_url, refs[], consent (json: cine, până când, ce e permis) | pipeline, web | pipeline |
-| `briefs` | id, subject, goal (song / tickets), ticket_url, language, avatar_ids[], theme, status | web | pipeline |
+| `avatar_assets` | id, avatar_id, kind (source_photo / sheet_general / sheet_face / sheet_expressions / sheet_hands / sheet_detail / outfit), label, url, status (pending / approved / rejected) | pipeline, web | pipeline, web |
+| `briefs` | id, subject, goal (song / tickets), ticket_url, language, cast (jsonb: listă de { avatar_id, role, presence: all / occasional / once }), theme, status | web | pipeline |
 | `trends` | id, name, structure (json), hook, sound_cue, source_url | Iulian, pipeline | pipeline |
 | `research_sheets` | id, theme, elements (json: element, use, avoid, source), status, approved_by | pipeline | web |
 | `scripts` | id, brief_id, trend_id, research_id, storyboard (json, mai jos), status | pipeline | web, pipeline |

@@ -22,7 +22,7 @@ Fiecare micro-sistem are un singur proprietar, un folder și un „gata când”
 ## Răzvan: tot ce se vede (Claude Design, apoi `web/`)
 
 **M4. Designul, înainte de cod**
-- 10:00–11:15: proiect Claude Design în organizația Neurotech, partajat cu Dennis. Ecranele, în ordinea demo-ului: Avatare, Brief nou, Storyboard (aprobare pe cadre), Clipuri (player, aprobă / respinge, modificare prin text, export Premiere), Cifre. Desktop pentru demo; pe mobil doar ecranul de aprobare.
+- 10:00–11:15: proiect Claude Design în organizația Neurotech, partajat cu Dennis. Ecranele, în ordinea demo-ului: Avatare (crearea ghidată din `docs/09-avatar.md`: lista de poze de făcut, pachetul de planșe cu aprobare pe fiecare, vocea, acordul), distribuția „+ Avatar” cu rol și prezență în Brief, Brief nou, Storyboard (aprobare pe cadre), Clipuri (player, aprobă / respinge, modificare prin text, export Premiere), Cifre. Desktop pentru demo; pe mobil doar ecranul de aprobare.
 - 11:15: Dennis aprobă designul.
 - Capturile ecranelor aprobate intră în repo, în `docs/design/`, ca să le vadă și Claude-ul lui Cristian (nu e în organizație).
 
@@ -43,8 +43,9 @@ Fiecare micro-sistem are un singur proprietar, un folder și un „gata când”
 - ~11:00: testul de model: același cadru cu replică în română pe Kling 4, Seedance 2.5, Veo 3.1. Decizia în `docs/DECISIONS.md`.
 - 11:00–14:00: storyboard → imagine pe cadru (cu planșa ca referință) → video cu voce, în `assets`.
 
-**M8. Avatarul și vocea**
-- 14:00–18:00: fluxul poze sau descriere → planșă → voce; varianta hibridă cu Voice Changer; planșa pe motorul nostru (Qwen-Image-Edit).
+**M8. Avatarul și vocea** (specificația: `docs/09-avatar.md`)
+- Prioritate: Qwen-Image-Edit-2511 în `engine/`, ca planșele să se facă pe GPU-ul nostru din poze reale.
+- 14:00–18:00: pachetul avatarului (planșă generală + față + expresii + mâini + detalii + ținute), vocea, varianta hibridă cu Voice Changer; distribuția din brief intră în scenariu.
 - Plus: pitch-ul și clipul-vedetă, noaptea.
 
 Dacă Dennis rămâne în urmă la sincronul de la 12:00, M8 (fluxul de avatar în aplicație) trece la Răzvan.

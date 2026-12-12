@@ -12,6 +12,7 @@ Un sistem AI care duce un brief până la clipul publicat: avatar digital, trend
 | --- | --- |
 | `docs/00-context-complet.md` | Tot proiectul pe o pagină: rezultatul urmărit, sistemul, echipa, task-urile, descoperirile. Punctul de pornire pentru orice om sau chat nou |
 | `docs/08-impartire.md` | **Cine ce face:** cele 8 micro-sisteme, proprietarul fiecăruia, orele, predările între oameni |
+| `docs/09-avatar.md` | **Avatarul:** protocolul de fotografiere, pachetul de planșe (generală + detalii), distribuția „+ Avatar” cu roluri, schimbările în date |
 | `docs/01-context.md` | Evenimentul, organizatorii, juriul, regulamentul, ce s-a decis în call-uri |
 | `docs/02-plan.md` | Arhitectura, pașii, contractele de date, planul pe ore, demo-ul |
 | `docs/03-tasks.md` | Task-urile pe oameni, cu criterii de „gata” și dependențe |
