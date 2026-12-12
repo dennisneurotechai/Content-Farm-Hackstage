@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { caption, postBody } from '../src/post.ts';
 import { newCode, trackedUrl, withUtm } from '../src/link.ts';
-import { sameUrl, toMetricsRow } from '../src/metrics.ts';
+import { matchPublished, sameUrl, toMetricsRow } from '../src/metrics.ts';
 import { blotatoClient } from '../src/blotato.ts';
 import { AI_CAPTION } from '../src/constants.ts';
 
@@ -45,6 +45,21 @@ test('sameUrl: ignoră schema, www, slash final și parametrii', () => {
   assert.ok(!sameUrl(null, 'x'));
 });
 
+test('matchPublished: după URL-ul clipului, altfel după cont și cea mai apropiată oră (10 min), fiecare o singură dată', () => {
+  const ours = [
+    { id: 'a', url: 'https://www.tiktok.com/@u/video/1', account: '66123', posted_at: '2026-12-12T10:00:00Z' },
+    { id: 'b', url: 'https://www.tiktok.com/@u', account: '66123', posted_at: '2026-12-12T10:32:30Z' },
+    { id: 'c', url: 'https://www.tiktok.com/@u', account: '66123', posted_at: '2026-12-12T12:00:00Z' },
+  ];
+  const theirs = [
+    { id: '1', postUrl: 'https://tiktok.com/@u/video/1', postTime: '2026-12-12T10:00:05Z', accountId: '66123' },
+    { id: '2', postUrl: 'https://www.tiktok.com/@u', postTime: '2026-12-12T10:32:11Z', accountId: '66123' },
+    { id: '3', postUrl: 'https://www.tiktok.com/@u', postTime: '2026-12-12T10:33:00Z', accountId: '99999' },
+  ];
+  const m = matchPublished(ours, theirs);
+  assert.equal(m.get('a')?.id, '1'); assert.equal(m.get('b')?.id, '2'); assert.equal(m.has('c'), false);
+});
+
 test('clientul Blotato: antetul cheii, corpul JSON, paginarea, eroarea HTTP cu mesaj', async () => {
   const calls: { url: string; init: RequestInit }[] = [];
   const pages = [{ items: [{ id: 'p1', state: { type: 'published', postUrl: 'u1', analytics: { latest: { metrics: { viewsCount: '5' } } } } },
@@ -61,6 +76,7 @@ test('clientul Blotato: antetul cheii, corpul JSON, paginarea, eroarea HTTP cu m
   assert.deepEqual(JSON.parse(calls[0].init.body as string), { url: 'https://pub/x.mp4' });
   const pub = await b.published('2026-12-12T00:00:00Z', ['tiktok', 'instagram']);
   assert.deepEqual(pub.map((p) => [p.id, p.postUrl, p.metrics?.viewsCount ?? null]), [['p1', 'u1', '5'], ['p2', 'u2', null]]);
+  assert.equal(pub[0].accountId, null);
   assert.match(calls[1].url, /status=published&platform=tiktok&platform=instagram/);
   assert.match(calls[2].url, /cursor=c2/);
   await assert.rejects(b.status('x'), /HTTP 400 .*bad/);

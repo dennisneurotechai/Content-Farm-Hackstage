@@ -35,7 +35,7 @@ function fakeBlotato(statuses: PostStatus['status'][], extra: Partial<PostStatus
     async createPost(body: unknown) { calls.push({ op: 'create', arg: body }); return 'sub-1'; },
     async status(id: string) { calls.push({ op: 'status', arg: id }); const s = statuses.length > 1 ? statuses.shift()! : statuses[0];
       return { postSubmissionId: id, status: s, ...(s === 'published' ? { publicUrl: 'https://www.tiktok.com/@t/video/9' } : {}), ...extra }; },
-    async published() { calls.push({ op: 'published' }); return [{ id: 'x', postUrl: 'https://tiktok.com/@t/video/9/', metrics: { viewsCount: '1500', likesCount: '80', sharesCount: '12' } }]; },
+    async published() { calls.push({ op: 'published' }); return [{ id: 'x', postUrl: 'https://tiktok.com/@t/video/9/', postTime: null, accountId: null, metrics: { viewsCount: '1500', likesCount: '80', sharesCount: '12' } }]; },
   } as unknown as Blotato;
   return { b, calls };
 }

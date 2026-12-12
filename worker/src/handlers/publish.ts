@@ -7,7 +7,7 @@ import { PLATFORMS, PUBLISH_POLL, type Platform } from '../../../publish/src/con
 import type { Blotato, PostStatus } from '../../../publish/src/blotato.ts';
 import { caption, postBody } from '../../../publish/src/post.ts';
 import { newCode, trackedUrl, withUtm } from '../../../publish/src/link.ts';
-import { sameUrl, toMetricsRow } from '../../../publish/src/metrics.ts';
+import { matchPublished, toMetricsRow } from '../../../publish/src/metrics.ts';
 import type { PostRow, PublishStore } from '../publish-store.js';
 import type { Handler } from '../types.js';
 
@@ -95,12 +95,9 @@ export function metricsCollect(d: PublishDeps): Handler {
     const oldest = Math.min(...live.map((p) => Date.parse(p.posted_at ?? new Date().toISOString())));
     const items = await d.blotato.published(new Date(oldest - 86_400_000).toISOString(), PLATFORMS);
     const clicks = await d.store.clicksByPost();
-    let matched = 0;
-    const rows = live.map((p) => {
-      const it = items.find((i) => sameUrl(i.postUrl, p.url));
-      if (it) matched++;
-      return { post_id: p.id, ...toMetricsRow(it?.metrics ?? null, clicks.get(p.id) ?? 0) };
-    });
+    const match = matchPublished(live.map((p) => ({ id: p.id, url: p.url, account: p.account ?? null, posted_at: p.posted_at })), items);
+    const rows = live.map((p) => ({ post_id: p.id, ...toMetricsRow(match.get(p.id)?.metrics ?? null, clicks.get(p.id) ?? 0) }));
+    const matched = match.size;
     await d.store.insertMetrics(rows);
     return { output: { posts: live.length, finished, matched } };
   };

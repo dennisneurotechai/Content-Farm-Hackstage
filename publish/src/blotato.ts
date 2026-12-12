@@ -4,7 +4,7 @@ import { BLOTATO, type Platform } from './constants.ts';
 
 export interface BlotatoAccount { id: string; platform: string; username?: string; fullname?: string }
 export interface PostStatus { postSubmissionId: string; status: 'in-progress' | 'failed' | 'published' | 'scheduled'; publicUrl?: string; errorMessage?: string }
-export interface PublishedItem { id: string; postUrl: string | null; metrics: Record<string, string | null> | null }
+export interface PublishedItem { id: string; postUrl: string | null; postTime: string | null; accountId: string | null; metrics: Record<string, string | null> | null }
 
 type Fetch = typeof fetch;
 
@@ -44,10 +44,11 @@ export function blotatoClient(apiKey: string, fetchImpl: Fetch = fetch) {
         const q = new URLSearchParams({ since, limit: '250', status: 'published' });
         for (const p of platforms) q.append('platform', p);
         if (cursor) q.set('cursor', cursor);
-        const page = await call<{ items: { id: string; state: { type: string; postUrl?: string | null; analytics?: { latest?: { metrics?: Record<string, string | null> } } | null } }[]; cursor?: string | null }>('GET', `/posts?${q}`);
+        const page = await call<{ items: { id: string; postTime?: string; account?: { id: string } | null; state: { type: string; postUrl?: string | null; analytics?: { latest?: { metrics?: Record<string, string | null> } } | null } }[]; cursor?: string | null }>('GET', `/posts?${q}`);
         for (const it of page.items) {
           if (it.state?.type !== 'published') continue;
-          out.push({ id: it.id, postUrl: it.state.postUrl ?? null, metrics: it.state.analytics?.latest?.metrics ?? null });
+          out.push({ id: it.id, postUrl: it.state.postUrl ?? null, postTime: it.postTime ?? null, accountId: it.account?.id ?? null,
+            metrics: it.state.analytics?.latest?.metrics ?? null });
         }
         cursor = page.cursor ?? undefined;
       } while (cursor);

@@ -22,3 +22,6 @@ export const LINK = { codeLength: 8, utmMedium: 'social', utmCampaign: 'contentf
 
 /** Rândul care încheie orice text de postare (regula 9.2: conținutul AI se etichetează). */
 export const AI_CAPTION = 'Conținut generat cu AI.';
+
+/** Potrivirea postărilor noastre cu cele publicate de Blotato când URL-ul e doar al profilului (postări private). */
+export const MATCH_WINDOW_MS = 10 * 60_000;

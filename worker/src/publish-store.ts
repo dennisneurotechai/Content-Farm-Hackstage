@@ -12,6 +12,7 @@ export interface ClipForPublish {
 export interface PostRow {
   id: string; clip_id: string; platform: string; status: string; external_id: string | null;
   url: string | null; tracked_link: string | null; posted_at: string | null;
+  account?: string | null;                                         // id-ul contului Blotato
 }
 
 export interface PublishStore {
@@ -26,7 +27,7 @@ export interface PublishStore {
   publicUrl(path: string): string;                                  // URL-ul public al unui fișier din media
 }
 
-const POST_COLS = 'id, clip_id, platform, status, external_id, url, tracked_link, posted_at';
+const POST_COLS = 'id, clip_id, platform, status, external_id, url, tracked_link, posted_at, account';
 
 export function supabasePublishStore(db: SupabaseClient, supabaseUrl: string): PublishStore {
   const fail = (what: string, e: { message: string } | null) => { if (e) throw new Error(`${what}: ${e.message}`); };
