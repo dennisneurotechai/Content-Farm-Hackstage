@@ -63,6 +63,27 @@ describe('montage.render', () => {
     expect(existsSync(`${WORK}job-1`)).toBe(false);
   }, 60_000);
 
+  it('variantă: alt hook (cadrul 2 primul), fără muzică; overrides păstrate în timeline', async () => {
+    const { store, calls } = fakeStore([row('2', 'video', 1, 'a.mp4', '2026-12-12T11:00'), row('3', 'video', 2, 'b.mp4', '2026-12-12T11:00'),
+      row('4', 'music', null, 'music/m.mp3', '2026-12-12T11:00')]);
+    let saved: unknown;
+    store.updateClip = async (_id, f) => { saved = f.timeline; };
+    const r = await montageRender(store, WORK)(job({ script_id: 's', variant: 'C', overrides: { shot_order: [2, 1], hook_text: 'Hook nou', music: null } }));
+    expect(r.output).toMatchObject({ variant: 'C', music: false, video_url: 'clips/clip-1/C.mp4' });
+    expect(calls.clips).toEqual(['s:C']);
+    const tl = saved as { overrides: object; tracks: { kind: string; items: { shot_index?: number; text?: string }[] }[] };
+    expect(tl.tracks.find((t) => t.kind === 'video')!.items.map((i) => i.shot_index)).toEqual([2, 1]);
+    expect(tl.tracks.find((t) => t.kind === 'text')!.items[0].text).toBe('Hook nou');
+    expect(tl.tracks.find((t) => t.kind === 'music')!.items).toEqual([]);
+    expect(tl.overrides).toEqual({ shot_order: [2, 1], hook_text: 'Hook nou', music: null });
+  }, 60_000);
+
+  it('overrides greșite: eroare înainte de orice descărcare', async () => {
+    const { store, calls } = fakeStore([]);
+    await expect(montageRender(store, WORK)(job({ script_id: 's', overrides: { hook: 'x' } }))).rejects.toThrow(/necunoscute/);
+    expect(calls.clips).toEqual([]);
+  });
+
   it('fără video: eroare clară, folderul temporar șters', async () => {
     const { store } = fakeStore([row('4', 'music', null, 'music/m.mp3', '2026-12-12T11:00')]);
     await expect(montageRender(store, WORK)(job({ script_id: 's' }))).rejects.toThrow(/niciun video/);

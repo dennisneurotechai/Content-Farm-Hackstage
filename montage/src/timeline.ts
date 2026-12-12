@@ -18,6 +18,7 @@ export interface Track { kind: TrackKind; items: TimelineItem[] }
 export interface Timeline {
   version: number; width: number; height: number; fps: number;
   duration_s: number; tracks: Track[];
+  overrides?: Record<string, unknown>;  // overrides-urile variantei (variants.ts), păstrate pentru refacere
 }
 
 /** Un cadru video disponibil: fișierul și ce a aflat ffprobe despre el. */
@@ -26,6 +27,7 @@ export interface ShotMedia { shot_index: number; src: string; duration_s: number
 /** Părțile din storyboard (docs/02-plan.md) de care are nevoie montajul. */
 export interface Storyboard {
   music?: { asset?: string; drop_at_shot?: number; drop_s?: number };
+  order?: number[];                // ordinea cadrelor (variante: alt hook); lipsă = după index
   shots: { index: number; duration_s?: number; dialogue?: { line: string }[]; on_screen_text?: string }[];
 }
 
@@ -33,13 +35,14 @@ export interface Storyboard {
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 
 /**
- * Pune cadrele unul după altul, în ordinea din storyboard.
+ * Pune cadrele unul după altul, în ordinea sb.order (variante) sau după index.
  * Durata unui cadru = durata fișierului, tăiată la shot.duration_s dacă fișierul e mai lung.
  * Cadrele din storyboard fără video sunt sărite (montajul merge cu ce există).
  */
 export function buildTimeline(sb: Storyboard, media: ShotMedia[], musicSrc?: string, musicDurationS?: number): Timeline {
   const byShot = new Map(media.map((m) => [m.shot_index, m]));
-  const order = sb.shots.length ? [...sb.shots].sort((a, b) => a.index - b.index) : media.map((m) => ({ index: m.shot_index }));
+  const order = sb.order ? sb.order.map((index) => ({ index, duration_s: sb.shots.find((s) => s.index === index)?.duration_s }))
+    : sb.shots.length ? [...sb.shots].sort((a, b) => a.index - b.index) : media.map((m) => ({ index: m.shot_index }));
   const video: TimelineItem[] = [], subtitles: TimelineItem[] = [], text: TimelineItem[] = [];
   const shotStart = new Map<number, number>();
   let t = 0;

@@ -98,6 +98,20 @@ O listă de piste (video, voce, efecte, muzică, subtitrări), fiecare cu bucă�
 - **Jobul:** `insert into jobs (type, input, script_id) values ('montage.render', '{"script_id": "<id>", "variant": "A"}', '<id>')`. Îl pune `pipeline/` după ce ultimul cadru video al scriptului e în `assets`. Îl ia workerul de pe lab.
 - **Intrarea, din `assets` ale scriptului:** `kind = 'video'`, câte unul pe `shot_index` (dacă sunt mai multe pe același cadru, se ia cel mai nou); opțional `kind = 'music'` cu `shot_index` gol. Muzica se ia din `assets` sau din `storyboard.music.asset`. Durata fiecărui cadru e durata reală a fișierului video, tăiată la `shot.duration_s` dacă fișierul e mai lung.
 - **Ieșirea:** MP4 vertical 1080×1920, 30 fps, H.264 + AAC, sub 50 MB (limita Supabase Free), în `media/clips/<clip_id>/<variant>.mp4`; rândul din `clips` (`video_url`, `timeline`, `status = 'draft'`, `ai_label = true`). La reluare, același `script_id` + `variant` actualizează clipul existent, nu face altul.
+- **Variantele (alt hook, alt text, alt sunet):** același job, cu altă `variant` și un câmp `overrides`; fiecare variantă e un clip separat în `clips` (`script_id` + `variant`). Câmpurile lipsă rămân ca în storyboard:
+
+```json
+{ "script_id": "<id>", "variant": "B", "overrides": {
+  "shot_order": [3, 1, 2],
+  "hook_text": "Nu o să crezi cum a ieșit",
+  "on_screen_text": { "2": "Planul e pe mine", "4": "" },
+  "subtitles": true,
+  "music": "music/<alta>.mp3",
+  "drop_s": 12.5
+} }
+```
+
+  `shot_order`: ordinea cadrelor, primul e hook-ul (cadrele omise nu intră). `hook_text`: textul pe primul cadru. `on_screen_text`: textul pe cadru (`""` = fără). `subtitles: false`: fără subtitrări. `music`: altă piesă din `media`, `null` = fără muzică. `drop_s`: alt moment de drop. Un câmp necunoscut oprește jobul cu eroare clară. Overrides-urile se păstrează în `clips.timeline.overrides`.
 - **Drop-ul muzicii (14:00–18:00):** ca drop-ul să cadă pe `music.drop_at_shot`, trebuie știut și momentul drop-ului în piesă: `storyboard.music.drop_s` (secunda din fișierul audio). Fără el, muzica pornește de la 0.
 
 ## Planul pe ore
