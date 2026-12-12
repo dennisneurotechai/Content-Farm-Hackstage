@@ -343,7 +343,9 @@ def shot_chars(shot: dict, chars: dict) -> list[str]:
 def handle_approved_scripts(auto: bool, log: list):
     """approved → characters: câte un portret de referință pe personajul fictiv (fișa de personaj automată)."""
     statuses = "(approved,draft)" if auto else "(approved)"
-    for script in db("GET", "scripts", {"status": f"in.{statuses}", "order": "created_at", "limit": "10"}):
+    # cele mai noi întâi: scripturile de clipping ale lui Cristian (draft, fără route) nu mai blochează coada
+    for script in db("GET", "scripts", {"status": f"in.{statuses}", "order": "created_at.desc", "limit": "30",
+                                        "select": "id,status,storyboard"}):
         shots = (script.get("storyboard") or {}).get("shots") or []
         if not shots or not all(s.get("image_prompt") and s.get("route") for s in shots):
             continue  # scripturi scrise de mână sau de probele altora: nu sunt ale pipeline-ului
