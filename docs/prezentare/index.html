@@ -77,6 +77,13 @@
   .human .card p { font-size: 25px; }
   .human .card:last-child p { color: var(--on-navy); }
   .row { display: flex; gap: 28px; }
+  /* Slide-ul 3: fiecare pas e un card cu ce produce (sus) și explicația (jos), toate de aceeași înălțime */
+  .step { padding:0; overflow:hidden; display:flex; flex-direction:column; }
+  .step .panel { height:400px; flex:none; }
+  .step .txt { padding:30px 30px 34px; }
+  .step .txt .num { width:44px; height:44px; font-size:20px; }
+  .step .txt h3 { margin:18px 0 10px; font-size:28px; }
+  .step .txt p { font-size:21px; }
 </style>
 </head>
 <body>
@@ -115,23 +122,42 @@
 <section class="slide white">
   <div class="eyebrow">Problema</div>
   <h2 style="max-width:1500px; font-size:72px;">Un artist are nevoie de clipuri noi în fiecare săptămână.</h2>
-  <p class="lead" style="max-width:1400px; font-size:34px; margin-top:40px;">Pentru fiecare clip e nevoie de cineva care scrie ideea, cineva care filmează, cineva care montează și cineva care îl postează. O casă de discuri cu zeci de artiști sau un festival care vinde bilete luni la rând nu poate ține acest ritm fără o echipă mare.</p>
-  <div class="card" style="margin-top:auto; margin-bottom:70px; background:var(--navy); color:#fff; padding:52px 60px;">
+  <p class="lead" style="max-width:1400px; font-size:30px; margin-top:32px;">Pentru fiecare clip e nevoie de patru meserii diferite. O casă de discuri cu zeci de artiști sau un festival care vinde bilete luni la rând nu poate ține ritmul fără o echipă mare.</p>
+  <div style="display:grid; grid-template-columns:1fr 48px 1fr 48px 1fr 48px 1fr; gap:12px; margin-top:auto;">
+    <div class="card" style="background:var(--bg); box-shadow:none; padding:40px 36px;"><h3 style="font-size:32px;">Ideea</h3><p style="font-size:23px;">Cineva scrie ce spune clipul.</p></div><span style="font-size:40px; color:var(--royal); align-self:center;">→</span><div class="card" style="background:var(--bg); box-shadow:none; padding:40px 36px;"><h3 style="font-size:32px;">Filmarea</h3><p style="font-size:23px;">O echipă, un loc, o zi de filmare.</p></div><span style="font-size:40px; color:var(--royal); align-self:center;">→</span><div class="card" style="background:var(--bg); box-shadow:none; padding:40px 36px;"><h3 style="font-size:32px;">Montajul</h3><p style="font-size:23px;">Un editor taie, pune sunetul și subtitrările.</p></div><span style="font-size:40px; color:var(--royal); align-self:center;">→</span><div class="card" style="background:var(--bg); box-shadow:none; padding:40px 36px;"><h3 style="font-size:32px;">Postarea</h3><p style="font-size:23px;">Cineva îl publică și urmărește cum merge.</p></div>
+  </div>
+  <div class="card" style="margin-top:28px; margin-bottom:70px; background:var(--navy); color:#fff; padding:52px 60px;">
     <p style="font-size:44px; font-weight:600; letter-spacing:-0.025em; line-height:1.25; color:#fff;">Content Farm face partea de producție.<br><span style="color:var(--sky);">Deciziile rămân la oameni.</span></p>
   </div>
   <div class="foot"><span class="brand"><svg class="mark"><use href="#cf"/></svg>Content Farm</span><span>2</span></div>
 </section>
 
-<!-- 3. Cum funcționează, în cinci pași -->
+<!-- 3. Cum funcționează: cei cinci pași, fiecare cu ce produce, din clipul-vedetă (scenariul real din scripts.storyboard) -->
 <section class="slide">
   <div class="eyebrow">Cum funcționează</div>
   <h2>De la o idee scrisă la un clip gata de publicat.</h2>
-  <div class="grid" style="grid-template-columns:repeat(5,1fr); gap:24px; margin-top:auto; margin-bottom:80px;">
-    <div class="card" style="padding:40px 34px; min-height:540px; display:flex; flex-direction:column;"><div class="num">1</div><div style="margin-top:auto;"><h3 style="min-height:76px; display:flex; align-items:flex-end;">Scrii ideea</h3><p style="min-height:130px;">Câteva rânduri despre clip: ce vrei să transmită și cine apare în el.</p></div></div>
-    <div class="card" style="padding:40px 34px; min-height:540px; display:flex; flex-direction:column;"><div class="num">2</div><div style="margin-top:auto;"><h3 style="min-height:76px; display:flex; align-items:flex-end;">Sistemul scrie scenariul</h3><p style="min-height:130px;">Claude împarte ideea în cadre: ce se vede, ce se spune, cum se mișcă camera.</p></div></div>
-    <div class="card" style="padding:40px 34px; min-height:540px; display:flex; flex-direction:column;"><div class="num">3</div><div style="margin-top:auto;"><h3 style="min-height:76px; display:flex; align-items:flex-end;">Imaginea și mișcarea</h3><p style="min-height:130px;">Fiecare cadru pornește de la avatarul artistului, ca el să arate la fel de la început până la sfârșit.</p></div></div>
-    <div class="card" style="padding:40px 34px; min-height:540px; display:flex; flex-direction:column;"><div class="num">4</div><div style="margin-top:auto;"><h3 style="min-height:76px; display:flex; align-items:flex-end;">Montajul</h3><p style="min-height:130px;">Vocea, muzica, subtitrările și logoul se pun automat, în format vertical.</p></div></div>
-    <div class="card" style="padding:40px 34px; min-height:540px; display:flex; flex-direction:column; background:var(--navy); color:#fff;"><div class="num" style="background:#fff; color:var(--navy);">5</div><div style="margin-top:auto;"><h3 style="min-height:76px; display:flex; align-items:flex-end;">Omul aprobă</h3><p style="min-height:130px; color:var(--on-navy);">Vezi clipul și ceri o schimbare sau îl aprobi. Abia apoi poate fi publicat.</p></div></div>
+  <div class="grid steps" style="grid-template-columns:repeat(5,1fr); gap:24px; margin-top:48px; flex:1; margin-bottom:84px;">
+    <div class="card step"><div class="panel" style="background:var(--bg); padding:30px; display:flex; flex-direction:column; justify-content:center;">
+        <p style="font-size:15px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--royal);">Brief</p>
+        <p style="font-size:23px; line-height:1.45; color:var(--navy); margin-top:14px;">„Clip pentru Beach, Please!: viața de zi cu zi e ca o închisoare, iar Selly are un plan de evadare spre cel mai tare festival din estul Europei.”</p></div>
+      <div class="txt"><div class="num">1</div><h3>Scrii ideea</h3><p>Câteva rânduri: ce vrei să transmită clipul și cine apare în el.</p></div></div>
+    <div class="card step"><div class="panel" style="background:var(--bg); padding:28px; display:flex; flex-direction:column; gap:26px; justify-content:center;">
+        <div><p style="font-size:15px; font-weight:600; color:var(--royal);">Cadrul 1</p><p style="font-size:19px; line-height:1.35; color:var(--navy); margin-top:4px;">Prim-plan pe Selly, lumina gratiilor pe față</p><p style="font-size:17px; color:var(--muted); margin-top:4px;">„Viața de zi cu zi... e ca o închisoare.”</p></div>
+        <div><p style="font-size:15px; font-weight:600; color:var(--royal);">Cadrul 5</p><p style="font-size:19px; line-height:1.35; color:var(--navy); margin-top:4px;">Selly fuge prin ploaie, pe lângă barieră</p><p style="font-size:17px; color:var(--muted); margin-top:4px;">„Am decis să nu mai fie doar un plan.”</p></div>
+        </div>
+      <div class="txt"><div class="num">2</div><h3>Sistemul scrie scenariul</h3><p>Claude împarte ideea în cadre: ce se vede, ce se spune, cum se mișcă camera.</p></div></div>
+    <div class="card step"><div class="panel" style="background:var(--navy); display:flex; gap:12px; align-items:center; justify-content:center;"><img src="img/hero1.jpg" class="frame" style="width:132px; height:235px; border-radius:12px;"><img src="img/hero5.jpg" class="frame" style="width:132px; height:235px; border-radius:12px;"></div>
+      <div class="txt"><div class="num">3</div><h3>Imaginea și mișcarea</h3><p>Fiecare cadru pornește de la avatarul artistului, apoi prinde mișcare.</p></div></div>
+    <div class="card step"><div class="panel" style="background:var(--navy); display:flex; align-items:center; justify-content:center;">
+        <img src="img/hero7.jpg" class="frame" style="height:calc(100% - 36px); width:auto; border-radius:14px;"></div>
+      <div class="txt"><div class="num">4</div><h3>Montajul</h3><p>Vocea, muzica, subtitrările și logoul se pun automat, în format vertical.</p></div></div>
+    <div class="card step"><div class="panel" style="background:var(--bg); padding:26px; display:flex; flex-direction:column; justify-content:center; gap:22px;">
+        <div style="background:#fff; border-radius:16px; padding:20px; box-shadow:var(--shadow);">
+          <p style="font-size:17px; font-weight:600;">Cere o modificare</p>
+          <p style="font-size:17px; color:var(--navy); background:var(--bg); border-radius:999px; padding:10px 16px; margin-top:12px;">Fă finalul mai energic</p>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:12px;"><span style="font-size:13px; font-weight:600; background:var(--bg); border-radius:999px; padding:5px 10px;">Alt hook</span><span style="font-size:13px; font-weight:600; background:var(--bg); border-radius:999px; padding:5px 10px;">Fără muzică</span><span style="font-size:13px; font-weight:600; background:var(--bg); border-radius:999px; padding:5px 10px;">Subtitrări mai mari</span></div></div>
+        <span class="pill" style="background:var(--royal); color:#fff; font-size:19px; align-self:flex-start; white-space:nowrap;">Aprobă clipul</span></div>
+      <div class="txt"><div class="num" style="background:var(--navy);">5</div><h3>Omul aprobă</h3><p>Vezi clipul, ceri o schimbare în cuvinte simple sau îl aprobi. Abia apoi poate fi publicat.</p></div></div>
   </div>
   <div class="foot"><span class="brand"><svg class="mark"><use href="#cf"/></svg>Content Farm</span><span>3</span></div>
 </section>
@@ -273,10 +299,11 @@
     <div style="background:rgba(255,255,255,.06); border-radius:24px; padding:28px;"><p style="font-size:28px; font-weight:600;">Răzvan Filote</p><p style="font-size:20px; color:var(--on-navy); margin-top:8px;">Interfața și testarea</p></div>
     <div style="background:rgba(255,255,255,.06); border-radius:24px; padding:28px;"><p style="font-size:28px; font-weight:600;">Iulian Stoia</p><p style="font-size:20px; color:var(--on-navy); margin-top:8px;">Organizatori, materiale, juriu</p></div>
   </div>
-  <div style="display:flex; gap:18px; margin-top:40px; flex-wrap:wrap;">
-    <a href="https://hackstage.neurotechagency.net" style="text-decoration:none;"><span class="pill" style="background:var(--royal); color:#fff; font-size:24px; padding:16px 30px;">Aplicația: hackstage.neurotechagency.net</span></a>
-    <a href="https://data.iosub.ro/neurotech-ai.mp4" style="text-decoration:none;"><span class="pill dark" style="font-size:24px; padding:16px 30px;">Video demo: data.iosub.ro/neurotech-ai.mp4</span></a>
-    <a href="https://github.com/dennisneurotechai/Content-Farm-Hackstage" style="text-decoration:none;"><span class="pill dark" style="font-size:24px; padding:16px 30px;">Codul: github.com/dennisneurotechai/Content-Farm-Hackstage</span></a>
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px 18px; margin-top:40px;">
+    <a href="https://hackstage.neurotechagency.net" style="text-decoration:none;"><span class="pill" style="background:var(--royal); color:#fff; font-size:23px; padding:16px 28px;">Aplicația: hackstage.neurotechagency.net</span></a>
+    <a href="https://hackstage.neurotechagency.net/neurotech-ai.mp4" style="text-decoration:none;"><span class="pill dark" style="font-size:23px; padding:16px 28px;">Video demo: hackstage.neurotechagency.net/neurotech-ai.mp4</span></a>
+    <a href="https://hackstage.neurotechagency.net/neurotech-ai.pdf" style="text-decoration:none;"><span class="pill dark" style="font-size:23px; padding:16px 28px;">Prezentarea: hackstage.neurotechagency.net/neurotech-ai.pdf</span></a>
+    <a href="https://github.com/dennisneurotechai/Content-Farm-Hackstage" style="text-decoration:none;"><span class="pill dark" style="font-size:23px; padding:16px 28px;">Codul: github.com/dennisneurotechai/Content-Farm-Hackstage</span></a>
   </div>
 </section>
 </body>
