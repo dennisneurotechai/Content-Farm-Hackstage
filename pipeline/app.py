@@ -28,7 +28,15 @@ Comenzi: python3 -m modal deploy pipeline/app.py
 import base64
 import json
 import os
+import re
 import time
+
+UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+
+
+def real_ids(ids) -> list[str]:
+    """Doar id-uri de avatar reale; Claude poate pune nume („coleg”) pentru personajele fără fișă."""
+    return [i for i in ids or [] if isinstance(i, str) and UUID.match(i)]
 
 import modal
 
@@ -243,6 +251,7 @@ def handle_new_briefs(quality: str, auto: bool, log: list):
             cast_by_id = {c["avatar_id"]: c for c in cast}
             for i, shot in enumerate(sb["shots"], 1):
                 shot["index"] = i
+                shot["avatar_ids"] = [a for a in real_ids(shot.get("avatar_ids")) if a in cast_by_id]
                 shot["route"] = route(shot, cast_by_id, quality)
             sb["cta"]["url"] = brief.get("ticket_url")
             sb["cta"]["ai_label"] = True
@@ -272,12 +281,12 @@ def handle_approved_scripts(auto: bool, log: list):
         if not take("scripts", script["id"], script["status"], "keyframes"):
             continue
         sb = script["storyboard"]
-        ids = sorted({a for s in sb["shots"] for a in s.get("avatar_ids") or []})
+        ids = sorted({a for s in sb["shots"] for a in real_ids(s.get("avatar_ids"))})
         sheets = {a["id"]: a.get("sheet_url") for a in db("GET", "avatars", {
             "id": f"in.({','.join(ids)})", "select": "id,sheet_url"})} if ids else {}
         rows = []
         for s in sb["shots"]:
-            refs = [sheets[a] for a in s.get("avatar_ids") or [] if sheets.get(a)]
+            refs = [sheets[a] for a in real_ids(s.get("avatar_ids")) if sheets.get(a)]
             base = {"prompt": s["image_prompt"], "width": KEYFRAME_W, "height": KEYFRAME_H, "seed": s["index"] * 101,
                     "script_id": script["id"], "shot_index": s["index"], "role": "start",
                     "out_path": f"scripts/{script['id']}/shot-{s['index']}/start.jpg"}

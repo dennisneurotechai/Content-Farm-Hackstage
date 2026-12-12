@@ -13,6 +13,7 @@ Format pentru jurnal: `- Sâm 11:42 · Cristian · ce s-a schimbat · ce înseam
 
 ## Jurnal
 
+- Sâm 13:12 · Dennis · `pipeline/` publicat pe Modal și testat: brief → storyboard de 7 cadre (~2,94 $ video estimat) în 2 minute; reparat: `tool_choice` auto pentru Opus 5.5 și `avatar_ids` doar id-uri reale (personajele fără fișă au doar descriere) · nimic de făcut pentru ceilalți
 - Sâm 15:10 · Cristian · bifate B3, B6, C1 în `docs/03-tasks.md` (erau gata, nebifate) · nimic nou pentru ceilalți
 - Sâm 12:45 · Dennis · Kling nu e în API-ul ElevenLabs (`flows/video` are doar Seedance 2 / 2 Fast / 2 Mini / 2.5, Veo 3.1 / Fast, Creatify): cadrele simple trec pe Seedance 2 Fast, cu Veo Fast ca rezervă · Răzvan: în Storyboard nu mai apare Kling ca model
 - Sâm 15:10 · Cristian · D2 exportul Premiere: jobul `montage.export_xml` `{ clip_id }` → `media/clips/<clip_id>/<variant>-premiere.zip` (XML Final Cut Pro 7 + `media/` + SRT); textele ca PNG transparente pe piste separate, J-cut / L-cut păstrate pe A1, muzica pe A2; XML-ul citit corect de OpenTimelineIO; teste montage 25/25, worker 27/27; `CLAUDE.md`: publicarea e acum IG + TikTok prin Blotato · **Răzvan:** butonul „Export Premiere” = `insert into jobs(type, input) values ('montage.export_xml', {clip_id})`, linkul de descărcare e `jobs.output.zip_url` în bucket-ul public `media`. **Oricine are Premiere:** deschide un pachet și spune-mi dacă se leagă media
