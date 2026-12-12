@@ -532,7 +532,12 @@ def img_ref(path: str) -> dict:
 
 def hf(method: str, path: str, body=None):
     import requests, uuid
-    h = {"Authorization": f"Key {os.environ['HF_API_KEY_ID']}:{os.environ['HF_API_KEY_SECRET']}",
+    clean = lambda v: (v or "").strip().strip('"').strip("'").strip()
+    key = clean(os.environ.get("HF_API_KEY"))
+    if not key:
+        kid, sec = clean(os.environ.get("HF_API_KEY_ID")), clean(os.environ.get("HF_API_KEY_SECRET"))
+        key = kid if ":" in kid and not sec else f"{kid}:{sec}"
+    h = {"Authorization": f"Key {key}",
          "Content-Type": "application/json"}
     if method == "POST":
         h["Idempotency-Key"] = str(uuid.uuid4())
@@ -772,6 +777,19 @@ def step(log: list):
             fn(*args, log)
         except Exception as e:  # un pas stricat nu le oprește pe celelalte
             log.append(f"{fn.__name__}: {e}")
+
+
+@app.function(image=image, secrets=secrets, timeout=120)
+def hf_check():
+    """Verifică cheia Higgsfield fără să genereze nimic: formatul variabilelor (fără valori) și un apel la /requests."""
+    for k in ("HF_API_KEY", "HF_API_KEY_ID", "HF_API_KEY_SECRET"):
+        v = os.environ.get(k)
+        q = (v or "").strip()[:1] in ("'", '"')
+        print(k, "lipsește" if v is None else f"{len(v)} caractere, spații la capete: {v != v.strip()}, ghilimele: {q}")
+    try:
+        hf("GET", "/requests/00000000-0000-0000-0000-000000000000/status")
+    except Exception as e:
+        print("răspuns:", str(e)[:200])
 
 
 @app.function(image=image, secrets=secrets, timeout=1800)
