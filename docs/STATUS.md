@@ -13,6 +13,7 @@ Format pentru jurnal: `- Sâm 11:42 · Cristian · ce s-a schimbat · ce înseam
 
 ## Jurnal
 
+- Sâm 12:25 · Dennis · `docs/11-realism.md` (rețeta în 9 blocuri) și `photo_finish` în `engine/app.py` (granulație, aberație cromatică, vinietare, JPEG; `input.finish` 0–1) · Răzvan: în Storyboard, promptul tehnic nu se arată omului; Cristian: Blotato e pe plan Starter activ, cheia API o generează Dennis
 - Sâm 12:16 · Dennis · realismul pe motorul nostru rezolvat prin prompt de fotografie reală (regula în `docs/07-motor-imagini.md`): deținutul și coridorul arată fotografic, nu desenat · `pipeline/` aplică regula automat pe toate prompturile de imagine
 - Sâm 12:12 · Răzvan · logo-ul final „F-ul în mișcare” în `docs/design/logo/` (înlocuiește marca veche; `logo-mark-plin.svg` pentru 16 px) și favicon nou; ecranele de mobil fluide, testate în Chrome la 360 px (Storyboard mărit, titlurile din Cifre pe un rând); fontul doar SF Pro · toți: luați logo-ul nou din `docs/design/logo/` pentru slide-uri, README și video demo
 - Sâm 12:10 · Dennis · **`engine/` merge:** publicat pe Modal, primul job `image.t2i` din coadă a ieșit `done` (Z-Image Turbo, 864×1536, 5,9 s GPU, 0,0032 $); prima pornire a durat ~2 min (descărcarea modelului). Endpointul `kick`: https://dennis-99858--content-farm-engine-kick.us-east.modal.run · `pipeline/` poate trimite joburi de imagine; urmează testul `image.edit` / `avatar.sheet` cu Qwen-Image-Edit pe H100

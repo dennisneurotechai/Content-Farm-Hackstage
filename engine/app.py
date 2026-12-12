@@ -58,6 +58,7 @@ gpu_image = (
         "sentencepiece",
         "peft",
         "Pillow",
+        "numpy",
         "requests",
         "git+https://github.com/huggingface/diffusers",
     )
@@ -122,6 +123,42 @@ def insert_avatar_asset(avatar_id: str, kind: str, label: str | None, path: str)
     r.raise_for_status()
 
 
+def photo_finish(img, seed: int = 0, strength: float = 1.0):
+    """Finisaj de fotografie reală (docs/11-realism.md): ia aspectul curat de randare.
+    Granulație de film (mai mult în umbre), aberație cromatică ușoară la margini,
+    vinietare naturală, o mică pierdere de claritate și compresie JPEG reală."""
+    import numpy as np
+    from PIL import Image, ImageFilter
+    if strength <= 0:
+        return img.convert("RGB")
+    rng = np.random.default_rng(seed)
+    im = img.convert("RGB")
+    # 1. o mică pierdere de claritate, cum face un obiectiv real la diafragmă mare
+    im = im.filter(ImageFilter.GaussianBlur(radius=0.35 * strength))
+    a = np.asarray(im).astype(np.float32) / 255.0
+    h, w, _ = a.shape
+    # 2. aberație cromatică: roșul și albastrul ușor decalate spre margini
+    shift = max(1, int(round(w * 0.0012 * strength)))
+    a[:, :, 0] = np.roll(a[:, :, 0], shift, axis=1)
+    a[:, :, 2] = np.roll(a[:, :, 2], -shift, axis=1)
+    # 3. vinietare naturală
+    yy, xx = np.mgrid[0:h, 0:w]
+    r = np.sqrt(((xx - w / 2) / (w / 2)) ** 2 + ((yy - h / 2) / (h / 2)) ** 2)
+    a *= (1 - 0.18 * strength * np.clip(r - 0.35, 0, None) ** 1.6)[..., None]
+    # 4. granulație: zgomot de luminanță, mai puternic în umbre, plus puțin zgomot de culoare
+    lum = a.mean(axis=2, keepdims=True)
+    grain = rng.normal(0, 1, (h, w, 1)).astype(np.float32)
+    chroma = rng.normal(0, 1, (h, w, 3)).astype(np.float32)
+    amount = (0.010 + 0.022 * (1 - lum)) * strength
+    a = a + grain * amount + chroma * 0.003 * strength
+    out = Image.fromarray((np.clip(a, 0, 1) * 255).astype("uint8"))
+    # 5. compresie JPEG reală (ca o poză trimisă de pe telefon), apoi redeschisă
+    buf = io.BytesIO()
+    out.save(buf, format="JPEG", quality=86)
+    buf.seek(0)
+    return Image.open(buf).convert("RGB")
+
+
 def to_jpeg(img) -> bytes:
     buf = io.BytesIO()
     img.convert("RGB").save(buf, format="JPEG", quality=92)  # fără metadate
@@ -175,6 +212,7 @@ class TextToImage:
                 if "max_sequence_length" in params:
                     kw["max_sequence_length"] = 1024
                 img = self.pipe(**kw).images[0]
+                img = photo_finish(img, seed, float(inp.get("finish", 1.0)))
                 path = inp.get("out_path") or default_path(job)
                 url = upload(path, to_jpeg(img))
                 secs = round(time.time() - t, 2)
@@ -228,6 +266,9 @@ class EditWithRefs:
                 if w and h and "width" in params and "height" in params:
                     kw["width"], kw["height"] = int(w), int(h)
                 img = self.pipe(**kw).images[0]
+                # planșele rămân curate (referință); cadrele-cheie primesc finisajul foto
+                default_finish = 0.0 if job["type"] == "avatar.sheet" else 1.0
+                img = photo_finish(img, seed, float(inp.get("finish", default_finish)))
                 path = inp.get("out_path") or default_path(job)
                 url = upload(path, to_jpeg(img))
                 if job["type"] == "avatar.sheet" and inp.get("avatar_id"):
