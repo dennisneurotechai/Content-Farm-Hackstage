@@ -1,63 +1,120 @@
-/* Stilurile grupului „Clipuri” (docs/17-interfata.md, regula 6): biblioteca de clipuri, pagina unui clip,
+/* Stilurile grupului „Clipuri” (docs/17-interfata.md, regula 6 și §0 „Limbajul vizual v2”): biblioteca de clipuri, pagina unui clip,
    formularul „Clipuri dintr-o emisiune” și cardul de moment. Importat din pages/Clipuri.tsx, pages/Clip.tsx,
-   pages/Clipping.tsx și components/MomentCard.tsx. Folosește doar tokenii din index.css; regulile vechi .moment*
-   din index.css sunt suprascrise aici cu selectori mai specifici, fără !important. */
+   pages/Clipping.tsx și components/MomentCard.tsx. Folosește doar tokenii din index.css (--r-*, --line-2, --ease-*, --dur-*);
+   regulile vechi .moment* din index.css (cardul orizontal) sunt suprascrise aici cu selectori mai specifici, fără !important.
+   Mișcarea atinge doar transform, translate și opacity; cu prefers-reduced-motion nu se mișcă nimic. */
+
+/* ───── Galeria verticală (Clipuri.tsx: .mc-grid; Clipping.tsx: .moments) ───── */
+/* Carduri 9:16 de aceeași lățime: 4 pe rând pe desktop, 3 sub 1100 px, 2 pe telefon (fără derulare laterală). */
+.mc-grid, .moments { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+@media (max-width: 1100px) { .mc-grid, .moments { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .mc-grid, .moments { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
 
 /* ───── Cardul de moment (MomentCard) ───── */
-/* Carduri de aceeași înălțime pe rând: grila .moments întinde cardul, corpul împinge variantele la bază. */
-.moments > .card.moment { padding: 12px; gap: 16px; height: 100%; }
-/* Miniatura: fundal bleumarin în degrade, peste care stă placeholderul; video-ul, când se încarcă, îl acoperă. */
-.moments .moment-thumb { background: radial-gradient(120% 80% at 30% 15%, #2a3aa8 0%, #141a5c 55%, var(--navy) 100%); color: #fff; }
-.moments .moment-thumb:not(.is-ready) { cursor: default; }
-.moment-ph { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 8px; text-align: center; color: rgba(255, 255, 255, 0.86); font-size: 11px; font-weight: 600; line-height: 1.25; }
-.moment-ph-ic { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.14); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-/* Placeholderul „în lucru” pulsează discret; cel pentru video încă neîncărcat nu are text. */
-.moment-ph.working .moment-ph-ic { animation: pulse 1.6s ease-in-out infinite; }
-/* Eticheta AI, mică, peste miniatură (deasupra video-ului). */
-.moment-thumb .moment-tag { top: 6px; left: 6px; z-index: 1; padding: 2px 7px; font-size: 10px; }
-/* Corpul cardului: titlul (2 rânduri rezervate în index.css), intervalul, citatul pe un rând, variantele jos. */
-.moments .moment-body { gap: 8px; padding: 4px 4px 2px 0; }
-.moment-meta { font-size: 13px; color: var(--muted); }
-.moment-hook { padding: 7px 12px; font-size: 14px; border-radius: 8px; color: var(--text-2); }
-.moment-title a { color: inherit; text-decoration: none; }
+/* Locul din grilă: poartă intrarea în cascadă (opacity + translate, cu întârziere), separat de hover-ul cardului (transform, fără întârziere). */
+.mc-slot { display: flex; min-width: 0; }
+.mc-slot.mc-enter { transition: opacity var(--dur-ui) var(--ease-enter), translate var(--dur-ui) var(--ease-enter); transition-delay: calc(var(--i, 0) * 30ms); }
+@starting-style { .mc-slot.mc-enter { opacity: 0; translate: 0 12px; } }
+/* Cardul: alb, ca .av-card din Avatare (imaginea mare sus, rândul de jos lipit de bază); ridicarea la hover vine din index.css (.moment). */
+.mc-slot > .card.moment.mc { flex: 1 1 auto; display: flex; flex-direction: column; gap: 10px; padding: 8px; min-width: 0; border-radius: 20px; }
+/* Fața cardului: cadrul 9:16 pe toată lățimea; fundal bleumarin doar cât se încarcă primul cadru. */
+.mc-media { position: relative; display: block; aspect-ratio: 9 / 16; border-radius: 14px; overflow: hidden; background: radial-gradient(120% 80% at 30% 15%, #2a3aa8 0%, #141a5c 55%, var(--navy) 100%); color: #fff; text-decoration: none; transition: transform var(--dur-press) var(--ease-out); -webkit-tap-highlight-color: transparent; }
+a.mc-media:active { transform: scale(0.98); }   /* feedback la apăsare */
+.mc-media.is-working { cursor: default; }
+.mc-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+/* Fără video încă: iconița de montaj pulsează în centru. */
+.mc-working { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.mc-working-ic { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.14); animation: pulse 1.6s ease-in-out infinite; }
+/* Gradientul de jos, pe care stă textul (contrast AA pe orice cadru). */
+.mc-shade { position: absolute; inset: 45% 0 0; background: linear-gradient(180deg, rgba(7, 11, 30, 0) 0%, rgba(7, 11, 30, 0.55) 45%, rgba(7, 11, 30, 0.88) 100%); pointer-events: none; }
+.mc-caption { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 6px; padding: 12px; }
+.mc-title { font-size: 15px; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.mc-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.82); font-variant-numeric: tabular-nums; }
+/* Eticheta „Editat cu AI” / „Generat cu AI”: etichetă de stare (6 px), pe sticlă. */
+.mc-tag { padding: 1px 7px; border-radius: var(--r-tag); background: rgba(255, 255, 255, 0.18); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: #fff; font-weight: 600; }
+/* Starea în colț: etichetă mică cu punct, pe fond alb opac (nuanța 10 % din index.css nu se citește peste video). */
+.mc-media .pill.mc-state { position: absolute; top: 8px; left: 8px; z-index: 1; background: rgba(255, 255, 255, 0.94); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px rgba(7, 11, 30, 0.18); }
+.mc-media .pill-blue.mc-state::before { background: var(--royal); }
+.mc-media .pill-green.mc-state::before { background: #1f9d55; }
+.mc-media .pill-amber.mc-state::before { background: #c47800; }
+.mc-media .pill-gray.mc-state { color: var(--text-2); }
+/* Variantele sub imagine: butoane mici (a.pill din index.css), rupte pe rânduri; rândul e lipit de baza cardului. */
+.mc-variants { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding: 0 2px 2px; }
+.mc-variants .pill { font-size: 12px; }
 @media (hover: hover) {
-  .moment-title a:hover { color: var(--royal); }
-  .moments .moment-thumb.is-ready:hover { box-shadow: 0 0 0 3px rgba(46, 68, 206, 0.25); }
+  .mc-slot > .card.moment.mc:hover .mc-media { box-shadow: none; }
+}
+@media (max-width: 720px) {
+  .mc-slot > .card.moment.mc { padding: 6px; gap: 8px; border-radius: 18px; }
+  .mc-media { border-radius: 12px; }
+  .mc-caption { padding: 10px; gap: 4px; }
+  .mc-title { font-size: 14px; }
+  .mc-meta { font-size: 11px; }
+  .mc-media .pill.mc-state { top: 6px; left: 6px; padding: 1px 6px; font-size: 11px; }
+  /* Pe telefon (card de ~170 px) variantele stau în două coloane egale, ținta de 36 px, fără punct (nu încape);
+     varianta aprobată rămâne recognoscibilă prin textul verde. */
+  .mc-variants { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 0; }
+  .mc-variants .pill { min-width: 0; min-height: 36px; padding: 0 6px; justify-content: center; font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+  .mc-variants .pill::before { display: none; }
+  .mc-variants a.pill-green { color: #157a41; font-weight: 600; }
 }
 
 /* ───── Biblioteca de clipuri (Clipuri.tsx) ───── */
-.clip-lib { display: flex; flex-direction: column; gap: 32px; }
-.clip-group { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-/* Antetul compact al unei emisiuni: copertă mică, titlul, numărul de momente cu starea, „Deschide”. Tot rândul e o legătură. */
-.card.clip-group-head { display: flex; align-items: center; gap: 14px; padding: 10px 12px 10px 10px; border-radius: 20px; color: var(--text); text-decoration: none; min-height: 64px; }
-@media (hover: hover) { .card.clip-group-head:hover { box-shadow: var(--shadow-up); } }
-.clip-group-cover > svg { position: relative; }
-.clip-group-cover { position: relative; flex: 0 0 auto; width: 80px; aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; color: rgba(255, 255, 255, 0.7); background: radial-gradient(120% 90% at 30% 20%, #2a3aa8 0%, #141a5c 60%, var(--navy) 100%); }
-.clip-group-info { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.clip-group-kicker { font-size: 12px; font-weight: 600; color: var(--muted); }
-.clip-group-title { font-size: 17px; font-weight: 600; line-height: 1.3; }
-.clip-group-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
-.clip-group-open { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 16px; border-radius: 999px; background: rgba(7, 11, 30, 0.06); font-size: 14px; font-weight: 600; }
-.clip-group-open svg { transform: rotate(-90deg); }
-.clip-more { align-self: flex-start; }
-.clip-section-title { font-size: 20px; letter-spacing: -0.02em; }
-.clip-skel { height: 209px; border-radius: 24px; }
+.clip-lib { display: flex; flex-direction: column; gap: 40px; }
+.clip-group { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+/* Banda „De aprobat acum”, ca blocul „cel mai bun trend”: eticheta albastră, titlul, o propoziție și acțiunea principală. */
+.card.clip-pending { display: flex; flex-direction: column; gap: 20px; padding: 20px; }
+.clip-pending-head { display: flex; align-items: flex-end; gap: 16px 24px; flex-wrap: wrap; padding: 4px 4px 0; }
+.clip-pending-text { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.clip-eyebrow { font-size: 13px; font-weight: 600; color: var(--royal); letter-spacing: 0.02em; text-transform: uppercase; }
+.clip-pending h2 { font-size: 22px; line-height: 1.28; letter-spacing: -0.02em; }
+.clip-pending-sub { font-size: 14px; color: var(--muted); }
+/* Banda are mereu 4 carduri: pe un rând de la 860 px în sus (fără card orfan pe rândul 2), 2 × 2 mai jos. */
+@media (min-width: 860px) { .clip-pending .mc-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 721px) and (max-width: 859px) { .clip-pending .mc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* În bandă, cardurile stau pe fundalul paginii (cardul alb în cardul alb s-ar pierde). */
+.clip-pending .mc-slot > .card.moment.mc { background: var(--bg); box-shadow: none; }
+
+/* Antetul unei emisiuni: cadrul 16:9, titlul, cifrele cu starea, „Deschide emisiunea” în dreapta. */
+.clip-ep { display: flex; align-items: center; gap: 16px; min-width: 0; padding: 0 4px; }
+.clip-ep-cover { position: relative; flex: 0 0 auto; width: 112px; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; display: flex; align-items: center; justify-content: center; color: rgba(255, 255, 255, 0.7); background: radial-gradient(120% 90% at 30% 20%, #2a3aa8 0%, #141a5c 60%, var(--navy) 100%); box-shadow: 0 0 0 1px rgba(7, 11, 30, 0.06); }
+.clip-ep-cover video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.clip-ep-info { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.clip-ep-title { margin: 0; font-size: 20px; line-height: 1.25; letter-spacing: -0.02em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.clip-ep-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
+.clip-ep-open { flex: 0 0 auto; }
+.clip-more { align-self: center; }
+/* Titlul secțiunii „Generate cu AI”, ca „Celelalte trenduri 20” din Trenduri. */
+.clip-section-head { display: flex; align-items: baseline; gap: 10px; padding: 0 4px; }
+.clip-section-head h2 { font-size: 20px; letter-spacing: -0.02em; }
+.clip-section-count { font-size: 15px; color: var(--muted); }
+.clip-skel { aspect-ratio: 9 / 19; border-radius: 20px; }
 /* Legătura discretă spre pagina Joburi, la finalul bibliotecii. */
-.clip-foot { margin-top: 32px; display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); }
+.clip-foot { margin-top: 40px; display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); }
 .clip-foot a { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; font-weight: 600; text-decoration: none; }
 .clip-foot a svg { transform: rotate(-90deg); }
 .clip-alert { margin-bottom: 16px; }
 @media (max-width: 720px) {
-  .clip-lib { gap: 24px; }
-  .card.clip-group-head { gap: 12px; padding: 8px 6px 8px 8px; }
-  .clip-group-cover { width: 56px; }
-  .clip-group-title { font-size: 15px; }
-  .clip-group-kicker { display: none; }
-  .clip-group-open { padding: 0; width: 44px; justify-content: center; background: transparent; color: var(--muted); }
-  .clip-group-open-text { display: none; }
-  .clip-foot { margin-top: 24px; flex-wrap: wrap; }
-  /* Variantele se rup pe rânduri în card (index.css le pune pe un rând derulabil: zero derulare laterală, regula 3). */
-  .moments .variant-row { flex-wrap: wrap; overflow-x: visible; margin-right: 0; }
+  .clip-lib { gap: 32px; }
+  .clip-group { gap: 12px; }
+  .card.clip-pending { padding: 14px 10px 10px; gap: 14px; }
+  .clip-pending h2 { font-size: 19px; }
+  .clip-pending-head .btn { width: 100%; }
+  /* Antetul emisiunii pe telefon: cadrul și titlul pe un rând, „Deschide emisiunea” pe toată lățimea dedesubt. */
+  .clip-ep { flex-wrap: wrap; gap: 12px; padding: 0; }
+  .clip-ep-cover { width: 88px; }
+  .clip-ep-info { flex-basis: calc(100% - 100px); }
+  .clip-ep-title { font-size: 17px; }
+  .clip-ep-meta { font-size: 13px; }
+  .clip-ep-open { width: 100%; }
+  .clip-more { align-self: stretch; }
+  .clip-foot { margin-top: 32px; flex-wrap: wrap; }
+}
+/* Mișcare redusă: cardurile apar direct, fără cascadă și fără ridicare. */
+@media (prefers-reduced-motion: reduce) {
+  .mc-slot.mc-enter { transition: none; }
+  .mc-slot > .card.moment.mc:hover, a.mc-media:active { transform: none; }
 }
 
 /* ───── Pagina unui clip (Clip.tsx) ───── */
@@ -68,6 +125,8 @@
 /* Desktop: player-ul și filele încap pe ecran fără derulare și pe un laptop de 768 px înălțime. */
 @media (min-width: 861px) { .clip-detail { grid-template-columns: min(360px, calc((100dvh - 300px) * 9 / 16)) minmax(0, 1fr); } }
 .clip-player-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: rgba(255, 255, 255, 0.86); font-size: 14px; font-weight: 600; background: radial-gradient(120% 80% at 30% 15%, #2a3aa8 0%, #141a5c 55%, var(--navy) 100%); }
+/* Iconița rotundă pe sticlă din player-ul gol (Clip.tsx). */
+.moment-ph-ic { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.14); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 .clip-player-empty .moment-ph-ic { width: 52px; height: 52px; animation: pulse 1.6s ease-in-out infinite; }
 .clip-stage .player .glass-tag { top: 14px; left: 14px; }
 /* Filele de variantă: un singur .seg, pe toată lățimea player-ului. */

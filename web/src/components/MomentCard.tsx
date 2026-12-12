@@ -1,72 +1,127 @@
-// Cardul unui moment (clipping din emisiune) sau al unui clip generat (pipeline): miniatura verticală, titlul pe două rânduri,
-// intervalul din emisiune, citatul pe un rând și variantele ca pastile lipite de bază (CC1, docs/17-interfata.md regula 4).
+// Cardul unui moment (clipping din emisiune) sau al unui clip generat (pipeline), în format vertical 9:16, ca un profil de Reels:
+// primul cadru al clipului pe toată fața cardului, gradient jos cu titlul (2 rânduri), durata și eticheta AI, starea în colț,
+// iar sub imagine variantele ca butoane mici (a.pill). La hover (doar cu mouse), după 200 ms, pornește previzualizarea fără sunet.
 // Folosit de pages/Clipuri.tsx (biblioteca) și pages/Clipping.tsx (momentele unei emisiuni). Doar afișare: nu scrie nimic.
-// Clipurile înlocuite (status 'replaced', CC5) nu apar. Stilurile: styles/clipuri.css.
+// Clipurile înlocuite (status 'replaced', CC5) nu apar. Stilurile: styles/clipuri.css (secțiunea „Cardul de moment”).
+import { useEffect, useRef, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
-import { LazyVideo } from './Media'
 import Icon from './Icon'
-import { CLIP_STATUS, aiTag, cleanHook, mediaUrl, variantName, type Clip, type StoryMeta } from '../lib/data'
+import { CLIP_STATUS, aiTag, mediaUrl, variantName, type Clip, type StoryMeta } from '../lib/data'
 import '../styles/clipuri.css'
 
 export type CardClip = Pick<Clip, 'id' | 'variant' | 'video_url' | 'status' | 'ai_label'>
 
-// Secunde → m:ss, pentru intervalul momentului din emisiune.
-const mmss = (s?: number) => (s == null ? '–' : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`)
 // Ordinea variantelor clasice (A, B, C); restul după nume.
 const ORDER = ['A', 'B', 'C']
+// Întârzierea până pornește previzualizarea la hover (un mouse care doar trece peste card nu pornește nimic).
+const HOVER_DELAY_MS = 200
+// Secunda din clip folosită ca afiș (primul cadru util, după eventualul negru de început).
+const POSTER_AT_S = 0.5
+// Câte carduri intră în cascadă la apariție (restul apar direct).
+const CASCADE_MAX = 12
 
-// sb: storyboard-ul momentului; clips: variantele lui; expected: variantele așteptate cât timp montajul nu le-a scris încă.
-export default function MomentCard({ sb, clips, expected }: { sb: StoryMeta | null | undefined; clips: CardClip[]; expected?: string[] }) {
+// Singurul video care rulează în previzualizare, pe toată pagina: cel nou îl oprește pe cel vechi.
+let playing: HTMLVideoElement | null = null
+
+// Oprește un video de previzualizare și îl readuce la cadrul-afiș.
+function stopPreview(v: HTMLVideoElement | null) {
+  if (!v) return
+  v.pause()
+  v.currentTime = POSTER_AT_S
+  if (playing === v) playing = null
+}
+
+// Previzualizarea e permisă doar pe dispozitive cu hover real și fără „mișcare redusă” (CSS-ul nu oprește play()).
+const canPreview = () => typeof window !== 'undefined'
+  && window.matchMedia('(hover: hover) and (pointer: fine)').matches
+  && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+// Starea momentului, pentru eticheta din colț: aprobat > de aprobat > respins > se montează.
+function stateOf(live: CardClip[]): [string, string] {
+  if (live.some((c) => c.status === 'approved')) return [CLIP_STATUS.approved[0], CLIP_STATUS.approved[1]]
+  if (live.some((c) => c.status === 'draft' && c.video_url)) return [CLIP_STATUS.draft[0], CLIP_STATUS.draft[1]]
+  if (live.length && live.every((c) => c.status === 'rejected')) return [CLIP_STATUS.rejected[0], CLIP_STATUS.rejected[1]]
+  return ['Se montează', 'gray']
+}
+
+// sb: storyboard-ul momentului; clips: variantele lui; expected: variantele așteptate cât timp montajul nu le-a scris încă;
+// index: poziția în grilă, pentru intrarea în cascadă (opțional; fără el, cardul apare fără întârziere).
+export default function MomentCard({ sb, clips, expected, index }: { sb: StoryMeta | null | undefined; clips: CardClip[]; expected?: string[]; index?: number }) {
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const timer = useRef<number | undefined>(undefined)
+
+  // La demontare: anulează pornirea programată și eliberează previzualizarea, dacă era a acestui card.
+  useEffect(() => () => { window.clearTimeout(timer.current); if (playing === videoRef.current) stopPreview(videoRef.current) }, [])
+
   const live = clips.filter((c) => c.status !== 'replaced')
   // Coperta: varianta aprobată, altfel prima cu video.
   const cover = live.find((c) => c.status === 'approved' && c.video_url) ?? live.find((c) => c.video_url)
+  const src = cover ? mediaUrl(cover.video_url) : null
   const tag = cover ? aiTag(cover, sb) : aiTag({ ai_label: true }, sb)
-  const src = sb?.source
-  const dur = src?.end_s != null && src?.start_s != null ? Math.round(src.end_s - src.start_s) : null
-  const meta = src?.start_s != null ? `${mmss(src.start_s)}–${mmss(src.end_s)}${dur != null ? ` · ${dur} s` : ''}` : `${live.length} ${live.length === 1 ? 'variantă' : 'variante'}`
-  const hook = sb?.shots?.[0]?.on_screen_text ? cleanHook(sb.shots[0].on_screen_text) : ''
+  const s = sb?.source
+  const dur = s?.end_s != null && s?.start_s != null ? Math.round(s.end_s - s.start_s) : null
   const names = [...new Set(live.length ? live.map((c) => c.variant) : (expected ?? []))].sort((a, b) => (ORDER.indexOf(a) + 1 || 9) - (ORDER.indexOf(b) + 1 || 9) || a.localeCompare(b))
   const title = sb?.title ?? 'Clip'
+  const [state, tone] = stateOf(live)
 
-  // Placeholderul miniaturii: cu text „Se montează” când nu există încă video; fără text sub un video care se încarcă.
-  const placeholder = (
-    <div className={`moment-ph${cover ? '' : ' working'}`} aria-hidden={cover ? true : undefined}>
-      <span className="moment-ph-ic"><Icon name={cover ? 'play' : 'clip'} size={18} /></span>
-      {!cover && <span>Se montează</span>}
-    </div>
+  // Hover: după 200 ms oprește orice alt video și pornește acesta, fără sunet; ieșirea anulează și oprește.
+  const enter = () => {
+    if (!canPreview() || !videoRef.current) return
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => {
+      const v = videoRef.current
+      if (!v) return
+      if (playing && playing !== v) stopPreview(playing)
+      playing = v
+      v.play().catch(() => { if (playing === v) playing = null })   // play() poate fi refuzat (fișier lipsă, politică de autoplay)
+    }, HOVER_DELAY_MS)
+  }
+  const leave = () => { window.clearTimeout(timer.current); stopPreview(videoRef.current) }
+
+  // Întârzierea de intrare (30 ms pe poziție) doar pentru primele 12 carduri; restul apar fără cascadă.
+  const enterStyle = index != null && index < CASCADE_MAX ? ({ '--i': index } as CSSProperties) : undefined
+
+  // Fața cardului: primul cadru (video cu preload="metadata", deci fără descărcarea întregului fișier), gradientul și textele.
+  const face = (
+    <>
+      {src ? (
+        <video ref={videoRef} className="mc-video" src={`${src}#t=${POSTER_AT_S}`} preload="metadata" muted playsInline loop disablePictureInPicture aria-hidden="true" tabIndex={-1} />
+      ) : (
+        // Fără video încă: montajul lucrează; iconița pulsează discret.
+        <span className="mc-working" aria-hidden="true"><span className="mc-working-ic"><Icon name="clip" size={20} /></span></span>
+      )}
+      <span className={`pill pill-${tone} mc-state`}>{state}</span>
+      <span className="mc-shade" aria-hidden="true" />
+      <span className="mc-caption">
+        <span className="mc-title">{title}</span>
+        <span className="mc-meta">
+          {dur != null && <span>{dur} s</span>}
+          {tag && <span className="mc-tag">{tag}</span>}
+        </span>
+      </span>
+    </>
   )
 
   return (
-    <article className="card moment">
-      {/* Miniatura: legătură spre clip doar când există video; altfel un bloc neinteractiv cu placeholderul. */}
-      {cover ? (
-        <Link to={`/clipuri/${cover.id}`} className="moment-thumb is-ready" aria-label={title}>
-          {placeholder}
-          <LazyVideo src={mediaUrl(cover.video_url)!} />
-          {tag && <span className="glass-tag moment-tag">{tag}</span>}
-        </Link>
-      ) : (
-        <div className="moment-thumb">
-          {placeholder}
-          {tag && <span className="glass-tag moment-tag">{tag}</span>}
-        </div>
-      )}
-      <div className="moment-body">
-        <div className="moment-title">{cover ? <Link to={`/clipuri/${cover.id}`}>{title}</Link> : title}</div>
-        <div className="moment-meta">{meta}</div>
-        {/* Citatul; fără citat păstrăm locul gol (ascuns), ca toate cardurile să aibă același aspect. */}
-        {hook ? <div className="soft one-line moment-hook">„{hook}”</div> : <div className="soft one-line moment-hook moment-hook-empty" aria-hidden="true">–</div>}
-        {/* Variantele: legături spre fiecare; cele încă nemontate apar gri, „în lucru”. */}
-        <div className="variant-row">
+    <div className={`mc-slot${enterStyle ? ' mc-enter' : ''}`} style={enterStyle}>
+      <article className="card moment mc" onPointerEnter={enter} onPointerLeave={leave}>
+        {/* Imaginea: legătură spre clip doar când există video; altfel un bloc neinteractiv „Se montează”. */}
+        {cover ? (
+          <Link to={`/clipuri/${cover.id}`} className="mc-media" aria-label={`${title}, ${state}`}>{face}</Link>
+        ) : (
+          <div className="mc-media is-working">{face}</div>
+        )}
+        {/* Variantele: butoane mici spre fiecare; cele încă nemontate apar ca etichete gri „în lucru”. */}
+        <div className="mc-variants">
           {names.map((v) => {
             const c = live.find((x) => x.variant === v)
             const text = variantName(v, sb)
             if (!c?.video_url) return <span key={v} className="pill pill-gray">{text} · în lucru</span>
-            const [st, tone] = CLIP_STATUS[c.status]
-            return <Link key={v} to={`/clipuri/${c.id}`} className={`pill pill-${tone}`} title={st}>{text}{c.status === 'approved' ? ' · aprobat' : c.status === 'rejected' ? ' · respins' : ''}</Link>
+            const [st, t] = CLIP_STATUS[c.status]
+            return <Link key={v} to={`/clipuri/${c.id}`} className={`pill pill-${t}`} title={st}>{text}</Link>
           })}
         </div>
-      </div>
-    </article>
+      </article>
+    </div>
   )
 }

@@ -1,6 +1,8 @@
 // Biblioteca de clipuri (ruta /clipuri, docs/17-interfata.md): momentele din emisiuni grupate pe emisiune, apoi clipurile generate cu AI.
 // Citește `clips` (cu storyboard-ul scenariului) și joburile `clip.extract` (titlul și starea emisiunii), live prin Realtime + la 15 s.
 // Nu scrie nimic. Antet: PageHeader; un singur rând de control: Toolbar (căutare + filtrul Toate / Din emisiuni / Generate cu AI).
+// Aspect (limbajul vizual v2, aceeași familie cu Avatare și Trenduri): banda „De aprobat acum” sus, apoi fiecare emisiune ca
+// secțiune cu antet vizual și galeria verticală a momentelor (MomentCard 9:16, 4 / 3 / 2 pe rând). Stilurile: styles/clipuri.css.
 // Joburile nu mai apar aici (sunt pe pagina /joburi); la final rămâne doar o legătură discretă spre ele.
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -8,7 +10,6 @@ import { supabase } from '../lib/supabase'
 import { isClipping, mediaUrl, type Clip, type Job, type StoryMeta } from '../lib/data'
 import MomentCard from '../components/MomentCard'
 import Icon from '../components/Icon'
-import { LazyVideo } from '../components/Media'
 import { STORY_COLS, storyOf, useSticky } from '../lib/cache'
 import FilterBar from '../components/FilterBar'
 import PageHeader from '../components/PageHeader'
@@ -21,8 +22,10 @@ type Group = { id: string; sb: StoryMeta | null; clips: Clip[]; at: string }
 // O emisiune = jobul clip.extract, cu momentele ei.
 type Project = { id: string; title: string; status: Job['status'] | null; at: string; moments: Group[] }
 
-// Câte momente arată o emisiune înainte de „Vezi toate”.
-const PREVIEW = 4
+// Câte momente arată o emisiune înainte de „Vezi toate” (două rânduri de câte 4 pe desktop).
+const PREVIEW = 8
+// Câte momente intră în banda „De aprobat acum” (un rând pe desktop).
+const PENDING = 4
 
 // Textul căutat se potrivește cu titlul sau citatul momentului (fără diacritice, fără majuscule).
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
@@ -92,6 +95,13 @@ export default function Clipuri() {
   const showGenerated = filter !== 'clipping' ? generated.filter((g) => matches(g, q)) : []
   const empty = showClipping.length === 0 && showGenerated.length === 0
 
+  // Banda „De aprobat acum”: primele 4 momente (cele mai recente) cu o variantă montată care așteaptă decizia; doar fără căutare.
+  const pending = [...showClipping.flatMap((p) => p.hits), ...showGenerated]
+    .filter((m) => m.clips.some((c) => c.status === 'draft' && c.video_url))
+    .sort((a, b) => b.at.localeCompare(a.at))
+  const pendingTop = q ? [] : pending.slice(0, PENDING)
+  const firstPending = pendingTop[0]?.clips.find((c) => c.status === 'draft' && c.video_url)
+
   return (
     <>
       <PageHeader title="Clipuri" subtitle="Momentele tăiate din emisiuni și clipurile generate, gata de aprobat." />
@@ -103,8 +113,8 @@ export default function Clipuri() {
       {err && <div className="alert alert-error clip-alert">Clipurile nu se încarcă: {err}</div>}
 
       {clips === null ? (
-        // Prima încărcare: două carduri-schelet de înălțimea unui card real.
-        <div className="moments" aria-busy="true">{[0, 1].map((i) => <div key={i} className="skeleton shimmer clip-skel" />)}</div>
+        // Prima încărcare: un rând de schelete 9:16, cu proporția cardului real (fără salt de layout).
+        <div className="mc-grid" aria-busy="true">{[0, 1, 2, 3].map((i) => <div key={i} className="skeleton shimmer clip-skel" />)}</div>
       ) : empty ? (
         <section className="card empty">
           <span className="bubble"><Icon name="clip" size={30} /></span>
@@ -114,42 +124,66 @@ export default function Clipuri() {
         </section>
       ) : (
         <div className="clip-lib">
+          {/* Banda de sus, ca „cel mai bun trend” din Trenduri: ce așteaptă decizia acum, cu acțiunea principală a ecranului. */}
+          {pendingTop.length > 0 && (
+            <section className="card clip-pending" aria-labelledby="clip-pending-title">
+              <div className="clip-pending-head">
+                <div className="clip-pending-text">
+                  <span className="clip-eyebrow">De aprobat acum</span>
+                  <h2 id="clip-pending-title">{pending.length} {pending.length === 1 ? 'moment așteaptă' : 'momente așteaptă'} decizia ta</h2>
+                  <p className="clip-pending-sub">Cele mai noi, cu variantele montate. Deschide unul, alege varianta și aprobă.</p>
+                </div>
+                {firstPending && <Link to={`/clipuri/${firstPending.id}`} className="btn btn-primary">Începe cu primul</Link>}
+              </div>
+              <div className="mc-grid">
+                {pendingTop.map((m, i) => <MomentCard key={m.id} sb={m.sb} clips={m.clips} index={i} />)}
+              </div>
+            </section>
+          )}
+
           {showClipping.map((p) => {
-            // Rezumatul emisiunii: variante, de aprobat, aprobate, coperta și starea (pastila).
+            // Rezumatul emisiunii: variante, de aprobat, aprobate, cadrul de copertă și starea (eticheta).
             const variants = p.moments.reduce((t, m) => t + m.clips.length, 0)
             const toApprove = p.moments.reduce((t, m) => t + m.clips.filter((c) => c.status === 'draft' && c.video_url).length, 0)
             const approved = p.moments.reduce((t, m) => t + m.clips.filter((c) => c.status === 'approved').length, 0)
+            // Emisiunea n-are copertă proprie (jobul nu o scrie): folosim cadrul primului moment cu video.
             const cover = p.moments.flatMap((m) => m.clips).find((c) => c.video_url)
+            const coverSrc = cover ? mediaUrl(cover.video_url) : null
             const [st, tone] = p.status === 'running' || p.status === 'queued' ? ['Se taie', 'blue'] : toApprove ? [`${toApprove} de aprobat`, 'amber'] : approved ? [`${approved} aprobate`, 'green'] : ['Gata', 'gray']
             // Cu căutare activă se văd toate potrivirile; altfel primele PREVIEW, restul la cerere.
             const collapsed = !q && p.hits.length > PREVIEW && !openAll[p.id]
             const shown = collapsed ? p.hits.slice(0, PREVIEW) : p.hits
             return (
               <section key={p.id} className="clip-group" aria-label={p.title}>
-                <Link to={`/clipping?ep=${p.id}`} className="card clip-group-head">
-                  <span className="clip-group-cover"><Icon name="play" size={18} />{cover?.video_url && <LazyVideo src={mediaUrl(cover.video_url)!} />}</span>
-                  <span className="clip-group-info">
-                    <span className="clip-group-kicker">Din emisiune</span>
-                    <span className="clip-group-title one-line">{p.title}</span>
-                    <span className="clip-group-meta">
+                {/* Antetul emisiunii: cadrul 16:9, titlul, cifrele, starea și acțiunea secundară „Deschide emisiunea”. */}
+                <header className="clip-ep">
+                  <span className="clip-ep-cover" aria-hidden="true">
+                    {coverSrc ? <video src={`${coverSrc}#t=0.5`} preload="metadata" muted playsInline tabIndex={-1} /> : <Icon name="play" size={18} />}
+                  </span>
+                  <div className="clip-ep-info">
+                    <h2 className="clip-ep-title">{p.title}</h2>
+                    <div className="clip-ep-meta">
                       <span>{p.moments.length} {p.moments.length === 1 ? 'moment' : 'momente'} · {variants} {variants === 1 ? 'variantă' : 'variante'}</span>
                       <span className={`pill pill-${tone}`}>{st}</span>
-                    </span>
-                  </span>
-                  <span className="clip-group-open"><span className="clip-group-open-text">Deschide</span><Icon name="chev" size={16} /></span>
-                </Link>
-                <div className="moments">
-                  {shown.map((m) => <MomentCard key={m.id} sb={m.sb} clips={m.clips} />)}
+                    </div>
+                  </div>
+                  <Link to={`/clipping?ep=${p.id}`} className="btn btn-secondary clip-ep-open">Deschide emisiunea</Link>
+                </header>
+                <div className="mc-grid">
+                  {shown.map((m, i) => <MomentCard key={m.id} sb={m.sb} clips={m.clips} index={i} />)}
                 </div>
-                {collapsed && <button type="button" className="btn btn-secondary btn-sm clip-more" onClick={() => setOpenAll({ ...openAll, [p.id]: true })}>Vezi toate cele {p.hits.length} momente</button>}
+                {collapsed && <button type="button" className="btn btn-secondary clip-more" onClick={() => setOpenAll({ ...openAll, [p.id]: true })}>Vezi toate cele {p.hits.length} momente</button>}
               </section>
             )
           })}
           {showGenerated.length > 0 && (
-            <section className="clip-group" aria-label="Generate cu AI">
-              {showClipping.length > 0 && <h2 className="clip-section-title">Generate cu AI</h2>}
-              <div className="moments">
-                {showGenerated.map((g) => <MomentCard key={g.id} sb={g.sb} clips={g.clips} />)}
+            <section className="clip-group" aria-labelledby="clip-gen-title">
+              <header className="clip-section-head">
+                <h2 id="clip-gen-title">Generate cu AI</h2>
+                <span className="clip-section-count">{showGenerated.length}</span>
+              </header>
+              <div className="mc-grid">
+                {showGenerated.map((g, i) => <MomentCard key={g.id} sb={g.sb} clips={g.clips} index={i} />)}
               </div>
             </section>
           )}
