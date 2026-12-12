@@ -402,3 +402,14 @@ textarea.input { border-radius: 20px; resize: vertical; line-height: 1.5; }
   .variant-row .pill { flex: 0 0 auto; padding: 4px 10px; font-size: 12px; }
   .page { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
 }
+
+/* Bara de jos fixă pe iPhone (Cristian, 19:50): Safari își strânge și își lărgește bara de adrese la derulare,
+   iar o bară `position: fixed` jos, cu fundal estompat, rămâne în urmă și ajunge la mijlocul ecranului.
+   Pe mobil documentul nu se mai derulează: cadrul are exact înălțimea ecranului și se derulează doar pagina
+   (`main.page`), deci bara de jos și cea de sus stau pe loc. `useScrolled` (Safe.tsx) ascultă derularea paginii. */
+@media (max-width: 720px) {
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  .shell { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+  .shell > main.page { height: 100%; overflow-y: auto; overflow-x: clip; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; }
+  .tabbar { transform: none; }
+}
