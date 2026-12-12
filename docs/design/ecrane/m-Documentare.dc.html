@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>Documentare și trend (mobil)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F5F5F7}
+a{color:#2E44CE}a:hover{color:#070B1E}
+input,textarea,select{font:inherit;font-size:16px;color:#070B1E}
+input::placeholder,textarea::placeholder{color:#7A808E}
+</style>
+</helmet>
+<div style="position: relative; width: 100%; min-width: 320px; height: 1500px; box-sizing: border-box; padding: 52px 16px 120px; background: #F5F5F7; font-family: 'SF Pro Text', 'SF Pro Display', 'SF Pro', -apple-system, BlinkMacSystemFont, sans-serif; color: #070B1E; letter-spacing: -0.01em; display: flex; flex-direction: column; gap: 14px"><div style="display: flex; align-items: center; gap: 10px"><span style="display: flex"><a href="m-BriefCreativ.dc.html" aria-label="Înapoi" style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 999px; background: #FFFFFF; box-shadow: 0 2px 8px rgba(7,11,30,0.08); display: flex; align-items: center; justify-content: center; color: #070B1E"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></a></span><h1 style="margin: 0; flex-grow: 1; min-width: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.03em; text-wrap: balance">Documentare</h1></div><p style="margin: 0 4px; font-size: 14px; color: #5B6170">Tema: evadare din închisoare</p><section style="background: #FFFFFF; border-radius: 24px; box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 8px 24px rgba(7,11,30,0.06); padding: 14px 18px 4px"><div style="font-size: 17px; font-weight: 600; margin-bottom: 2px">Fișa de referințe</div><div style="padding: 12px 0; border-top: 1px solid rgba(7,11,30,0.06)"><div style="font-size: 15px; font-weight: 600">Planul tatuat pe corp</div><div style="font-size: 13px; color: #3A3F4C; margin-top: 4px">Folosim: Personajul principal, cadrul 1</div><div style="font-size: 13px; color: #B3361F; margin-top: 2px">Nu atingem: Desene sau nume dintr-un serial anume</div></div><div style="padding: 12px 0; border-top: 1px solid rgba(7,11,30,0.06)"><div style="font-size: 15px; font-weight: 600">Celula de beton, lumină rece</div><div style="font-size: 13px; color: #3A3F4C; margin-top: 4px">Folosim: Cadrele 1–2</div><div style="font-size: 13px; color: #B3361F; margin-top: 2px">Nu atingem: Logo-uri sau uniforme ale unei instituții reale</div></div><div style="padding: 12px 0; border-top: 1px solid rgba(7,11,30,0.06)"><div style="font-size: 15px; font-weight: 600">Lanterne pe coridor</div><div style="font-size: 13px; color: #3A3F4C; margin-top: 4px">Folosim: Cadrul 3, ritmul fugii</div><div style="font-size: 13px; color: #B3361F; margin-top: 2px">Nu atingem: Arme, violență</div></div><div style="padding: 12px 0; border-top: 1px solid rgba(7,11,30,0.06)"><div style="font-size: 15px; font-weight: 600">Zidul și eliberarea</div><div style="font-size: 13px; color: #3A3F4C; margin-top: 4px">Folosim: Cadrul 4, pe drop</div><div style="font-size: 13px; color: #B3361F; margin-top: 2px">Nu atingem: Sărituri periculoase, ușor de imitat</div></div><div style="padding: 12px 0; border-top: 1px solid rgba(7,11,30,0.06)"><div style="font-size: 15px; font-weight: 600">Tricoul de deținut aruncat</div><div style="font-size: 13px; color: #3A3F4C; margin-top: 4px">Folosim: Finalul, pe plajă</div><div style="font-size: 13px; color: #B3361F; margin-top: 2px">Nu atingem: Numere sau nume de deținuți reali</div></div></section><div style="font-size: 17px; font-weight: 600; margin: 4px 4px 0">Formatul</div><div style="display: flex; flex-direction: column; gap: 10px"><sc-for list="{{ trends }}" as="t" hint-placeholder-count="3"><button type="button" onClick="{{ t.pick }}" style="{{ t.style }}"><span style="display: flex; align-items: center; gap: 8px; width: 100%"><span style="flex-grow: 1; font-size: 16px; font-weight: 600; text-align: left">{{ t.name }}</span><span style="{{ t.badgeStyle }}">{{ t.badge }}</span></span><span style="display: block; font-size: 14px; color: #3A3F4C; text-align: left; line-height: 1.45">{{ t.structure }}</span><span style="display: block; font-size: 13px; color: #5B6170; text-align: left">Hook: {{ t.hook }} · Sunet: {{ t.sound }}</span></button></sc-for></div><div style="position: absolute; left: 16px; right: 16px; bottom: 24px; display: flex; padding: 6px; border-radius: 999px; background: rgba(255,255,255,0.78); backdrop-filter: blur(20px); box-shadow: 0 8px 28px rgba(7,11,30,0.14)"><button type="button" onClick="{{ approve }}" style="{{ okStyle }}; flex: 1; font-size: 15px; padding: 14px 10px">{{ okLabel }}</button></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":360,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { t: 0, ok: false }; }
+  renderVals() {
+    const T = [
+      { name: 'Planul în 3 pași', structure: 'Trei cadre numerotate, fiecare cu un pas al planului; al patrulea e reușita, pe drop.', hook: 'textul „Pasul 1”', sound: 'drop-ul pe pasul 4' },
+      { name: 'POV: ultima noapte', structure: 'Cameră subiectivă, din ochii evadatului; tăieturi rapide până la festival.', hook: 'privirea în cameră', sound: 'liniște, apoi drop' },
+      { name: 'Înainte și după', structure: 'Celula, apoi plaja, cu aceeași mișcare a personajului; contrast puternic.', hook: 'tranziția pe gest', sound: 'piesa din primul cadru' }
+    ];
+    const sel = this.state.t, ok = this.state.ok;
+    const trends = T.map((t, i) => ({ ...t,
+      badge: i === sel ? 'Ales' : (i === 0 ? 'Recomandat' : 'Alege'),
+      badgeStyle: 'padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; ' + (i === sel ? 'background: #2E44CE; color: #FFFFFF' : 'background: rgba(7,11,30,0.06); color: #3A3F4C'),
+      style: 'border: 0; cursor: pointer; font: inherit; color: #070B1E; display: flex; flex-direction: column; gap: 10px; padding: 22px; border-radius: 24px; background: #FFFFFF; ' +
+        (i === sel ? 'box-shadow: 0 0 0 2px #2E44CE, 0 8px 24px rgba(7,11,30,0.1)' : 'box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 8px 24px rgba(7,11,30,0.06)'),
+      pick: () => this.setState({ t: i }) }));
+    return { trends, approve: () => this.setState({ ok: true }),
+      okLabel: ok ? 'Aprobat, merge în scenariu' : 'Aprobă fișa și formatul',
+      okStyle: 'border: 0; cursor: pointer; padding: 14px 24px; border-radius: 999px; font: inherit; font-size: 16px; font-weight: 600; white-space: nowrap; ' +
+        (ok ? 'background: rgba(31,157,85,0.14); color: #157A41' : 'background: #2E44CE; color: #FFFFFF; box-shadow: 0 6px 20px rgba(7,11,30,0.16)') };
+  }
+}
+</script>
+</body>
+</html>

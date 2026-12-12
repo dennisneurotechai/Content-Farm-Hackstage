@@ -11,7 +11,21 @@ Desenat în Claude Design (canvasul „Content Farm: ecranele interfeței”, al
 | `Aprobare-mobil.dc.html` | Aprobare clip (aprobă / respinge / modificare prin text) | `/clipuri/:id` |
 | `Avatar-ghid.dc.html`, `m-Avatar.dc.html` | Avatar nou, ghidul pas cu pas | `/avatare` |
 | `Cifre.dc.html`, `m-Cifre.dc.html` | Cifre | `/cifre` |
+| `BriefCreativ.dc.html`, `m-BriefCreativ.dc.html` | Brief creativ de aprobat (pasul 0: întrebare, corectură în cuvinte simple) | `/briefuri/:id/creativ` |
+| `Clip.dc.html`, `m-Clip.dc.html` | Clipul: variante A/B/C, modificare prin text, istoric, export Premiere, publicare | `/clipuri/:id` |
+| `Avatare.dc.html`, `m-Avatare.dc.html` | Biblioteca de avatare, cu consistența și vocea | `/avatare` |
+| `Avatar-start.dc.html`, `m-Avatar-start.dc.html` | Avatar nou, pasul 1: nume, inventat sau real, acordul (regula 9.2) | `/avatare/nou` |
+| `Documentare.dc.html`, `m-Documentare.dc.html` | Fișa de referințe și alegerea formatului de trend | `/briefuri/:id/documentare` |
+| `Publicare.dc.html`, `m-Publicare.dc.html` | Publicare: platforme, descriere, link urmărit, postări cu status | `/clipuri/:id/publicare` |
+| `Stari.dc.html`, `m-Stari.dc.html` | Stările: gol, încărcare, fără legătură, job eșuat, sesiune expirată, buget | toate |
+| `Notificari.dc.html`, `m-Notificari.dc.html` | Centrul de notificări și mesajele scurte (toast) | clopoțelul din bara de sus |
+| `Popupuri.dc.html`, `m-Popupuri.dc.html` | Confirmări: respinge, pornește producția, export, șterge (pe mobil, de jos) | |
+| `Dropdownuri.dc.html`, `m-Dropdownuri.dc.html` | Modelul pe cadru cu cost, filtrul, meniul contului, alegerea avatarului | |
+| `Tabele.dc.html`, `m-Tabele.dc.html` | Joburile (sortare, filtru, pagini) și costul pe clip, cu totaluri; pe mobil, liste | `/cifre` |
+| `Secundare.dc.html`, `m-Secundare.dc.html` | Setări (echipă, conturi, buget, notificări) și detaliul unui job | `/setari` |
 | `a-*.dc.html` | Ecranele de mobil la 360 px (Android compact), pentru testul de încadrare | |
 | `Logo.dc.html` | Logo-ul (F-ul în mișcare); fișierele în `logo/` | |
 
 Mobil: ecranele `m-*` sunt fluide (iau lățimea telefonului, minim 320 px), testate în Chrome la 360 px sâm 12 dec, 12:10. Font: doar SF Pro (`'SF Pro Text', 'SF Pro Display', 'SF Pro', -apple-system, BlinkMacSystemFont, sans-serif`).
+
+Ecranele noi de mobil (`m-BriefCreativ` … `m-Secundare`) sunt desenate direct la 360 px și verificate în Chrome sâm 12 dec, 12:30.

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>Brief creativ (mobil)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F5F5F7}
+a{color:#2E44CE}a:hover{color:#070B1E}
+input,textarea,select{font:inherit;font-size:16px;color:#070B1E}
+input::placeholder,textarea::placeholder{color:#7A808E}
+</style>
+</helmet>
+<div style="position: relative; width: 100%; min-width: 320px; height: 1180px; box-sizing: border-box; padding: 52px 16px 120px; background: #F5F5F7; font-family: 'SF Pro Text', 'SF Pro Display', 'SF Pro', -apple-system, BlinkMacSystemFont, sans-serif; color: #070B1E; letter-spacing: -0.01em; display: flex; flex-direction: column; gap: 14px"><div style="display: flex; align-items: center; gap: 10px"><span style="display: flex"><a href="m-Brief.dc.html" aria-label="Înapoi" style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 999px; background: #FFFFFF; box-shadow: 0 2px 8px rgba(7,11,30,0.08); display: flex; align-items: center; justify-content: center; color: #070B1E"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></a></span><h1 style="margin: 0; flex-grow: 1; min-width: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.03em; text-wrap: balance">Brief creativ</h1></div><p style="margin: 0 4px; font-size: 14px; color: #5B6170; line-height: 1.4">Din ideea ta despre evadarea lui Deținutul 1. Verifică și aprobă.</p><div style="display: flex; gap: 6px"><span style="padding: 4px 10px; border-radius: 999px; background: rgba(46,68,206,0.1); color: #2E44CE; font-size: 12px; font-weight: 600; white-space: nowrap">Claude Opus 5.5</span><span style="padding: 4px 10px; border-radius: 999px; background: rgba(7,11,30,0.06); color: #3A3F4C; font-size: 12px; font-weight: 600; white-space: nowrap">30 s · 5 cadre</span></div><section style="background: #FFFFFF; border-radius: 24px; box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 8px 24px rgba(7,11,30,0.06); padding: 16px 18px"><div style="margin-bottom: 8px"><span style="padding: 4px 10px; border-radius: 999px; background: rgba(196,120,0,0.12); color: #8A5300; font-size: 12px; font-weight: 600; white-space: nowrap">O întrebare</span></div><p style="margin: 0; font-size: 15px; line-height: 1.45; margin-bottom: 12px">Finalul: pe plajă, ziua, sau la scenă, noaptea?</p><div style="display: flex; gap: 6px"><sc-for list="{{ answers }}" as="a" hint-placeholder-count="2"><button type="button" onClick="{{ a.pick }}" style="{{ a.style }}">{{ a.label }}</button></sc-for></div></section><section style="background: #FFFFFF; border-radius: 24px; box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 8px 24px rgba(7,11,30,0.06); padding: 16px 18px"><div style="font-size: 12px; font-weight: 600; color: #5B6170; margin-bottom: 6px">Scopul</div><p style="margin: 0; font-size: 15px; line-height: 1.45">Lansarea piesei, cu trimitere spre biletele la Beach, Please!.</p></section><section style="background: #FFFFFF; border-radius: 24px; box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 8px 24px rgba(7,11,30,0.06); padding: 16px 18px"><div style="font-size: 12px; font-weight: 600; color: #5B6170; margin-bottom: 6px">Publicul și tonul</div><p style="margin: 0; font-size: 15px; line-height: 1.45">18–30 de ani, fani de festival. Tensiune calmă, eliberare la drop.</p></section><section style="background: #FFFFFF; border-radius: 24px; box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 8px 24px rgba(7,11,30,0.06); padding: 16px 18px"><div style="font-size: 12px; font-weight: 600; color: #5B6170; margin-bottom: 6px">Cadrele</div><div style="font-size: 14px; padding: 4px 0"><b>1. Hook</b> <span style="color: #3A3F4C">· celula, tatuajul cu planul</span></div><div style="font-size: 14px; padding: 4px 0"><b>2. Planul</b> <span style="color: #3A3F4C">· „Diseară ieșim.”</span></div><div style="font-size: 14px; padding: 4px 0"><b>3. Fuga</b> <span style="color: #3A3F4C">· coridorul</span></div><div style="font-size: 14px; padding: 4px 0"><b>4. Drop-ul</b> <span style="color: #3A3F4C">· zidul, festivalul</span></div><div style="font-size: 14px; padding: 4px 0"><b>5. CTA</b> <span style="color: #3A3F4C">· plaja, „Bilete în bio”</span></div></section><section style="background: #FFFFFF; border-radius: 24px; box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 8px 24px rgba(7,11,30,0.06); padding: 16px 18px"><div style="font-size: 12px; font-weight: 600; color: #5B6170; margin-bottom: 6px">Distribuția</div><div style="display: flex; flex-direction: column; gap: 8px"><div style="display: flex; gap: 10px; align-items: center"><span style="flex-shrink: 0; width: 32px; height: 32px; border-radius: 999px; background: #070B1E; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600">D1</span><span style="font-size: 14px"><b>Deținutul 1</b> · toate cadrele</span></div><div style="display: flex; gap: 10px; align-items: center"><span style="flex-shrink: 0; width: 32px; height: 32px; border-radius: 999px; background: #3B5FA8; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600">CC</span><span style="font-size: 14px"><b>Colegul de celulă</b> · ocazional</span></div></div></section><section style="background: #FFFFFF; border-radius: 24px; box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 8px 24px rgba(7,11,30,0.06); padding: 16px 18px"><div style="font-size: 12px; font-weight: 600; color: #5B6170; margin-bottom: 6px">Muzica și CTA</div><p style="margin: 0; font-size: 15px; line-height: 1.45">Drop-ul pe cadrul 4. „Bilete în bio”, link urmărit. Etichetă AI.</p></section><div style="position: absolute; left: 16px; right: 16px; bottom: 24px; display: flex; gap: 8px; padding: 6px; border-radius: 999px; background: rgba(255,255,255,0.78); backdrop-filter: blur(20px); box-shadow: 0 8px 28px rgba(7,11,30,0.14)"><a href="m-Popupuri.dc.html" style="border: 0; cursor: pointer; padding: 14px 24px; border-radius: 999px; font: inherit; font-size: 16px; font-weight: 600; white-space: nowrap; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; background: rgba(7,11,30,0.06); color: #070B1E; flex: 1; padding: 14px 10px">Corectează</a><button type="button" onClick="{{ approve }}" style="{{ approveStyle }}">{{ approveLabel }}</button></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":360,"height":1180}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { ok: false, ans: null }; }
+  renderVals() {
+    const seg = (on) => 'flex: 1; border: 0; cursor: pointer; padding: 10px 8px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; ' +
+      (on ? 'background: #2E44CE; color: #FFFFFF' : 'background: rgba(7,11,30,0.06); color: #070B1E');
+    const answers = ['Plajă, ziua', 'Scenă, noaptea'].map((label) => ({ label, style: seg(this.state.ans === label), pick: () => this.setState({ ans: label }) }));
+    const ok = this.state.ok;
+    return {
+      answers, approve: () => this.setState({ ok: true }),
+      approveLabel: ok ? 'Aprobat' : 'Aprobă brief-ul',
+      approveStyle: 'flex: 2; border: 0; cursor: pointer; padding: 14px 10px; border-radius: 999px; font: inherit; font-size: 16px; font-weight: 600; white-space: nowrap; ' +
+        (ok ? 'background: rgba(31,157,85,0.14); color: #157A41' : 'background: #2E44CE; color: #FFFFFF')
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -8,11 +8,12 @@ Format pentru jurnal: `- Sâm 11:42 · Cristian · ce s-a schimbat · ce înseam
 | --- | --- | --- | --- | --- |
 | Dennis | `pipeline/`: creierul și routerul; testul Qwen-Image-Edit pe H100 | Specificațiile 09 (avatar) și 10 (producția video, router) | `pipeline/`: creierul și routerul | |
 | Cristian | M3: publicarea (Blotato) și cifrele | M1: schema aplicată pe Supabase (migrările 1 și 2), workerul rulează pe lab, proba `noop` trecută | M2 subtitrări, muzică, eticheta AI; M3 publicarea | |
-| Răzvan | Design: logo final și testul de mobil gata; codul A5 oprit până dă Răzvan drumul | M5: schelet `web/`; M4: design aprobat, logo final „F-ul în mișcare”, mobil testat la 360 px | A5 în cod: login, Brief nou, Clipuri | Variabilele Supabase în Cloudflare (Dennis) |
+| Răzvan | Design: toate ecranele desenate (pașii rămași + componente), așteaptă aprobarea lui Dennis; codul A5 oprit | M5: schelet `web/`; M4: design aprobat; logo final; 12 ecrane noi pe desktop și mobil (`docs/design/`) | A5 în cod: login, Brief nou, Clipuri | Aprobarea ecranelor noi (Dennis) |
 | Iulian | Organizatori, materiale, juriu | | | |
 
 ## Jurnal
 
+- Sâm 12:30 · Răzvan · design: 12 ecrane noi, desktop + mobil (360 px, verificate în Chrome): brief creativ de aprobat, clipul (variante, modificare prin text, export Premiere), biblioteca de avatare, avatar nou cu acord, documentare și trend, publicare, stări, notificări, pop-up-uri, dropdown-uri, tabele, setări; harta ecran → rută în `docs/design/README.md` · Dennis: aprobi ecranele noi; Cristian: vezi Publicare și Tabele (statusurile din `posts` și `jobs`)
 - Sâm 12:40 · Dennis · `docs/12-regie.md` (regulile de regie și montaj, cu surse) și regula luminii imperfecte în `docs/11-realism.md`; conturile de publicare alese (IG Neurotech 81516, TikTok 66123) · Cristian: tăieturile și tranzițiile din `docs/12-regie.md` §5 în `montage/`, publicarea pe aceste două conturi; Răzvan: câmpul de acord în ecranul de avatar
 - Sâm 12:25 · Dennis · `docs/11-realism.md` (rețeta în 9 blocuri) și `photo_finish` în `engine/app.py` (granulație, aberație cromatică, vinietare, JPEG; `input.finish` 0–1) · Răzvan: în Storyboard, promptul tehnic nu se arată omului; Cristian: Blotato e pe plan Starter activ, cheia API o generează Dennis
 - Sâm 12:16 · Dennis · realismul pe motorul nostru rezolvat prin prompt de fotografie reală (regula în `docs/07-motor-imagini.md`): deținutul și coridorul arată fotografic, nu desenat · `pipeline/` aplică regula automat pe toate prompturile de imagine
