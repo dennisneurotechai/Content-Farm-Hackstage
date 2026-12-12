@@ -14,13 +14,13 @@ a{color:#2E44CE}a:hover{color:#070B1E}
 select{font:inherit;font-size:16px;color:#070B1E}
 </style>
 </helmet>
-<div style="position: relative; width: 390px; height: 1580px; box-sizing: border-box; padding: 56px 16px 120px; background: #F5F5F7; font-family: -apple-system, 'SF Pro Text', system-ui, sans-serif; color: #070B1E; letter-spacing: -0.01em; display: flex; flex-direction: column; gap: 14px">
+<div style="position: relative; width: 100%; min-width: 320px; height: 1820px; box-sizing: border-box; padding: 56px 16px 120px; background: #F5F5F7; font-family: 'SF Pro Text', 'SF Pro Display', 'SF Pro', -apple-system, BlinkMacSystemFont, sans-serif; color: #070B1E; letter-spacing: -0.01em; display: flex; flex-direction: column; gap: 14px">
   <div style="display: flex; align-items: center; gap: 10px">
     <a href="m-Brief.dc.html" aria-label="Înapoi la brief-uri" style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 999px; background: #FFFFFF; box-shadow: 0 2px 8px rgba(7,11,30,0.08); display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="#070B1E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
     <button type="button" onClick="{{ approveAll }}" style="margin-left: auto; border: 0; cursor: pointer; padding: 9px 16px; border-radius: 999px; background: rgba(7,11,30,0.06); color: #070B1E; font: inherit; font-size: 14px; font-weight: 600">Aprobă tot</button>
   </div>
   <div>
-    <h1 style="margin: 0 0 4px; font-size: 26px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.15">Evadarea spre Beach, Please!</h1>
+    <h1 style="margin: 0 0 4px; font-size: 26px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.15; text-wrap: balance">Evadarea spre Beach, Please!</h1>
     <p style="margin: 0; font-size: 14px; color: #5B6170">5 cadre · 30 s · drop-ul pe cadrul 4</p>
   </div>
   <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
@@ -57,7 +57,7 @@ select{font:inherit;font-size:16px;color:#070B1E}
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1580}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1820}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { ok: { 1: true, 2: true } }; }
   renderVals() {
