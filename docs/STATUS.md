@@ -13,6 +13,7 @@ Format pentru jurnal: `- Sâm 11:42 · Cristian · ce s-a schimbat · ce înseam
 
 ## Jurnal
 
+- Sâm 10:30 · Dennis · ghidul pas cu pas pentru avatar și referința de rol internă, în `docs/09-avatar.md` · Răzvan: ecranul Avatar nou devine un ghid (o cerere pe ecran, cameră, verificare, bară de consistență); Cristian: `briefs.cast` primește `role_reference`, `avatar_assets` primește `qc`
 - Sâm 10:30 · Cristian · iau M1: schema completă (12 tabele, inclusiv `avatar_assets` și `briefs.cast`), bucket-ul `media`, workerul · migrarea vine după revizie, cu decizia în `docs/DECISIONS.md`
 - Sâm 10:25 · Dennis · `docs/09-avatar.md`: protocolul de fotografiere, pachetul de planșe, distribuția „+ Avatar” · Cristian: tabel nou `avatar_assets` și `briefs.cast` (jsonb) în migrare; Răzvan: ecranele Avatare și „+ Avatar” în Brief
 - Sâm 10:18 · Dennis · procedura de design și standardul Neurotech integral adăugate în `docs/05*` · Răzvan: designul se face și se aprobă în Claude Design înainte de cod

@@ -13,7 +13,19 @@ Persoana (cu acord scris) e fotografiată cu un telefon obișnuit, în lumină n
 | Expresii | Serios, zâmbet, vorbind (gura deschisă) | 3 |
 | Detalii | Mâinile (ambele părți), fiecare tatuaj, semne distinctive, părul din spate, accesorii | după caz |
 
-Interfața ghidează fotografierea: o listă de cadre de bifat, cu exemplu pentru fiecare. Pozele se urcă în `media/avatars/<id>/source/`.
+### Ghidul pas cu pas (decis de Dennis, 10:26)
+
+Crearea unui avatar e un proces condus de sistem, nu un formular. Sistemul îl ia pe om de mână, cerere cu cerere, până are tot ce trebuie pentru consistență:
+
+1. **Începutul:** numele avatarului și pentru cine e (persoană reală, cu acord, sau personaj inventat, din descriere).
+2. **O cerere pe ecran, cu exemplu:** „Fă-i o poză din față, corp întreg, brațele pe lângă corp.” Apoi: „Acum din spate.”, „Profil stânga.”, „Close-up la față, privește drept în cameră.”, „Fă-l să râdă.”, „Acum vorbind, cu gura deschisă.”, „Mâna dreaptă, palma.”, „Mâna dreaptă, dosul palmei.”
+3. **Detaliile le descoperă sistemul:** după pozele generale, Claude se uită la ele și cere ce lipsește: „Văd un tatuaj pe antebrațul stâng. Fă o poză de aproape.”, „Are un inel. Fă-i o poză mâinii stângi.”
+4. **Verificare la fiecare poză:** sistemul verifică poza (claritate, lumină, unghiul cerut, fața întreagă) și cere refacerea dacă nu e bună, spunând de ce („E prea întuneric, mută-te lângă fereastră.”).
+5. **Progresul e vizibil:** bara „Consistență” crește cu fiecare poză bună; la final, sistemul spune ce lipsește, dacă lipsește ceva.
+6. **Generarea pachetului:** când setul e complet, sistemul generează planșele (generală, față, expresii, mâini, detalii, ținute), una câte una, fiecare cu Aprobă / Refă.
+7. **Vocea și acordul:** înregistrare ghidată pentru voce (textul de citit e pe ecran), apoi acordul: cine, până când, ce e permis.
+
+Pe telefon, ghidul deschide direct camera. Pozele se urcă în `media/avatars/<id>/source/`, fiecare cu eticheta cererii la care răspunde (de ex. `face_laughing`).
 
 ## Pasul 2: pachetul avatarului (generat de sistem)
 
@@ -48,7 +60,7 @@ La un brief nou, omul alege avatarele din bibliotecă cu butonul **„+ Avatar�
 
 Scenariul (Claude) primește distribuția și o respectă: cine apare în ce cadru, cine vorbește ce. Fiecare cadru primește automat referințele avatarelor care apar în el.
 
-Rolul se descrie ca arhetip, nu ca personajul din serial: pe ecran și în text nu apare niciun nume, logo sau chip din Prison Break (regula 9.1).
+**Referința de rol.** Pentru fiecare avatar ales, omul poate scrie și o referință liberă, de exemplu „ca Michael Scofield din Prison Break: calm, genial, are tot planul tatuat pe corp”. Referința ajută scenariul și prompturile să prindă personajul. E doar internă: nu apare în clip, în subtitrări, în descrierea postării sau în orice alt text publicat, iar chipul actorului nu se copiază niciodată (regula 9.1). Scenariul transformă referința în comportament, ținută și replici proprii.
 
 ## Acordul și regula 9.2
 
@@ -58,5 +70,6 @@ Rolul se descrie ca arhetip, nu ca personajul din serial: pe ecran și în text 
 ## Schimbări în date (le face Cristian, după `docs/DECISIONS.md`)
 
 - Tabel nou `avatar_assets`: `id`, `avatar_id`, `kind` (source_photo / sheet_general / sheet_face / sheet_expressions / sheet_hands / sheet_detail / outfit), `label` (de ex. „tatuaj antebraț stâng”), `url`, `status` (pending / approved / rejected), `created_at`.
-- În `briefs`, câmpul `cast` (jsonb): listă de `{ avatar_id, role, presence: "all" | "occasional" | "once" }`, în locul lui `avatar_ids[]`.
+- În `briefs`, câmpul `cast` (jsonb): listă de `{ avatar_id, role, role_reference, presence: "all" | "occasional" | "once" }`, în locul lui `avatar_ids[]`. `role_reference` e text intern, nu se publică.
+- În `avatar_assets`, pentru pozele sursă, `label` e eticheta cererii (de ex. `face_laughing`, `tattoo_left_forearm`), iar `qc` (jsonb) e verificarea automată a pozei.
 - În `avatars`, `sheet_url` rămâne planșa generală; restul planșelor stau în `avatar_assets`.
