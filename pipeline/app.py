@@ -248,6 +248,8 @@ def route(shot: dict, cast_by_id: dict, quality: str) -> dict:
     speakers = {l.get("avatar_id") for l in shot.get("dialogue") or []}
     if quality == "draft":
         chain, res = ["veo-3.1-fast-generate-001"], "720p"
+    elif quality == "seedance":  # Seedance 2.5 pe toate cadrele, Veo 3.1 rezervă
+        chain, res = ["bytedance-seedance-v2.5", "veo-3.1-generate-001"], "1080p"
     elif quality == "veo":  # Veo 3.1 complet pe toate cadrele (Dennis, 14:51)
         chain, res = ["veo-3.1-generate-001", "veo-3.1-fast-generate-001"], "1080p"
     elif shot.get("kind") in ("dialogue", "documentary") or len(shot.get("dialogue") or []) > 1:
@@ -516,6 +518,109 @@ def handle_video_jobs(log: list):
             log.append(f"cadrul {inp.get('shot_index')} eșuat: {str(e)[:200]}")
 
 
+# ───────────── Avatarul de calitate maximă: Nano Banana Pro (gemini-3-pro-image) prin ElevenLabs ─────────────
+# Decis de Dennis la 15:24: avatarul e baza a tot, deci planșele se fac la calitate maximă, chiar dacă costă mai mult.
+# Job `avatar.sheet.pro` (al pipeline-ului): input = {avatar_id, kind, label, prompt, refs[], aspect_ratio, resolution,
+# out_path, replace}. Cu `replace: true`, planșele vechi de același tip ale avatarului se șterg (rânduri și fișiere).
+IMAGE_RATE_USD = {"1K": 0.12, "2K": 0.18, "4K": 0.30}  # din creditele măsurate vineri; de confirmat pe factură
+
+AVATAR_PACK = [
+    ("sheet_detail", "portret de profil", "3:4", "2K",
+     "Professional profile photo of exactly this person, head and shoulders, facing the camera, relaxed natural "
+     "expression, eyes sharp."),
+    ("sheet_face", "planșa feței", "16:9", "4K",
+     "Head-and-shoulders identity reference sheet of exactly this person, four photos side by side on one plain light "
+     "grey background, left to right: front, three-quarter left, left profile, right profile. Same lighting in all four."),
+    ("sheet_general", "planșa generală", "16:9", "4K",
+     "Full-body identity reference sheet of exactly this person, four photos side by side on one plain light grey "
+     "background, left to right: front, three-quarter, side profile, back. Whole body visible head to shoes."),
+    ("sheet_expressions", "planșa expresiilor", "3:2", "4K",
+     "Expression reference sheet of exactly this person, six head-and-shoulders photos in a 3x2 grid on a plain light "
+     "grey background: neutral, warm smile, laughing, serious, surprised, talking mid-sentence."),
+]
+PACK_STYLE = (" Identity must match the reference photos exactly: face shape, eyes, eyebrows, nose, lips, ears, "
+              "hairline and haircut, facial hair, skin tone and marks, and only the accessories visible in the "
+              "references. Same clothes as in the references. Soft natural window light, true-to-life colors, "
+              "tack-sharp focus, high detail, natural skin texture with pores, no retouching, no beautification, no "
+              "blur. Photorealistic photograph shot on a full-frame camera with an 85mm lens. Not a render, not CGI, "
+              "not an illustration.")
+
+
+def queue_avatar_pack(avatar_id: str) -> int:
+    av = db("GET", "avatars", {"id": f"eq.{avatar_id}", "select": "id,name,description,refs"})[0]
+    srcs = [a["url"] for a in db("GET", "avatar_assets", {"avatar_id": f"eq.{avatar_id}", "kind": "eq.source_photo",
+                                                       "select": "url", "order": "created_at"})] or av.get("refs") or []
+    slug = srcs[0].split("/")[1] if srcs else avatar_id
+    rows = [{"type": "avatar.sheet.pro", "provider": "elevenlabs", "model": "gemini-3-pro-image", "avatar_id": avatar_id,
+             "max_attempts": 200,
+             "input": {"avatar_id": avatar_id, "kind": kind, "label": label, "aspect_ratio": ar, "resolution": res,
+                       "refs": srcs[:10], "replace": True,
+                       "prompt": f"{prompt} Person: {av.get('description') or av['name']}.{PACK_STYLE}",
+                       "out_path": f"avatars/{slug}/sheets/pro_{kind}.jpg"}}
+            for kind, label, ar, res, prompt in AVATAR_PACK]
+    db("POST", "jobs", body=rows, prefer="return=minimal")
+    return len(rows)
+
+
+def delete_objects(paths: list[str]):
+    import requests
+    url, h = _sb()
+    if paths:
+        requests.delete(f"{url}/storage/v1/object/{BUCKET}", json={"prefixes": paths}, headers=h, timeout=60)
+
+
+def handle_avatar_pro_jobs(log: list):
+    import requests
+    for _ in range(10):
+        job = (rpc("claim_job", {"p_worker": WORKER_ID, "p_types": ["avatar.sheet.pro"]}) or [None])[0]
+        if not job:
+            break
+        inp, out = job["input"], job.get("output") or {}
+        try:
+            if not out.get("generation_id"):
+                body = {"model_id": "gemini-3-pro-image", "prompt": inp["prompt"],
+                        "aspect_ratio": inp.get("aspect_ratio", "3:4"), "resolution": inp.get("resolution", "2K"),
+                        "images": [img_ref(p) for p in inp.get("refs", [])[:10]]}
+                code, res = el("POST", "/flows/image", body)
+                if code >= 300 or not res.get("id"):
+                    raise RuntimeError(f"flows/image {code}: {json.dumps(res)[:300]}")
+                out = {"generation_id": res["id"], "submitted_at": time.time()}
+            code, res = el("GET", f"/flows/image/{out['generation_id']}")
+            if res.get("status") == "failed":
+                raise RuntimeError(f"{res.get('failure_reason')}: {res.get('error_message')}")
+            if res.get("status") != "completed":
+                db("PATCH", "jobs", {"id": f"eq.{job['id']}"},
+                   {"status": "queued", "worker_id": None, "output": out,
+                    "run_after": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + 10))},
+                   prefer="return=minimal")
+                continue
+            data = requests.get(res["content_url"], timeout=300).content
+            mime = res.get("content_mime_type") or "image/png"
+            path = inp["out_path"].rsplit(".", 1)[0] + (".png" if "png" in mime else ".jpg")
+            if inp.get("replace"):
+                old = db("GET", "avatar_assets", {"avatar_id": f"eq.{inp['avatar_id']}", "kind": f"eq.{inp['kind']}",
+                                                  "select": "id,url"})
+                delete_objects([o["url"] for o in old if o["url"] != path])
+                if old:
+                    db("DELETE", "avatar_assets", {"id": f"in.({','.join(o['id'] for o in old)})"}, prefer="return=minimal")
+            upload(path, data, mime)
+            db("POST", "avatar_assets", body={"avatar_id": inp["avatar_id"], "kind": inp["kind"], "label": inp["label"],
+                                             "url": path, "status": "approved",
+                                             "qc": {"model": "gemini-3-pro-image", "resolution": inp.get("resolution")}},
+               prefer="return=minimal")
+            if inp["kind"] == "sheet_detail":  # portretul devine poza de profil și referința pentru cadre
+                db("PATCH", "avatars", {"id": f"eq.{inp['avatar_id']}"}, {"sheet_url": path}, prefer="return=minimal")
+            cost = IMAGE_RATE_USD.get(inp.get("resolution", "2K"), 0.18)
+            rpc("finish_job", {"p_id": job["id"], "p_output": {**out, "path": path, "url": public_url(path),
+                                                                "cost_source": "tarif"},
+                               "p_error": None, "p_cost_usd": cost})
+            log.append(f"avatar {inp['avatar_id'][:8]}: {inp['label']} gata ({inp.get('resolution')})")
+        except Exception as e:
+            db("PATCH", "jobs", {"id": f"eq.{job['id']}"}, {"status": "failed", "error": str(e)[:900],
+                                                           "output": out or None}, prefer="return=minimal")
+            log.append(f"planșă eșuată: {str(e)[:200]}")
+
+
 # ───────────── 4. Montajul ─────────────
 def handle_video_scripts(log: list):
     for script in db("GET", "scripts", {"status": "eq.videos", "limit": "5"}):
@@ -537,7 +642,7 @@ def step(log: list):
     quality = os.environ.get("QUALITY", "draft")
     auto = os.environ.get("AUTO_APPROVE", "1") == "1"
     for fn, args in [(handle_new_briefs, (quality, auto)), (handle_approved_scripts, (auto,)),
-                     (handle_character_scripts, ()), (handle_keyframed_scripts, ()), (handle_video_jobs, ()), (handle_video_scripts, ())]:
+                     (handle_character_scripts, ()), (handle_keyframed_scripts, ()), (handle_video_jobs, ()), (handle_video_scripts, ()), (handle_avatar_pro_jobs, ())]:
         try:
             fn(*args, log)
         except Exception as e:  # un pas stricat nu le oprește pe celelalte
@@ -550,6 +655,13 @@ def step_once():
     step(log)
     print("\n".join(log) or "nimic de făcut")
     return log
+
+
+@app.function(image=image, secrets=secrets, timeout=120)
+def avatar_pack(avatar_id: str):
+    n = queue_avatar_pack(avatar_id)
+    print(f"{n} planșe în coadă pentru {avatar_id}")
+    return n
 
 
 @app.function(image=image, secrets=secrets, timeout=900, schedule=modal.Cron("* * * * *"), max_containers=1)

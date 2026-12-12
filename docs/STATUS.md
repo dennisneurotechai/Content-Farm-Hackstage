@@ -13,6 +13,7 @@ Orele lui Cristian dinainte de 13:45 au fost corectate la 13:45 după orele comm
 
 ## Jurnal
 
+- Sâm 15:35 · Dennis · `pipeline/`: pachetul de avatar la calitate maximă (`avatar.sheet.pro`, Nano Banana Pro prin ElevenLabs: portret 2K + fața, corpul și expresiile 4K; vechile planșe se șterg automat; portretul devine `sheet_url`); `QUALITY=seedance`; feedback-ul de interfață în `docs/feedback-ui-1524.md`; funcțiile noi în `docs/02-plan.md` · Răzvan: `docs/feedback-ui-1524.md`; Cristian: K1 clipping din emisiuni
 - Sâm 15:15 · Cristian · **E3:** `docs/13-predare.md`, pachetul de predare: linkuri, tool-urile AI, ce parte e făcută cu AI, costul măsurat (`a880b631`: 3,91 $) · **Dennis:** acces de citire pentru juriu pe repo (tu ești proprietarul) și verifică lista tool-urilor · **Răzvan:** linkul video-ului de rezervă, când e gata
 - Sâm 15:14 · Cristian · **PREDAREA E AZI LA 20:00** (nu duminică 10:00). Propun îngheț la 18:30. **Toți:** prioritate clipul-vedetă (Dennis) montat, aprobat și publicat; primul brief din interfață (Răzvan); E3, pitch-ul și video-ul de rezervă înainte de îngheț. Ce nu e gata la 18:30 iese din demo
 - Sâm 15:15 · Dennis · `pipeline/`: personajele care sunt artiști din distribuție nu mai primesc portret inventat; identitatea vine doar din poza lor (`avatars.sheet_url` = portretul de față Qwen), iar Claude descrie doar hainele; cel mult 3 referințe pe cadru. Scriptul `6ae92a4d` (primul cu Selly și Dizo) pus pe `hold` înainte de video: amesteca fața reală cu un portret inventat · Răzvan: statusul `hold` = oprit de om

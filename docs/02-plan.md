@@ -191,3 +191,11 @@ Plasa de siguranță: video demo înregistrat duminică dimineața; brief-ul din
 | Nu ne vede echipa de evaluare | La 14:00 avem un clip cap-coadă; cineva e mereu gata să-l arate |
 | Cod vechi adus din obișnuință | Repo-ul de cod începe la 10:00; refacem din cap, nu din fișiere. Motorul de imagini se rescrie după descrierea din `docs/07-motor-imagini.md`, nu se copiază |
 | Motorul nostru nu pornește la timp | Imaginile trec automat pe ElevenLabs imagine; aceeași interfață, alt `provider` în `jobs` |
+
+
+## Funcții noi cerute de Dennis (sâmbătă 15:24)
+
+1. **Avatarul de calitate maximă** (Dennis, `pipeline/`): pachetul standard pe avatar prin Nano Banana Pro (`gemini-3-pro-image`, ElevenLabs): portret de profil 2K, planșa feței 4K, planșa generală 4K, planșa expresiilor 4K, cu toate pozele sursă ca referințe (până la 10). Planșele vechi se șterg automat. Portretul devine poza de profil și referința pentru cadre. ~1,1 $ pe avatar.
+2. **Analiza trendurilor / Internet Intelligence** (Dennis + Iulian): formate, sunete și hook-uri care prind acum, cu sursa; intră în brief.
+3. **Clipping din emisiuni** (Cristian, lab): link YouTube sau upload → transcriere (Whisper) → Claude alege momentele bune (amuzante, tensionate, citate) → tăiere verticală cu reîncadrare pe vorbitor → subtitrări în mai multe stiluri → variante → aprobare → publicare.
+4. **Scurtmetraj AI** (Dennis): același pipeline, pe scene, cu storyboard lung.

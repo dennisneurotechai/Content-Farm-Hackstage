@@ -59,6 +59,10 @@ Fiecare task are un cod, un proprietar, ce trebuie să existe când e „gata”
 - [x] **M2g (Cristian): cadrele arse și finalul.** Cadrele cu luminanță medie peste prag (flare, alb ars) se taie automat din cadru; card final de 1–1,5 s cu `cta.text` și linkul, în paleta clipului, care se leagă de primul cadru pentru buclă. Gata când: cadrul 4 nu mai are secunda albă și clipul se termină pe card. *(Gata 14:02: cadrul 4 păstrează 1,08 s fără lanternă; card de 1,2 s cu `cta.text`, pe primul cadru estompat.)*
 - [x] **M3c (Cristian): efectele sonore.** Job `sfx.generate` pe lab: din `shot.sfx` (text) face efectul cu ElevenLabs Sound Effects și îl pune pe pista `sfx`, sub sunetul nativ. Gata când: cadrele 3–5 au sunet de tunel (nisip, respirație, bas de departe). *(Gata 14:20: `a880b631` are efecte pe toate cele 7 cadre, din prompturi în engleză, 0,063 $; cadrele 3–5 au târâre, respirație, clicuri de lanternă, nisip și bas, cu -19 LUFS față de -43 la început; clipul M la -14,1 LUFS, vârf -1,1 dBTP, normalizare liniară.)*
 
+### Cristian, de la 15:30
+
+- [ ] **K1 (Cristian): clipping din emisiuni.** Job `clip.extract` pe lab: intrare `{url}` (YouTube, prin yt-dlp) sau un fișier din `media/uploads/`; Whisper cu timpi pe cuvânt; Claude (cheia ta) alege 5–10 momente de 15–60 s (amuzant, tensionat, citat bun), cu titlu și hook; tăiere 9:16 cu reîncadrare pe fața vorbitorului (detecție de față), subtitrări în 2–3 stiluri (cuvânt cu cuvânt, bloc, karaoke); fiecare moment devine un rând în `clips` (variante A/B/C) gata de aprobare și publicare. Gata când: un episod de test dă cel puțin 5 clipuri verticale bune. Atenție: doar conținut pentru care avem drept (materialele organizatorilor sau episoade proprii).
+
 ## Sâmbătă 18:00–22:00: publicare, cifre, documentare
 
 - [x] **C1 (Cristian):** colectarea cifrelor la fiecare oră în `metrics`.
