@@ -1,6 +1,7 @@
 // Handlerul jobului montage.export_xml (D2), contractul din docs/02-plan.md:
 // input { clip_id } → citește clips.timeline, descarcă cadrele și muzica, face pachetul Premiere
-// (montage/src/premiere.ts: XML Final Cut Pro 7 + media + subtitrări) și îl urcă în
+// (montage/src/premiere.ts: XML Final Cut Pro 7 + texte + subtitrări; video-urile ca linkuri publice cu scripturi de descărcare,
+// sau în arhivă cu input.embed = true) și îl urcă în
 // media/clips/<clip_id>/<variant>-premiere.zip. Pus de web/ la butonul „Export Premiere”. Cost zero (lab).
 import { mkdir, rm, stat } from 'node:fs/promises';
 import { extname, join } from 'node:path';
@@ -30,12 +31,15 @@ export function montageExportXml(store: MontageStore, tmpRoot: string): Handler 
         await store.download(src, file);
         local[src] = file;
       }
-      const zip = await exportPremiere(tl, local, dir, `Content Farm ${clip.variant} ${clipId.slice(0, 8)}`);
+      // implicit: video-urile rămân la linkurile lor publice (arhiva are doar XML, texte și scripturile de descărcare);
+      // input.embed = true le pune în arhivă (merge doar sub 50 MB)
+      const links = job.input.embed === true || !store.publicUrl ? undefined : Object.fromEntries(Object.keys(local).map((s) => [s, store.publicUrl!(s)]));
+      const zip = await exportPremiere(tl, local, dir, `Content Farm ${clip.variant} ${clipId.slice(0, 8)}`, 'premiere', links);
       const size = (await stat(zip)).size;
       if (size > MAX_UPLOAD_BYTES) throw new Error(`pachetul are ${(size / 1048576).toFixed(1)} MB, peste limita de 50 MB`);
       const path = premiereZipPath(clipId, clip.variant);
       await store.upload(path, zip, 'application/zip');
-      return { output: { clip_id: clipId, variant: clip.variant, zip_url: path, size_bytes: size }, costUsd: 0 };
+      return { output: { clip_id: clipId, variant: clip.variant, zip_url: path, size_bytes: size, media: links ? 'linkuri' : 'în arhivă' }, costUsd: 0 };
     } finally {
       await rm(dir, { recursive: true, force: true });                   // nimic nu rămâne pe disc
     }

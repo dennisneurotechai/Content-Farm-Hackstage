@@ -90,6 +90,9 @@ export const PREMIERE = {
   xmlName: 'proiect.xml',
   srtName: 'subtitrari.srt',       // subtitrările și ca fișier SRT (Premiere le importă ca Captions)
   readmeName: 'CITESTE.txt',
+  linksName: 'LINKURI.txt',        // exportul cu linkuri: lista fișierelor media cu URL-ul public al fiecăruia
+  fetchSh: 'descarca-media.sh',    // Mac / Linux: descarcă fișierele în media/ (curl)
+  fetchPs1: 'descarca-media.ps1',  // Windows: la fel, cu PowerShell
 } as const;
 
 /**

@@ -160,4 +160,18 @@ describe('montage.export_xml', () => {
       expect(list).toContain(`premiere/${f}`);
     expect(existsSync(`${WORK}job-2`)).toBe(false);
   }, 60_000);
+  it('cu linkuri publice: video-urile nu intră în arhivă, vin scripturile de descărcare și lista de linkuri', async () => {
+    const { store } = fakeStore([row('2', 'video', 1, 'scripts/s/shot-1/a.mp4', '2026-12-12T11:00'), row('4', 'music', null, 'music/m.mp3', '2026-12-12T11:00')]);
+    const linked = { ...store, publicUrl: (src: string) => `https://cdn.test/media/${src}` };
+    await montageRender(linked, WORK, { analyze: false })(job({ script_id: "s", variant: "B" }));
+    const r = await montageExportXml(linked, WORK)({ ...job({ clip_id: 'clip-1' }), id: 'job-3', type: 'montage.export_xml' });
+    expect(r.output.media).toBe('linkuri');
+    const list = execFileSync('unzip', ['-Z1', `${OUT}clips_clip-1_B-premiere.zip`]).toString();
+    for (const f of ['proiect.xml', 'descarca-media.sh', 'descarca-media.ps1', 'LINKURI.txt', 'media/eticheta-ai-1.png']) expect(list).toContain(`premiere/${f}`);
+    expect(list).not.toContain('cadru-1.mp4');
+    const links = execFileSync('unzip', ['-p', `${OUT}clips_clip-1_B-premiere.zip`, 'premiere/LINKURI.txt']).toString();
+    expect(links).toContain('media/cadru-1.mp4\thttps://cdn.test/media/scripts/s/shot-1/a.mp4');
+    const xml = execFileSync('unzip', ['-p', `${OUT}clips_clip-1_B-premiere.zip`, 'premiere/proiect.xml']).toString();
+    expect(xml).toContain('cadru-1.mp4');                                   // XML-ul trimite la același nume, în media/
+  }, 60_000);
 });

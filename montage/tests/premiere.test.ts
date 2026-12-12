@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { buildTimeline } from '../src/timeline.ts';
 import { buildXmeml, dbToLevel, xmlEscape } from '../src/xmeml.ts';
 import { buildSrt, srtTime } from '../src/srt.ts';
-import { exportPremiere } from '../src/premiere.ts';
+import { exportPremiere, fetchScripts } from '../src/premiere.ts';
 
 const TMP = fileURLToPath(new URL('../tmp/premiere-test/', import.meta.url));
 const ff = (...a: string[]) => execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...a]);
@@ -77,4 +77,12 @@ test('pachetul real: ZIP cu proiect.xml valid, media/ cu cadre, muzică și PNG-
   const alpha = execFileSync('ffmpeg', ['-v', 'error', '-i', `${TMP}premiere/media/eticheta-ai-1.png`, '-vf', 'alphaextract,format=gray', '-f', 'rawvideo', '-'], { maxBuffer: 8 * 1024 * 1024 });
   assert.equal(alpha[1080 * 1919], 0);
   assert.ok(alpha.some((x) => x > 200));
+});
+
+test('fetchScripts: sh și ps1 descarcă fiecare fișier în media/, cu ghilimelele scăpate; LINKURI.txt are numele și URL-ul', () => {
+  const f = fetchScripts([{ name: 'cadru-1.mp4', url: 'https://x.test/a.mp4' }, { name: "it's.mp3", url: 'https://x.test/b.mp3' }]);
+  assert.match(f.sh, /curl -fL --retry 3 -o 'media\/cadru-1\.mp4' 'https:\/\/x\.test\/a\.mp4'/);
+  assert.ok(f.sh.includes(`'media/it'\\''s.mp3'`));
+  assert.match(f.ps1, /Invoke-WebRequest -Uri 'https:\/\/x\.test\/b\.mp3' -OutFile 'media\/it''s\.mp3'/);
+  assert.equal(f.list, 'media/cadru-1.mp4\thttps://x.test/a.mp4\nmedia/it\'s.mp3\thttps://x.test/b.mp3\n');
 });

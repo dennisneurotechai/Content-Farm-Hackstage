@@ -16,9 +16,11 @@ const run = promisify(execFile);
 const OVERLAY_KINDS: Overlay['kind'][] = ['text', 'subtitles', 'label'];
 
 /** Instrucțiunile din arhivă, pentru omul care deschide proiectul. */
-const README = (name: string) => [
+const README = (name: string, linked = false) => [
   `Proiect Premiere Pro: ${name}`,
   '',
+  ...(linked ? [`0. Video-urile nu sunt în arhivă (limita de 50 MB): rulează ${PREMIERE.fetchSh} (Mac / Linux) sau ${PREMIERE.fetchPs1} (Windows)`,
+    `   din acest folder; le descarcă în ${PREMIERE.mediaDir}/. Linkurile publice sunt și în ${PREMIERE.linksName}.`] : []),
   `1. Dezarhivează tot folderul (${PREMIERE.xmlName} trebuie să stea lângă folderul ${PREMIERE.mediaDir}/).`,
   `2. În Premiere Pro: File > Import și alegi ${PREMIERE.xmlName}. Secvența e verticală, 1080x1920, 30 fps.`,
   `3. Dacă Premiere cere „Link Media”, arăți folderul ${PREMIERE.mediaDir}/: restul fișierelor se leagă singure.`,
@@ -44,10 +46,29 @@ async function textPng(tl: Timeline, kind: Overlay['kind'], item: TimelineItem, 
  * Construiește pachetul în workDir/<folder>/ și îl arhivează în workDir/<folder>.zip.
  * local: calea de pe disc pentru fiecare src din timeline (cadre, muzică).
  */
-export async function exportPremiere(tl: Timeline, local: Record<string, string>, workDir: string, name: string, folder = 'premiere'): Promise<string> {
+/** Scripturile care descarcă media în folderul media/ (exportul cu linkuri): sh pentru Mac / Linux, ps1 pentru Windows. */
+export function fetchScripts(links: { name: string; url: string }[]): { sh: string; ps1: string; list: string } {
+  const q = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
+  return {
+    sh: ['#!/bin/sh', '# Descarcă video-urile proiectului lângă XML (Content Farm, export Premiere cu linkuri).', 'cd "$(dirname "$0")" || exit 1',
+      `mkdir -p ${PREMIERE.mediaDir}`, ...links.map((l) => `curl -fL --retry 3 -o ${q(`${PREMIERE.mediaDir}/${l.name}`)} ${q(l.url)} || exit 1`), 'echo gata', ''].join('\n'),
+    ps1: ['# Descarcă video-urile proiectului lângă XML (Content Farm, export Premiere cu linkuri).', 'Set-Location $PSScriptRoot',
+      `New-Item -ItemType Directory -Force -Path ${PREMIERE.mediaDir} | Out-Null`,
+      ...links.map((l) => `Invoke-WebRequest -Uri '${l.url.replace(/'/g, "''")}' -OutFile '${PREMIERE.mediaDir}/${l.name.replace(/'/g, "''")}'`), 'Write-Host gata', ''].join('\r\n'),
+    list: links.map((l) => `${PREMIERE.mediaDir}/${l.name}\t${l.url}`).join('\n') + '\n',
+  };
+}
+
+/**
+ * Pachetul Premiere: XML + PNG-urile textelor + SRT. links (src → URL public): fișierele acelea NU intră în arhivă
+ * (limita de 50 MB a bucket-ului); arhiva primește scripturile care le descarcă în media/, la aceleași nume din XML.
+ */
+export async function exportPremiere(tl: Timeline, local: Record<string, string>, workDir: string, name: string, folder = 'premiere',
+  links?: Record<string, string>): Promise<string> {
   const root = join(workDir, folder), mediaDir = join(root, PREMIERE.mediaDir);
   await mkdir(mediaDir, { recursive: true });
   const files: Record<string, XmlFile> = {};
+  const remote: { name: string; url: string }[] = [];
 
   // cadrele și muzica: copiate cu nume clare (cadru-1.mp4, muzica.mp3)
   const sources: [string, string][] = [
@@ -60,7 +81,8 @@ export async function exportPremiere(tl: Timeline, local: Record<string, string>
     const from = local[src];
     if (!from) throw new Error(`export: fișierul pentru ${src} nu e descărcat`);
     const fname = `${base}${extname(from) || '.mp4'}`;
-    await copyFile(from, join(mediaDir, fname));
+    if (links?.[src]) remote.push({ name: fname, url: links[src] });     // doar linkul, fișierul se descarcă de omul cu Premiere
+    else await copyFile(from, join(mediaDir, fname));
     const p = await probe(from);
     files[src] = { name: fname, duration_s: p.duration_s, video: p.has_video, audio: p.has_audio };
   }
@@ -82,7 +104,13 @@ export async function exportPremiere(tl: Timeline, local: Record<string, string>
   await writeFile(join(root, PREMIERE.xmlName), buildXmeml(tl, files, overlays, name), 'utf8');
   const srt = buildSrt(tl);
   if (srt) await writeFile(join(root, PREMIERE.srtName), srt, 'utf8');
-  await writeFile(join(root, PREMIERE.readmeName), README(name), 'utf8');
+  await writeFile(join(root, PREMIERE.readmeName), README(name, remote.length > 0), 'utf8');
+  if (remote.length) {
+    const f = fetchScripts(remote);
+    await writeFile(join(root, PREMIERE.fetchSh), f.sh, { encoding: 'utf8', mode: 0o755 });
+    await writeFile(join(root, PREMIERE.fetchPs1), f.ps1, 'utf8');
+    await writeFile(join(root, PREMIERE.linksName), f.list, 'utf8');
+  }
   const zip = join(workDir, `${folder}.zip`);
   await run('zip', ['-q', '-r', '-X', zip, folder], { cwd: workDir });
   return zip;

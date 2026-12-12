@@ -14,7 +14,9 @@ export interface MontageStore {
   listAssets(scriptId: string): Promise<AssetRow[]>;
   /** Un asset nou al scriptului (efectele sonore generate, M3c). */
   insertAsset(row: { script_id: string; shot_index: number | null; kind: string; url: string; meta: Record<string, unknown> }): Promise<void>;
-  download(src: string, dest: string): Promise<void>;                // src: cale din media sau URL
+  download(src: string, dest: string): Promise<void>;
+  /** URL-ul public al unui fișier din media (exportul Premiere cu linkuri); lipsă = exportul pune fișierele în arhivă. */
+  publicUrl?(src: string): string;                // src: cale din media sau URL
   upload(path: string, file: string, contentType: string): Promise<void>;
   /** Clipul (script_id, variant): îl găsește sau îl creează; întoarce id-ul. */
   findOrCreateClip(scriptId: string, variant: string): Promise<string>;
@@ -43,6 +45,9 @@ export function supabaseMontageStore(db: SupabaseClient): MontageStore {
     async insertAsset(row) {
       const { error } = await db.from('assets').insert(row);
       if (error) throw new Error(`assets insert: ${error.message}`);
+    },
+    publicUrl(src) {
+      return /^https?:\/\//.test(src) ? src : bucket().getPublicUrl(bucketPath(src)).data.publicUrl;
     },
     async download(src, dest) {
       if (/^https?:\/\//.test(src)) {                                    // URL complet (ex. jobs.output.url de la engine/)
