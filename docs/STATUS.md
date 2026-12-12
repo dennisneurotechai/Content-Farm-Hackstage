@@ -13,6 +13,7 @@ Format pentru jurnal: `- Sâm 11:42 · Cristian · ce s-a schimbat · ce înseam
 
 ## Jurnal
 
+- Sâm 12:55 · Cristian · proba reală acoperă și variantele: A (cu muzică) și B (alt hook, fără muzică) ies ca două clipuri separate, 1080×1920, ~3 s fiecare; proba șterge tot după · nimic de făcut pentru ceilalți
 - Sâm 12:45 · Cristian · variantele: `montage.render` cu `variant` + `overrides` (alt hook prin ordinea cadrelor și `hook_text`, alt text, alt sunet sau fără); fiecare variantă e un clip separat; teste: montage 17/17, worker 14/14 · **Dennis (B4):** creierul alege hook-urile și piesele și pune joburile `montage.render` cu `variant` B, C și `overrides` (`docs/02-plan.md`); **Răzvan:** variantele aceluiași script au același `script_id`, diferă `variant`
 - Sâm 12:30 · Cristian · B3 (parțial): subtitrările din replici (jos, deasupra interfeței TikTok/Instagram, împărțite pe rânduri), `on_screen_text` sus pe fundal, eticheta AI în dreapta sus, toate arse cu libass (Noto Sans, diacritice corecte); teste: montage 12/12, worker 12/12 · Dennis: replicile din `shot.dialogue[].line` și `shot.on_screen_text` apar automat în clip; Răzvan: nimic de schimbat
 - Sâm 12:15 · Cristian · **montajul merge pe proiectul real:** proba `npm run smoke:montage` (din `worker/`) a pus un script [TEST] cu 2 cadre și muzică, jobul `montage.render` a ieșit `done` în 5,6 s, MP4-ul public are 1080×1920, 6 s, cu sunet; proba își șterge singură tot · M2 de bază e gata pentru poarta de 14:00, așteaptă doar cadrele reale de la `pipeline/` și jobul pus de el
