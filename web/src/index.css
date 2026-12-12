@@ -1,0 +1,68 @@
+/* Standard Neurotech: Apple, pastile, umbre în loc de contur, fără cyan și fără glow. */
+:root {
+  --navy: #070b1e;
+  --royal: #2e44ce;
+  --sky: #5a9cee;
+  --bg: #f5f6fa;
+  --surface: #ffffff;
+  --text: #070b1e;
+  --muted: #5b6075;
+  --shadow: 0 1px 2px rgba(7, 11, 30, 0.06), 0 8px 24px rgba(7, 11, 30, 0.08);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; overflow-x: hidden; touch-action: manipulation; }
+input, select, textarea, button { font: inherit; font-size: 16px; }
+h1 { font-weight: 600; letter-spacing: -0.02em; font-size: 32px; margin: 0 0 20px; text-wrap: balance; }
+.muted { color: var(--muted); }
+
+.shell { min-height: 100vh; display: flex; flex-direction: column; }
+
+.topbar {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; gap: 24px;
+  padding: 14px 32px;
+  background: rgba(245, 246, 250, 0.72);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: 0 1px 0 rgba(7, 11, 30, 0.04);
+}
+.brand { font-weight: 600; font-size: 17px; }
+
+.nav { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(7, 11, 30, 0.05); }
+.nav-pill {
+  padding: 8px 18px; border-radius: 999px;
+  color: var(--muted); text-decoration: none; font-size: 15px;
+  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+.nav-pill:hover { color: var(--text); }
+.nav-pill.active {
+  color: var(--text); font-weight: 600;
+  background: rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 1px 2px rgba(7, 11, 30, 0.08), 0 4px 12px rgba(7, 11, 30, 0.06);
+}
+
+.conn { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.conn .dot { width: 8px; height: 8px; border-radius: 999px; background: #b4b8c7; }
+.conn-conectat .dot { background: var(--royal); }
+.conn-eroare .dot { background: #c43d3d; }
+
+main { flex: 1; width: 100%; max-width: 1200px; margin: 0 auto; padding: 40px 32px; }
+.card { background: var(--surface); border-radius: 24px; padding: 28px; box-shadow: var(--shadow); }
+.card p { margin: 0; }
+
+.footer { text-align: center; font-size: 12px; padding: 24px; }
+
+@media (max-width: 720px) {
+  .topbar { flex-wrap: wrap; padding: 12px 16px; gap: 12px; }
+  .nav { order: 3; width: 100%; justify-content: space-between; }
+  .nav-pill { padding: 8px 12px; }
+  main { padding: 24px 16px; }
+}
