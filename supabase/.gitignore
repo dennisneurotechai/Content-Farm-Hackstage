@@ -1,0 +1,3 @@
+# Starea locală a CLI-ului Supabase (legătura cu proiectul), nu intră în git
+.temp/
+.branches/
