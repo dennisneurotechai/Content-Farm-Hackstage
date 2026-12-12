@@ -1,6 +1,6 @@
 // Randează un timeline (docs/02-plan.md) într-un MP4 vertical cu FFmpeg.
 // buildFfmpegArgs e pură (se testează fără FFmpeg); render o rulează.
-// Cadrele video cu sunetul lor nativ, muzica sub ele, apoi textele (subtitrări, text pe ecran,
+// Imaginile cadrelor lipite, sunetul lor nativ așezat pe poziții (J-cut / L-cut), muzica sub el, apoi textele (subtitrări, text pe ecran,
 // eticheta AI) arse în imagine dintr-un fișier ASS (ass.ts).
 import { execFile } from 'node:child_process';
 import { writeFile } from 'node:fs/promises';
@@ -27,16 +27,25 @@ export function buildFfmpegArgs(tl: Timeline, local: Record<string, string>, out
   const f: string[] = [];
   const W = tl.width, H = tl.height;
 
-  // Cadrele: fiecare adus la 1080x1920, 30 fps, SAR 1; audio la 48 kHz stereo sau liniște dacă lipsește
+  // Imaginile: fiecare adusă la 1080x1920, 30 fps, SAR 1, din in_s pe duration_s, apoi lipite (tăieturi simple)
   video.forEach((it, i) => {
-    args.push('-ss', String(it.in_s ?? 0), '-t', String(it.duration_s), '-i', path(it.src!));
-    f.push(`[${i}:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1,fps=${tl.fps},format=yuv420p,` +
-      `trim=duration=${it.duration_s},setpts=PTS-STARTPTS[v${i}]`);
-    f.push(it.audio
-      ? `[${i}:a]${AFMT},apad,atrim=duration=${it.duration_s},asetpts=PTS-STARTPTS[a${i}]`
-      : `anullsrc=r=${OUTPUT.audioRate}:cl=stereo,atrim=duration=${it.duration_s}[a${i}]`);
+    args.push('-i', path(it.src!));
+    f.push(`[${i}:v]trim=start=${it.in_s ?? 0}:duration=${it.duration_s},setpts=PTS-STARTPTS,` +
+      `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1,fps=${tl.fps},format=yuv420p[v${i}]`);
   });
-  f.push(`${video.map((_, i) => `[v${i}][a${i}]`).join('')}concat=n=${video.length}:v=1:a=1[vc][ac]`);
+  f.push(`${video.map((_, i) => `[v${i}]`).join('')}concat=n=${video.length}:v=1:a=0[vc]`);
+
+  // Sunetul cadrelor: fiecare la poziția lui (J-cut / L-cut îl decalează față de imagine), peste o liniște de lungimea clipului
+  const aud = video.map((it, i) => ({ it, i })).filter(({ it }) => it.audio);
+  f.push(`anullsrc=r=${OUTPUT.audioRate}:cl=stereo,atrim=duration=${tl.duration_s}[sil]`);
+  for (const { it, i } of aud) {
+    const ms = Math.round((it.audio_start_s ?? it.start_s) * 1000);
+    f.push(`[${i}:a]${AFMT},atrim=start=${it.audio_in_s ?? it.in_s ?? 0}:duration=${it.audio_duration_s ?? it.duration_s},` +
+      `asetpts=PTS-STARTPTS,adelay=${ms}:all=1[a${i}]`);
+  }
+  f.push(aud.length
+    ? `[sil]${aud.map(({ i }) => `[a${i}]`).join('')}amix=inputs=${aud.length + 1}:duration=first:normalize=0[ac]`
+    : `[sil]anull[ac]`);
 
   // Muzica: din in_s, buclă dacă e mai scurtă, sub voce, cu fade la final
   let aOut = '[ac]';

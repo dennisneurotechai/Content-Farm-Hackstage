@@ -80,6 +80,12 @@ describe('publish.post', () => {
     await expect(publishPost(deps(m.store, b, { accounts: {} }))(job({ clip_id: 'c1', platform: 'tiktok' }))).rejects.toThrow(/BLOTATO_ACCOUNT_TIKTOK/);
   });
 
+  it('textul postării: storyboard.caption (scris de creier) când jobul n-are caption', async () => {
+    const { store } = memStore({ storyboard: { title: 'T', caption: 'Planul e pe mine. #evadare' } }); const { b, calls } = fakeBlotato(['published']);
+    await publishPost(deps(store, b))(job({ clip_id: 'c1', platform: 'tiktok' }));
+    expect((calls.find((c) => c.op === 'create')!.arg as { post: { content: { text: string } } }).post.content.text).toMatch(/^Planul e pe mine\. #evadare\n\nhttps/);
+  });
+
   it('confidențialitatea TikTok din job bate .env', async () => {
     const { store } = memStore({}); const { b, calls } = fakeBlotato(['published']);
     await publishPost(deps(store, b, { tiktokPrivacy: 'PUBLIC_TO_EVERYONE' }))(job({ clip_id: 'c1', platform: 'tiktok', tiktok_privacy: 'SELF_ONLY' }));

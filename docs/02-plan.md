@@ -99,6 +99,7 @@ O listă de piste (video, voce, efecte, muzică, subtitrări), fiecare cu bucă�
 
 - Timpii sunt în secunde: `start_s` e poziția pe axa clipului, `in_s` e punctul din fișierul sursă de unde se ia. Exportul pentru Premiere îi convertește în cadre, după `fps`.
 - `src` e calea din bucket-ul `media` (fără `media/` în față); se acceptă și un URL complet.
+- Tăieturile (`docs/12-regie.md`, secțiunea 5) vin din `storyboard.shots[].cut_in.type`: `j_cut` (sunetul cadrului nou intră cu 0,5 s înaintea imaginii; imaginea lui pierde 0,5 s din față, buzele rămân sincronizate) și `l_cut` (sunetul cadrului vechi continuă până la 0,6 s peste cel nou, cât are sursa) mută sunetul prin `audio_start_s`, `audio_in_s`, `audio_duration_s` pe cadrul video; `hard`, `on_action`, `match`, `smash`, `jump`, `insert` sunt tăieturi simple (alegerea lor ține de storyboard). Fără fade-uri decorative.
 - `audio: true` pe un cadru video: sunetul nativ al cadrului (vocea pe buze, după `docs/10-productie-video.md`) intră în mixaj. Pista `voice` e doar pentru voci separate, puse peste.
 
 ### Montajul (`montage.render`): ce primește și ce scoate

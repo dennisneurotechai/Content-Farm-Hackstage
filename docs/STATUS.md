@@ -13,6 +13,7 @@ Format pentru jurnal: `- Sâm 11:42 · Cristian · ce s-a schimbat · ce înseam
 
 ## Jurnal
 
+- Sâm 14:40 · Cristian · regia în montaj (`docs/12-regie.md` §5): J-cut și L-cut din `shot.cut_in.type`, cu buzele sincronizate; restul tipurilor sunt tăieturi simple, fără efecte; textul postării ia implicit `storyboard.caption`; teste: montage 21/21, worker 26/26, publish 8/8 · Dennis: nimic de schimbat, `cut_in` și `caption` din `pipeline/` sunt folosite așa cum le scrii
 - Sâm 12:55 · Dennis · `pipeline/app.py`: brief → storyboard regizat (Claude Opus 5.5) → cadre-cheie pe engine → video ElevenLabs cu sunet nativ → `montage.render`; netestat live încă (`pipeline/README.md`) · Răzvan: brief nou = rând în `briefs` cu `status='new'`; statusul scriptului (`draft`, `keyframes`, `videos`, `montage`, `failed`) și `storyboard.shots[].route` pentru Storyboard; Cristian: `montage.render` vine de la `pipeline-modal`
 - Sâm 14:20 · Cristian · cifrele: Blotato dă la postările private doar URL-ul profilului și alt id decât al nostru, deci `metrics.collect` potrivește după URL-ul clipului, altfel după cont și ora publicării (±10 min) · nimic de făcut pentru ceilalți
 - Sâm 14:10 · Cristian · **prima postare a mers:** clip de test [TEST] publicat automat pe TikTok `user978791483`, privat (`SELF_ONLY`), eticheta AI, în 24 s de la job (`npm run probe:tiktok` din `worker/`); Instagram neatins (acolo totul e public, deci doar clipuri aprobate) · Dennis: postarea de test e privată pe contul TikTok, o poți șterge din aplicație; Răzvan: rândul e în `posts` (status `published`)

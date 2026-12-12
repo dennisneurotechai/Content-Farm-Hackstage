@@ -43,3 +43,10 @@ export const TEXT_STYLES = {
 } as const;
 
 export const TIMELINE_VERSION = 1;
+
+/**
+ * Tăieturile cu sunet decalat (docs/12-regie.md, secțiunea 5), după shot.cut_in.type:
+ * j_cut: sunetul cadrului nou începe cu jCutS înaintea imaginii lui; l_cut: sunetul cadrului vechi continuă lCutS peste cel nou.
+ * hard, on_action, match, smash, jump, insert: tăietură simplă. Fără fade-uri decorative.
+ */
+export const TRANSITIONS = { jCutS: 0.5, lCutS: 0.6, minShotS: 1 } as const;

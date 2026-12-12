@@ -6,7 +6,7 @@ import { MEDIA_BUCKET } from './constants.js';
 
 export interface ClipForPublish {
   id: string; status: string; video_url: string | null; variant: string; script_id: string;
-  storyboard: { title?: string; cta?: { text?: string; url?: string } } | null;
+  storyboard: { title?: string; caption?: string; cta?: { text?: string; url?: string } } | null;   // caption: textul scris de creier
   ticket_url: string | null;                                       // din briefs, prin scripts.brief_id
 }
 export interface PostRow {

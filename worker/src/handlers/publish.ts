@@ -60,7 +60,8 @@ export function publishPost(d: PublishDeps): Handler {
         if (code) await d.store.insertLink({ code, target_url: withUtm(clip.ticket_url!, platform, `${clip.variant}-${code}`), clip_id: clipId, post_id: post.id });
       }
       const media = await d.blotato.uploadMedia(d.store.publicUrl(clip.video_url));
-      const text = caption({ custom: job.input.caption as string | undefined, title: clip.storyboard?.title,
+      // textul: din job, altfel cel scris de creier în storyboard, altfel titlu + CTA
+      const text = caption({ custom: (job.input.caption as string | undefined) ?? clip.storyboard?.caption, title: clip.storyboard?.title,
         ctaText: clip.storyboard?.cta?.text, link: post.tracked_link ?? undefined });
       // confidențialitatea TikTok: din job (probe: SELF_ONLY), altfel din .env, altfel publică
       const privacy = (job.input.tiktok_privacy as string | undefined) ?? d.tiktokPrivacy;
