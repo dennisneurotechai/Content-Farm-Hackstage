@@ -13,6 +13,7 @@ Orele lui Cristian dinainte de 13:45 au fost corectate la 13:45 după orele comm
 
 ## Jurnal
 
+- Dum 00:22 · Cristian · **Limbajul vizual v2 (o formă = un rol)**, după cercetarea pe Linear / Vercel / Primer / NN/g: meniul text subliniat, file `.tabs` subliniate, butoane dreptunghiulare (un singur albastru plin pe ecran, „+ Creează” secundar), etichete de stare mici cu punct, pastile doar la filtre, tranziții între pagini (`<ViewTransition>`), apăsare și hover animate, bara de jos lipită pe telefon, exportul Premiere ca buton · Răzvan: regulile în `docs/17-interfata.md` §0 și `docs/DECISIONS.md`; `.seg` rămâne doar pentru alegeri, nu pentru navigare
 - Dum 00:13 · Cristian · **Bifa „verificat” și în distribuția brief-ului:** alegerea avatarelor și cardurile din Brief nou, rezumatul din pagina brief-ului, Detaliile brief-ului. Regula e una singură, `isVerified()` în `lib/data.ts` (artist + acord scris), folosită și de Avatare / fișa avatarului
 - Dum 00:10 · Cristian · **Bifa „verificat”, ca la Instagram** (`components/VerifiedBadge.tsx`) lângă numele artiștilor reali cu acord scris: în antetul fișei avatarului și pe cardurile din Avatare · Răzvan: componenta e comună, o poți folosi și în distribuția brief-ului
 - Dum 00:06 · Cristian · **Trenduri arată doar ultima scanare** (pe tip: clip / sunet); rândurile vechi, negăsite din nou, nu mai apar. „Cel mai bun trend” e întâi cel mai bun din România · Răzvan: filtrul e în pagină, `trends` rămâne neatinsă

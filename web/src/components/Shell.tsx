@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { ViewTransition, useEffect, useState } from 'react'
 import { NavLink, Outlet, Link, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBoundary, useScrolled } from './Safe'
 import Logo from './Logo'
@@ -72,7 +72,7 @@ export default function Shell() {
         <div className="spacer" />
         {/* „+ Creează”: pe desktop buton cu text, pe telefon cerc cu „+” */}
         <div style={{ position: 'relative', zIndex: open === 'create' ? 41 : undefined }}>
-          <button type="button" className="btn btn-primary create-btn" aria-haspopup="menu" aria-expanded={open === 'create'} aria-label="Creează" onClick={() => setOpen(open === 'create' ? null : 'create')}>
+          <button type="button" className="btn btn-secondary create-btn" aria-haspopup="menu" aria-expanded={open === 'create'} aria-label="Creează" onClick={() => setOpen(open === 'create' ? null : 'create')}>
             <Icon name="plus" size={18} /><span className="create-text">Creează</span>
           </button>
           {open === 'create' && (
@@ -145,7 +145,8 @@ export default function Shell() {
 
       <main className="page fade-in">
         {parent && <button type="button" className="crumb" onClick={goBack}><Icon name="back" size={16} />{PARENT_LABEL[parent] ?? (parent.startsWith('/briefuri/') ? 'Brief-ul' : 'Înapoi')}</button>}
-        <ErrorBoundary key={loc.pathname}><Outlet /></ErrorBoundary>
+        {/* Tranziția între pagini (React 19.3): pagina veche se stinge, cea nouă urcă 6 px; CSS în index.css, blocul v2 */}
+        <ViewTransition><ErrorBoundary key={loc.pathname}><Outlet /></ErrorBoundary></ViewTransition>
       </main>
 
       <div className="toasts" aria-live="polite">

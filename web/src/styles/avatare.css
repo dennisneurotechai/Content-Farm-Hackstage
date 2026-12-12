@@ -29,8 +29,8 @@
 .av-title-initials { width: 48px; height: 48px; font-size: 17px; }
 /* Filele interne: un singur .seg sub antet; pe telefon ocupă rândul, fiecare filă cu lățime egală. */
 .av-tabs { display: flex; margin-bottom: 20px; }
-.av-tabs .seg { max-width: 100%; }
-.av-tabs .seg button b { font-weight: inherit; color: var(--muted); margin-left: 4px; }
+.av-tabs .tabs { flex: 1; }   /* filele fișei: text subliniat pe toată lățimea (limbajul v2) */
+
 .av-alert { margin-bottom: 16px; }
 .av-stack { display: flex; flex-direction: column; gap: 16px; }
 
@@ -109,8 +109,7 @@
   .av-stat b { font-size: 15px; }
   .av-title { gap: 10px; }
   .av-title-pic, .av-title-initials { width: 40px; height: 40px; }
-  .av-tabs .seg { display: flex; width: 100%; }
-  .av-tabs .seg button { flex: 1 1 0; padding: 8px 6px; font-size: 13px; }
+  .av-tabs .tabs { gap: 18px; }
   .av-tabs .seg button b { margin-left: 2px; }
   .av-action-ask { font-size: 17px; }
   /* Planșele pe o coloană, fiecare cu proporția ei, fără rânduri fixe. */

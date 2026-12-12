@@ -148,7 +148,7 @@ export default function Trenduri() {
         title="Trenduri"
         subtitle="Clipurile care o iau în sus acum, din categoriile bifate, cu rețeta și felul în care le putem folosi."
         meta={last ? `Scanat ${when(last)}` : 'Nicio scanare încă'}
-        tabs={<nav className="seg" aria-label="Secțiunea Trenduri"><NavLink to="/trenduri" end>Trenduri</NavLink><NavLink to="/documentare" end>Documentare</NavLink></nav>}
+        tabs={<nav className="tabs" aria-label="Secțiunea Trenduri"><NavLink to="/trenduri" end>Trenduri</NavLink><NavLink to="/documentare" end>Documentare</NavLink></nav>}
         actions={<button type="button" className="btn btn-secondary btn-sm tr-scan" disabled={scanning} onClick={scan}><Icon name="trend" size={16} />{scanning ? 'Se scanează…' : <>Scanează<span className="tr-hide-m"> acum</span></>}</button>}
       />
 

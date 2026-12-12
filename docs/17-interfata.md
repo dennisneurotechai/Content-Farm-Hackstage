@@ -2,7 +2,25 @@
 
 Problema de rezolvat: fiecare pagină avea alt antet, butoane de creare dublate, rânduri de filtre stivuite („dungi orizontale”), legături înapoi ascunse sau atârnate în afara containerului. De acum, toate paginile urmează regulile de mai jos. Ce nu e aici urmează `docs/05-standard-neurotech.md` (stil Apple, pastile, umbre în loc de chenare, fără emoji, diacritice corecte).
 
-## 1. Cadrul (îl face `Shell.tsx`, nu paginile)
+## 0. Limbajul vizual v2: o formă = un rol (13 dec, 00:22)
+
+Cristian: „numai butoane rotunde, filtre, haos, nu știu pe ce să apas, totul arată la fel”. Cauza: meniul, filele, butoanele, filtrele și etichetele aveau aceeași pastilă gri. Regula de acum (tokenii în `web/src/index.css`, blocul „Limbajul vizual v2”, ultimul din fișier):
+
+| Rol | Cum arată | Clasa |
+| --- | --- | --- |
+| Meniul principal | text; cel activ închis la culoare și subliniat cu albastru | `.nav a` |
+| Filele unei pagini | text pe o linie fină; fila activă subliniată cu albastru | `.tabs` (în loc de `.seg` când e navigare) |
+| Acțiunea principală | albastru plin, 10 px, **una pe ecran** | `.btn-primary` |
+| Acțiune secundară | albă, chenar fin, 10 px | `.btn-secondary` (și „+ Creează”, „Filtre”, butoanele-icoană) |
+| Acțiune terțiară | doar text albastru | `.btn-tint` |
+| Alegere între variante | pistă gri cu varianta aleasă albă, 10 px | `.seg` |
+| Filtru de bifat | singura pastilă rotundă; bifat = albastru pal cu chenar | `.cat-chip` |
+| Stare (nu se apasă) | 6 px, punct colorat, text mic | `.pill`; o `.pill` care e link devine buton mic alb cu chenar |
+| Card | 16 px, chenar fin; cel pe care se apasă se ridică la hover | `.card` |
+
+Mișcarea: tranziție la schimbarea paginii (`<ViewTransition>` în `Shell.tsx`), apăsare la 0,97 în 100 ms, hover în 150 ms, apariții în 240 ms, curba `--ease-out`; cu `prefers-reduced-motion` nu se mișcă nimic. Pe telefon: ținte de 44 px, bara de jos lipită de margine, fila activă doar colorată.
+
+ (îl face `Shell.tsx`, nu paginile)
 
 - Un singur container: maximum 1200 px, margini de 40 px pe desktop și 16 px pe telefon. Conținutul barei de sus stă în același container.
 - Bara de sus: logo, meniul (Brief-uri, Clipuri, Trenduri, Avatare, Cifre), „+ Creează”, notificări, contul. Pe telefon: logo, „+”, notificări, contul; meniul e bara de jos.

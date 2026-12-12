@@ -18,7 +18,7 @@
 /* Corpul cardului: titlul (2 rânduri rezervate în index.css), intervalul, citatul pe un rând, variantele jos. */
 .moments .moment-body { gap: 8px; padding: 4px 4px 2px 0; }
 .moment-meta { font-size: 13px; color: var(--muted); }
-.moment-hook { padding: 7px 12px; font-size: 14px; border-radius: 12px; color: var(--text-2); }
+.moment-hook { padding: 7px 12px; font-size: 14px; border-radius: 8px; color: var(--text-2); }
 .moment-title a { color: inherit; text-decoration: none; }
 @media (hover: hover) {
   .moment-title a:hover { color: var(--royal); }

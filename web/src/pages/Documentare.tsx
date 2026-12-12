@@ -55,7 +55,7 @@ export default function Documentare() {
         title="Documentare"
         subtitle="Fișa de referințe pe temă: ce recunoaște publicul, cum îl folosim, ce nu atingem."
         meta={sheets === null ? ' ' : sheets.length ? `${sheets.length} ${sheets.length === 1 ? 'fișă' : 'fișe'} · ultima ${when(sheets[0].created_at)}` : 'Nicio fișă încă'}
-        tabs={<nav className="seg" aria-label="Secțiunea Trenduri"><NavLink to="/trenduri" end>Trenduri</NavLink><NavLink to="/documentare" end>Documentare</NavLink></nav>}
+        tabs={<nav className="tabs" aria-label="Secțiunea Trenduri"><NavLink to="/trenduri" end>Trenduri</NavLink><NavLink to="/documentare" end>Documentare</NavLink></nav>}
         actions={sheet && !approved ? <button type="button" className="btn btn-primary btn-sm tr-scan" onClick={() => approve(sheet)}>Aprobă fișa</button> : undefined}
       />
 

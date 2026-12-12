@@ -216,7 +216,7 @@ export default function AvatarFisa() {
 
       {/* Filele interne: un singur rând de control sub antet. */}
       <div className="av-tabs">
-        <div className="seg" role="tablist" aria-label="Secțiunile fișei">
+        <div className="tabs" role="tablist" aria-label="Secțiunile fișei">
           {tabs.map(([k, l, n]) => (
             <button key={k} type="button" role="tab" id={`tab-${k}`} aria-selected={tab === k} aria-controls="av-panel" className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
               {l}{n != null && <b>{n}</b>}

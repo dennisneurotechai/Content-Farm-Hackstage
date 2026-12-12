@@ -193,8 +193,8 @@ export default function Clip() {
           <section className="card tight">
             <h2>Descarcă</h2>
             <div className="export-row">
-              <button type="button" className={`pr-pill${exporting ? ' working' : ''}`} disabled={busy || exporting} onClick={exportPremiere} aria-label="Pregătește exportul pentru Premiere" title={exporting ? 'Se pregătește exportul pentru Premiere' : 'Export pentru Premiere (proiect XML + fișiere)'}>
-                <svg viewBox="0 0 40 40" width="28" height="28" aria-hidden="true"><rect width="40" height="40" rx="9" fill="#00005B" /><text x="20" y="27" textAnchor="middle" fontFamily="-apple-system, 'SF Pro Display', sans-serif" fontWeight="700" fontSize="19" fill="#9999FF">Pr</text></svg>
+              <button type="button" className={`btn btn-secondary btn-sm pr-pill${exporting ? ' working' : ''}`} disabled={busy || exporting} onClick={exportPremiere} aria-label="Pregătește exportul pentru Premiere" title={exporting ? 'Se pregătește exportul pentru Premiere' : 'Export pentru Premiere (proiect XML + fișiere)'}>
+                <svg viewBox="0 0 40 40" width="20" height="20" aria-hidden="true"><rect width="40" height="40" rx="9" fill="#00005B" /><text x="20" y="27" textAnchor="middle" fontFamily="-apple-system, 'SF Pro Display', sans-serif" fontWeight="700" fontSize="19" fill="#9999FF">Pr</text></svg>Premiere
               </button>
               {zip && <a href={zip} className="btn btn-tint btn-sm" download>Pachetul Premiere</a>}
               {url && <a href={url} className="btn btn-secondary btn-sm" download>Video MP4</a>}
