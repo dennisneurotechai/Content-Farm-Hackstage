@@ -10,7 +10,8 @@
     "start": "tsx src/index.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "smoke:montage": "node --env-file=.env --import tsx scripts/smoke-montage.ts"
+    "smoke:montage": "node --env-file=.env --import tsx scripts/smoke-montage.ts",
+    "probe:tiktok": "node --env-file=.env --import tsx scripts/probe-tiktok.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.0",
