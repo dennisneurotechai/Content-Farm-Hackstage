@@ -31,7 +31,7 @@ Un sistem AI care duce un brief până la clipul publicat: avatar digital, trend
 ## Regulile evenimentului care schimbă felul în care lucrăm
 
 - **Cod doar între sâmbătă 12 dec, 10:00, și duminică 13 dec, 10:00.** Fără cod adus de acasă. Bibliotecile open-source sunt permise. Ideile, planurile și cercetarea (fișierele din `docs/`) sunt permise.
-- **Predarea: duminică la 10:00.** Link la prototip, repo (acces de citire pentru juriu), prezentare sau video, plus lista tool-urilor AI folosite.
+- **Predarea: sâmbătă 12 dec la 20:00** (decalată de organizatori, anunțată la 15:14; inițial duminică la 10:00). Link la prototip, repo (acces de citire pentru juriu), prezentare sau video, plus lista tool-urilor AI folosite.
 - **Chip și voce reale: doar artiști Global Records, cu materialele organizatorilor.** Orice altă persoană reală e interzisă. Tot conținutul AI se etichetează.
 - **Muzică, logo-uri, nume: doar din materialele organizatorilor.**
 - **Date personale reale: niciodată în tool-uri AI.** Doar date fictive.
@@ -94,5 +94,5 @@ La fiecare schimbare:
 
 - **Sâmbătă 14:00:** un clip făcut automat cap-coadă, oricât de urât.
 - **Sâmbătă 18:00:** primele clipuri publicate pe contul de test.
-- **Duminică 07:00:** îngheț. Doar reparații.
-- **Duminică 10:00:** predare.
+- **Sâmbătă 18:30:** îngheț (propus de Cristian, de confirmat). Doar reparații, repetiții, video de rezervă.
+- **Sâmbătă 20:00:** predare (decalată de la duminică 10:00).

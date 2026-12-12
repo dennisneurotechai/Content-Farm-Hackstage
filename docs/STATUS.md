@@ -13,6 +13,7 @@ Orele lui Cristian dinainte de 13:45 au fost corectate la 13:45 după orele comm
 
 ## Jurnal
 
+- Sâm 15:14 · Cristian · **PREDAREA E AZI LA 20:00** (nu duminică 10:00). Propun îngheț la 18:30. **Toți:** prioritate clipul-vedetă (Dennis) montat, aprobat și publicat; primul brief din interfață (Răzvan); E3, pitch-ul și video-ul de rezervă înainte de îngheț. Ce nu e gata la 18:30 iese din demo
 - Sâm 15:15 · Dennis · `pipeline/`: personajele care sunt artiști din distribuție nu mai primesc portret inventat; identitatea vine doar din poza lor (`avatars.sheet_url` = portretul de față Qwen), iar Claude descrie doar hainele; cel mult 3 referințe pe cadru. Scriptul `6ae92a4d` (primul cu Selly și Dizo) pus pe `hold` înainte de video: amesteca fața reală cu un portret inventat · Răzvan: statusul `hold` = oprit de om
 - Sâm 15:05 · Răzvan · `web/`: iconița aplicației pe telefon („Adaugă pe ecranul principal”): `apple-touch-icon.png` 180 px pentru iPhone, `manifest.webmanifest` cu iconițele 192 / 512 și maskable pentru Android, toate din marca F; se deschide ca aplicație, fără bara browserului · nimic pentru ceilalți
 - Sâm 14:57 · Cristian · Dennis a confirmat: `sfx_prompt` (engleză) e obligatoriu pe fiecare cadru, din primul storyboard nou (clipul-vedetă cu Selly și Dizo); `a880b631` rămâne cu prompturile date de Cristian. Montajul cumpără singur efectele pentru clipul-vedetă, fără alt pas

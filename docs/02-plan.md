@@ -161,8 +161,9 @@ O listă de piste (video, voce, efecte, muzică, subtitrări), fiecare cu bucă�
 | 18:00–22:00 | Publicare și cifre | Ecranul de cifre, linkul urmărit, bucla de învățare, documentarea, lotul pentru demo |
 | 22:00–02:00 | Finisare | Erori, editare prin prompt, export Premiere, al doilea brief (campania de bilete), clipul-vedetă pornit |
 | Dum 02:00–06:00 | Noaptea | Somn pe ture de 2 ore; se generează lotul final și clipul-vedetă |
-| 06:00–10:00 | Îngheț la 07:00 | Doar reparații, repetiții de pitch, video demo înregistrat, link și repo pregătite |
-| **10:00** | **Predare** | **Link, acces la repo, lista tool-urilor AI** |
+| ~~06:00–10:00~~ | ~~Îngheț la 07:00~~ | Anulat: predarea s-a mutat sâmbătă la 20:00 (anunțat la 15:14) |
+| **Sâm 18:30–20:00** | **Îngheț (propus)** | Doar reparații, repetiții de pitch, video demo înregistrat, link și repo pregătite |
+| **Sâm 20:00** | **Predare** | **Link, acces la repo, lista tool-urilor AI** |
 | 11:00 | Demo | 4 minute + 3 de întrebări |
 
 ## Demo-ul de 4 minute

@@ -4,6 +4,7 @@ Orice decizie care îi atinge pe ceilalți: ce s-a decis, de ce, cine, când. Ce
 
 | Când | Decizia | De ce | Cine |
 | --- | --- | --- | --- |
+| Sâm 12 dec, 15:14 | **Predarea se mută sâmbătă la 20:00** (de la duminică 10:00). Propunere: îngheț la 18:30, apoi doar reparații, pitch, video de rezervă. Tot ce nu e gata la 18:30 iese din demo | Decalare anunțată de organizatori | Organizatorii; transmis de Cristian |
 | Sâm 12 dec, 14:18 | Câmp nou în storyboard: `shots[].sfx_prompt`, promptul efectului sonor **în engleză** (îl scrie `pipeline/`, lângă `sfx` în română). Efectele se generează doar din el | ElevenLabs Sound Effects nu înțelege româna (probă pe `a880b631` cadrul 3) | Cristian; Dennis a confirmat la 14:57: câmp obligatoriu în `pipeline/`, din clipul-vedetă (Selly și Dizo) |
 | Sâm 12 dec, 14:15 | Interfața pe Cloudflare Pages: proiectul `content-farm` în contul Cloudflare al lui Dennis, legat de `dennisneurotechai/Content-Farm-Hackstage`; root `web/`, deploy automat la push pe `main` doar când se schimbă `web/`, fără preview-uri; adresa https://content-farm-eal.pages.dev | Deploy-ul nu depinde de niciun laptop (standardul Neurotech); acolo era deja legat GitHub-ul | Răzvan |
 | Sâm 12 dec, 14:10 | Clipul-vedetă și studiul de caz: Selly și Dizo (rețeaua Global), cu acord complet dat la eveniment; pozele făcute de Dennis la eveniment, nu de pe internet. Pozele nu intră în repo, doar în `media/avatars/<slug>/` | Art. 9.2, „Human First” | Dennis |
