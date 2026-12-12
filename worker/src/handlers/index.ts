@@ -3,6 +3,7 @@
 // deci workerul nu ia niciodată joburile lui pipeline/ sau engine/ (Dennis).
 // Publicarea (publish.post, metrics.collect) intră doar cu cheia Blotato: fără ea, joburile așteaptă în coadă.
 // Editările prin text (edit.apply) intră cu store-ul lor; Claude e opțional (fără cheie merg doar regulile).
+// Trendurile (trends.scan) intră mereu: doar metadate publice TikTok, fără cheie, cost zero.
 // Clipping-ul din emisiuni (clip.extract, K1) intră doar cu cheia Anthropic (Claude alege momentele).
 // Efectele sonore (sfx.generate) intră doar cu cheia ElevenLabs; montajul le folosește oricum pe cele existente.
 import type { Handler } from '../types.js';
@@ -15,12 +16,14 @@ import { editApply } from './edit-apply.js';
 import type { EditStore } from '../edit-store.js';
 import type { EditInterpreter } from '../edit-claude.js';
 import { clipExtract } from './clip-extract.js';
+import { trendsScan } from './trends-scan.js';
+import type { TrendStore } from '../trend-store.js';
 import type { ClipStore } from '../clip-store.js';
 import type { MomentPicker } from '../clip-claude.js';
 import { metricsCollect, publishPost, type PublishDeps } from './publish.js';
 
 export interface HandlerDeps { montage: MontageStore; tmpDir: string; publish?: PublishDeps; edits?: EditStore; claude?: EditInterpreter; render?: RenderOptions;
-  clipping?: { clips: ClipStore; pick: MomentPicker } }
+  clipping?: { clips: ClipStore; pick: MomentPicker }; trends?: TrendStore }
 
 export function createHandlers(deps: HandlerDeps): Record<string, Handler> {
   return {
@@ -29,6 +32,7 @@ export function createHandlers(deps: HandlerDeps): Record<string, Handler> {
     'montage.export_xml': montageExportXml(deps.montage, deps.tmpDir),
     ...(deps.edits && { 'edit.apply': editApply({ edits: deps.edits, montage: deps.montage, tmpDir: deps.tmpDir, claude: deps.claude, render: deps.render }) }),
     ...(deps.render?.sfx && { 'sfx.generate': sfxGenerate(deps.montage, deps.render.sfx, deps.tmpDir) }),
+    ...(deps.trends && { 'trends.scan': trendsScan(deps.trends) }),
     ...(deps.clipping && { 'clip.extract': clipExtract({ ...deps.clipping, montage: deps.montage, tmpDir: deps.tmpDir }) }),
     ...(deps.publish && { 'publish.post': publishPost(deps.publish), 'metrics.collect': metricsCollect(deps.publish) }),
   };

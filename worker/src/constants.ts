@@ -26,3 +26,18 @@ export const SFX = {
 export const CLIP_CLAUDE = { model: 'claude-opus-5-5', effort: 'medium', maxTokens: 8000, usdPerMTokIn: 4, usdPerMTokOut: 20 } as const;
 /** Variantele fiecărui moment: varianta → stilul subtitrărilor (K1). */
 export const CLIP_VARIANTS = { A: 'block', B: 'word', C: 'karaoke' } as const;
+
+/**
+ * Trendurile (modulul de trend, trends.scan): ce clipuri de pe TikTok o iau în sus, pe o listă urmărită de conturi.
+ * Sursa: profilurile publice prin yt-dlp (doar metadate, nu descărcăm clipurile altora). Hashtag-urile și sunetele direct
+ * nu merg (extractoarele tiktok:tag / tiktok:sound sunt stricate, Creative Center cere semnătură), deci pornim de la conturi.
+ * perAccount: câte clipuri recente citim pe cont; maxAgeDays: mai vechi nu contează; top: câte clipuri scriem în trends.
+ * Scorul (0–100) = viteza (vizualizări pe oră, log între vphLow și vphHigh) + de câte ori bate mediana contului
+ * + rata de implicare + rata de distribuire/salvare, cu ponderile din weights. O singură citire: viteza e o aproximare (media de la postare).
+ */
+export const TRENDS = {
+  perAccount: 15, maxAgeDays: 14, top: 20, risingHours: 72, minViews: 1000,
+  vphLow: 100, vphHigh: 100_000, outperfFull: 3, engagementFull: 0.15, shareFull: 0.05,
+  weights: { velocity: 40, outperf: 30, engagement: 15, share: 15 },
+  settingsKey: 'trend_accounts', ytDlp: '../montage/.venv/bin/yt-dlp', timeoutMs: 120_000,
+} as const;

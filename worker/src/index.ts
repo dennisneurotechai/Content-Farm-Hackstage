@@ -11,6 +11,7 @@ import { supabaseEditStore } from './edit-store.js';
 import { claudeInterpreter } from './edit-claude.js';
 import { claudeMomentPicker } from './clip-claude.js';
 import { supabaseClipStore } from './clip-store.js';
+import { supabaseTrendStore } from './trend-store.js';
 import { elevenLabsSfx } from './sfx.js';
 import { blotatoClient } from '../../publish/src/blotato.ts';
 
@@ -21,6 +22,7 @@ const handlers = createHandlers({
   montage: supabaseMontageStore(db),
   edits: supabaseEditStore(db),                                     // edit.apply (D1b)
   claude: cfg.anthropicApiKey ? claudeInterpreter(cfg.anthropicApiKey) : undefined,
+  trends: supabaseTrendStore(db),                                   // trends.scan (modulul de trend)
   clipping: cfg.anthropicApiKey ? { clips: supabaseClipStore(db), pick: claudeMomentPicker(cfg.anthropicApiKey) } : undefined,   // clip.extract (K1) doar cu cheia Anthropic
   tmpDir: cfg.tmpDir,
   render: {                                                         // analizele cadrelor (cache pe disc) și efectele sonore
