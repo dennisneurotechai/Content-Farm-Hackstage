@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { LazyVideo } from './Media'
 import { CLIP_STATUS, aiTag, mediaUrl, variantName, type Clip, type StoryMeta } from '../lib/data'
 
 export type CardClip = Pick<Clip, 'id' | 'variant' | 'video_url' | 'status' | 'ai_label'>
@@ -21,7 +22,7 @@ export default function MomentCard({ sb, clips, expected }: { sb: StoryMeta | nu
   return (
     <article className="card moment">
       <Link to={cover ? `/clipuri/${cover.id}` : '#'} className={`moment-thumb${cover ? '' : ' shimmer'}`} onClick={(e) => { if (!cover) e.preventDefault() }} aria-label={sb?.title ?? 'Clip'}>
-        {cover ? <video src={`${mediaUrl(cover.video_url)}#t=1`} muted playsInline preload="metadata" /> : <span>Se montează</span>}
+        {cover ? <LazyVideo src={mediaUrl(cover.video_url)!} /> : <span>Se montează</span>}
         {tag && <span className="glass-tag" style={{ top: 6, left: 6, padding: '2px 7px', fontSize: 10 }}>{tag}</span>}
       </Link>
       <div className="moment-body">

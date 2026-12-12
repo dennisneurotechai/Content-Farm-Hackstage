@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { CUT, KIND, POST_STATUS, briefStage, initialsOf, mediaUrl, modelLabel, money, platformLabel, type Brief, type Job, type Post, type Progress, type ScriptFull } from '../lib/data'
 import Modal from '../components/Modal'
+import { Img, LazyVideo } from '../components/Media'
 import Icon from '../components/Icon'
 
 type Face = { id: string; name: string; sheet_url: string | null }
@@ -141,7 +142,7 @@ export default function Storyboard() {
                 const src = mediaUrl(f?.sheet_url ?? null)
                 return (
                   <div key={c.avatar_id} style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0, maxWidth: 260 }}>
-                    {src ? <img src={src} alt={f?.name} className="face" style={{ width: 40, height: 40 }} /> : <span className="initials" style={{ width: 40, height: 40, fontSize: 13 }}>{initialsOf(f?.name ?? '?')}</span>}
+                    {src ? <Img src={src} alt={f?.name ?? 'Avatar'} className="face" width={40} height={40} style={{ width: 40, height: 40 }} /> : <span className="initials" style={{ width: 40, height: 40, fontSize: 13 }}>{initialsOf(f?.name ?? '?')}</span>}
                     <span style={{ minWidth: 0 }}>
                       <span className="one-line" style={{ display: 'block', fontSize: 14, fontWeight: 600 }}>{f?.name ?? 'Avatar'}</span>
                       <span className="one-line muted" style={{ display: 'block', fontSize: 12 }}>{c.role || (c.presence === 'all' ? 'În toate cadrele' : c.presence === 'once' ? 'O dată' : 'Ocazional')}</span>
@@ -169,12 +170,12 @@ export default function Storyboard() {
               {st === 'draft' && <p className="muted small">Verifică cadrele de mai jos, apoi „Aprobă”; producția pornește singură.</p>}
             </Step>
             <Step n={2} title={`Cadre-cheie · ${kfDone} din ${shots.length}`} state={s2} cost={sum(jobs, (j) => ['keyframe', 'image.t2i', 'image.edit'].includes(j.type))}>
-              {kfDone > 0 && <div className="strip">{progress.filter((p) => p.keyframe_url).map((p) => <a key={p.shot_index} href={p.keyframe_url!} target="_blank" rel="noreferrer" className="strip-item"><img src={p.keyframe_url!} alt={`Cadrul ${p.shot_index}`} loading="lazy" /></a>)}</div>}
+              {kfDone > 0 && <div className="strip">{progress.filter((p) => p.keyframe_url).map((p) => <a key={p.shot_index} href={p.keyframe_url!} target="_blank" rel="noreferrer" className="strip-item"><Img src={p.keyframe_url!} alt={`Cadrul ${p.shot_index}`} /></a>)}</div>}
             </Step>
             <Step n={3} title={`Video pe cadru · ${vDone} din ${shots.length}`} state={s3} cost={sum(jobs, (j) => j.type === 'video.generate')}>
               {vDone > 0 && <div className="strip">{progress.filter((p) => p.video_url).map((p) => (
                 <a key={p.shot_index} href={p.video_url!} target="_blank" rel="noreferrer" className="strip-item">
-                  {p.keyframe_url ? <img src={p.keyframe_url} alt={`Video, cadrul ${p.shot_index}`} loading="lazy" /> : <video src={`${p.video_url}#t=0.5`} muted playsInline preload="metadata" />}
+                  {p.keyframe_url ? <Img src={p.keyframe_url} alt={`Video, cadrul ${p.shot_index}`} /> : <LazyVideo src={`${p.video_url}#t=0.5`} />}
                   <span className="glass-tag" style={{ top: 'auto', bottom: 4, left: 4, padding: '2px 6px', fontSize: 10 }}>{modelLabel(p.video_model).replace('Seedance ', 'S').replace('Veo 3.1', 'Veo')}</span>
                 </a>
               ))}</div>}
@@ -182,7 +183,7 @@ export default function Storyboard() {
             <Step n={4} title={`Montaj final${clips.length ? ` · ${clips.length} variante` : ''}`} state={s4} cost={sum(jobs, (j) => j.type.startsWith('montage.') || j.type === 'sfx.generate')}>
               {clips.length > 0 && <div className="strip">{clips.map((c) => (
                 <Link key={c.id} to={`/clipuri/${c.id}`} className="strip-item" style={{ flexBasis: 80 }}>
-                  {c.video_url ? <video src={`${mediaUrl(c.video_url)}#t=0.5`} muted playsInline preload="metadata" /> : null}
+                  {c.video_url ? <LazyVideo src={`${mediaUrl(c.video_url)}#t=0.5`} /> : null}
                   <span className="glass-tag" style={{ top: 'auto', bottom: 4, left: 4, padding: '2px 6px', fontSize: 10 }}>{c.variant}</span>
                 </Link>
               ))}</div>}
@@ -211,7 +212,7 @@ export default function Storyboard() {
               const p = prog.get(s.index)
               return (
                 <div key={s.index} className="row-line" style={{ alignItems: 'flex-start', gap: 14 }}>
-                  <div className="strip-item" style={{ flexBasis: 56 }}>{p?.keyframe_url && <img src={p.keyframe_url} alt={`Cadrul ${s.index}`} loading="lazy" />}<span className="shot-num">{s.index}</span></div>
+                  <div className="strip-item" style={{ flexBasis: 56 }}>{p?.keyframe_url && <Img src={p.keyframe_url} alt={`Cadrul ${s.index}`} />}<span className="shot-num">{s.index}</span></div>
                   <div style={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
                     <div style={{ fontSize: 15, fontWeight: 600 }}>{s.action || `Cadrul ${s.index}`}</div>
                     <div className="one-line muted" style={{ fontSize: 12 }}>{[KIND[s.kind ?? ''] ?? s.kind, s.duration_s ? `${s.duration_s} s` : null, s.cut_in ? CUT[s.cut_in.type] ?? s.cut_in.type : null, `${modelLabel(p?.video_model ?? s.route?.model)} · ${money(p?.video_cost_usd ?? s.route?.est_cost_usd)}`].filter(Boolean).join(' · ')}</div>

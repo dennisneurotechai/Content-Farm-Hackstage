@@ -3,12 +3,14 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { initialsOf, mediaUrl } from '../lib/data'
 import { PRO_KINDS, type AvatarRow, type Asset } from '../lib/avatar'
+import { Img } from '../components/Media'
+import { useSticky } from '../lib/cache'
 import Icon from '../components/Icon'
 
 // Biblioteca de avatare: cardul cu portretul generat (avatars.sheet_url), feedback Dennis punctul 10.
 export default function Avatare() {
-  const [avatars, setAvatars] = useState<AvatarRow[] | null>(null)
-  const [assets, setAssets] = useState<Asset[]>([])
+  const [avatars, setAvatars] = useSticky<AvatarRow[] | null>('avatare', null)
+  const [assets, setAssets] = useSticky<Asset[]>('avatare.assets', [])
   const [q, setQ] = useState('')
 
   useEffect(() => {
@@ -50,7 +52,7 @@ export default function Avatare() {
             const blocked = a.kind === 'artist' && !a.consent
             return (
               <Link key={a.id} to={`/avatare/${a.id}`} className="card" style={{ padding: 20, textDecoration: 'none', color: 'inherit', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 12, minWidth: 0 }}>
-                {pic ? <img src={pic} alt={a.name} className="face" style={{ width: 96, height: 96 }} loading="lazy" />
+                {pic ? <Img src={pic} alt={a.name} className="face" width={96} height={96} style={{ width: 96, height: 96 }} />
                   : <span className="initials" style={{ width: 96, height: 96, fontSize: 28 }}>{initialsOf(a.name)}</span>}
                 <div style={{ width: '100%', minWidth: 0 }}>
                   <div className="one-line" style={{ fontSize: 17, fontWeight: 600 }}>{a.name}</div>

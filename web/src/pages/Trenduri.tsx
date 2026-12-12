@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { when } from '../lib/data'
 import FilterBar from '../components/FilterBar'
+import { useSticky } from '../lib/cache'
 import Icon from '../components/Icon'
 
 // Ce scrie trends.scan în `structure` (docs/DECISIONS.md, 16:56 și 17:10, Cristian).
@@ -24,7 +25,7 @@ const kindOf = (t: Trend): Exclude<Kind, 'all'> | null => (t.structure?.type ===
 // Trenduri / radarul viral (docs/design/ecrane/Trenduri.dc.html, T4): din tabela `trends`, ordonate după scor.
 export default function Trenduri() {
   const nav = useNavigate()
-  const [rows, setRows] = useState<Trend[] | null>(null)
+  const [rows, setRows] = useSticky<Trend[] | null>('trenduri', null)
   const [q, setQ] = useState('')
   const [kind, setKind] = useState<Kind>('all')
   const [region, setRegion] = useState<Region>('all')

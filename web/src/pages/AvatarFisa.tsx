@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { initialsOf, mediaUrl, type Job } from '../lib/data'
 import { CONSENT_LABEL, PRO_KINDS, SHEET_KINDS, SHEET_LABEL, SOURCE_REQUESTS, consentText, requestProPack, uploadAsset, type Asset, type AvatarRow } from '../lib/avatar'
 import FilterBar from '../components/FilterBar'
+import { Img as Pic } from '../components/Media'
 import { Lightbox } from '../components/Safe'
 
 type Tab = 'planse' | 'poze' | 'voce' | 'acord'
@@ -13,7 +14,7 @@ function Img({ a, ratio, onOpen }: { a: Asset; ratio: string; onOpen: (src: stri
   const alt = SHEET_LABEL[a.kind] ?? a.label ?? 'Poza'
   return (
     <button type="button" className="thumb-btn" onClick={() => onOpen(src, alt)} aria-label={`${alt}, pe tot ecranul`}>
-      <img src={src} alt={alt} loading="lazy" style={{ width: '100%', aspectRatio: ratio, objectFit: 'cover', borderRadius: 18, background: '#ECEDF2', display: 'block' }} />
+      <Pic src={src} alt={alt} style={{ width: '100%', aspectRatio: ratio, objectFit: 'cover', borderRadius: 18, display: 'block' }} />
     </button>
   )
 }
@@ -112,7 +113,7 @@ export default function AvatarFisa() {
     <>
       <Link to="/avatare" className="crumb">Avatare</Link>
       <div style={{ display: 'flex', alignItems: 'center', gap: 16, margin: '8px 0 20px' }}>
-        {pic ? <img src={pic} alt={avatar.name} className="face" style={{ width: 72, height: 72, cursor: 'zoom-in' }} onClick={() => setBig({ src: pic, alt: avatar.name })} />
+        {pic ? <Pic src={pic} alt={avatar.name} className="face" width={72} height={72} style={{ width: 72, height: 72, cursor: 'zoom-in' }} onClick={() => setBig({ src: pic, alt: avatar.name })} />
           : <span className="initials" style={{ width: 72, height: 72, fontSize: 22 }}>{initialsOf(avatar.name)}</span>}
         <div style={{ flex: '1 1 0', minWidth: 0 }}>
           <h1 className="one-line" style={{ margin: 0 }}>{avatar.name}</h1>

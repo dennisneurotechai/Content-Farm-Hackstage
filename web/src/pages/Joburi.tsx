@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import FilterBar from '../components/FilterBar'
 import Icon from '../components/Icon'
+import { useSticky } from '../lib/cache'
 import { JOB_STATUS, duration, jobLabel, modelLabel, money, when, type Job } from '../lib/data'
 
 const PAGE = 25
@@ -10,7 +11,7 @@ type SortKey = 'created_at' | 'cost_usd' | 'status' | 'type'
 
 // Tabelul de joburi (docs/design/ecrane/Tabele.dc.html): filtru, căutare, sortare, pagini; un rând deschide detaliul.
 export default function Joburi() {
-  const [rows, setRows] = useState<Job[] | null>(null)
+  const [rows, setRows] = useSticky<Job[] | null>('joburi', null)
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(0)
   const [status, setStatus] = useState<'all' | Job['status']>('all')

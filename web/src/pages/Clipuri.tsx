@@ -4,6 +4,8 @@ import { supabase } from '../lib/supabase'
 import { JOB_STATUS, duration, isClipping, jobLabel, mediaUrl, modelLabel, money, type Clip, type Job, type StoryMeta } from '../lib/data'
 import MomentCard from '../components/MomentCard'
 import Icon from '../components/Icon'
+import { LazyVideo } from '../components/Media'
+import { STORY_COLS, storyOf, useSticky } from '../lib/cache'
 import FilterBar from '../components/FilterBar'
 
 type Filter = 'all' | 'clipping' | 'ai'
@@ -12,11 +14,11 @@ type Project = { id: string; title: string; status: Job['status'] | null; at: st
 
 // Clipuri (docs/design/ecrane/Clipuri.dc.html): galeria din `clips` și joburile din `jobs`, live prin Realtime.
 export default function Clipuri() {
-  const [clips, setClips] = useState<Clip[] | null>(null)
-  const [jobs, setJobs] = useState<Job[]>([])
+  const [clips, setClips] = useSticky<Clip[] | null>('clipuri.clips', null)
+  const [jobs, setJobs] = useSticky<Job[]>('clipuri.jobs', [])
   const [err, setErr] = useState<string | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
-  const [episodes, setEpisodes] = useState<Job[]>([])
+  const [episodes, setEpisodes] = useSticky<Job[]>('clipuri.episodes', [])
   const [openAll, setOpenAll] = useState<Record<string, boolean>>({})
 
   useEffect(() => {
@@ -26,14 +28,14 @@ export default function Clipuri() {
     async function load() {
       if (!sb) return
       const [c, j, e] = await Promise.all([
-        sb.from('clips').select('id, script_id, variant, video_url, status, ai_label, created_at, scripts(storyboard, brief_id)').order('created_at', { ascending: false }).limit(400),
+        sb.from('clips').select(`id, script_id, variant, video_url, status, ai_label, created_at, scripts(brief_id, ${STORY_COLS})`).order('created_at', { ascending: false }).limit(400),
         sb.from('jobs').select('*').order('created_at', { ascending: false }).limit(25),
         sb.from('jobs').select('id, input, status, created_at').eq('type', 'clip.extract').order('created_at', { ascending: false }).limit(30),
       ])
       if (!alive) return
       if (c.error) { setErr(c.error.message); return }
       setErr(null)
-      setClips((c.data as unknown as Clip[]) ?? [])
+      setClips(((c.data as unknown as (Clip & { scripts: Parameters<typeof storyOf>[0] & { brief_id?: string } })[]) ?? []).map((x) => ({ ...x, scripts: { brief_id: x.scripts?.brief_id, storyboard: storyOf(x.scripts) } })))
       setJobs((j.data as Job[]) ?? [])
       setEpisodes((e.data as Job[]) ?? [])
     }
@@ -108,7 +110,7 @@ export default function Clipuri() {
             return (
               <section key={p.id}>
                 <div className="card project-head">
-                  <div className="project-cover">{cover?.video_url && <video src={`${mediaUrl(cover.video_url)}#t=1`} muted playsInline preload="metadata" />}</div>
+                  <div className="project-cover">{cover?.video_url && <LazyVideo src={mediaUrl(cover.video_url)!} />}</div>
                   <div style={{ flex: '1 1 0', minWidth: 0 }}>
                     <div className="muted small" style={{ fontWeight: 600 }}>Clipping din emisiune</div>
                     <h2 className="one-line" style={{ marginTop: 2 }}>{p.title}</h2>

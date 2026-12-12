@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { briefStage, when, type Brief, type Script } from '../lib/data'
 import Icon from '../components/Icon'
+import { useSticky } from '../lib/cache'
 import FilterBar from '../components/FilterBar'
 
 type Row = { b: Brief; s?: Script; clip: boolean }
@@ -11,7 +12,7 @@ type Filter = 'all' | 'review' | 'work' | 'failed'
 // Lista brief-urilor (docs/design/ecrane/Briefuri.dc.html). `briefs` nu e în Realtime, deci interogare la 5 s.
 export default function Briefuri() {
   const created = (useLocation().state as { created?: boolean } | null)?.created
-  const [rows, setRows] = useState<Row[] | null>(null)
+  const [rows, setRows] = useSticky<Row[] | null>('briefuri', null)
   const [err, setErr] = useState<string | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
   const [q, setQ] = useState('')
@@ -22,13 +23,13 @@ export default function Briefuri() {
       if (!supabase) return
       const [b, s, c] = await Promise.all([
         supabase.from('briefs').select('*').order('created_at', { ascending: false }).limit(50),
-        supabase.from('scripts').select('id, brief_id, status, storyboard, created_at').order('created_at', { ascending: false }).limit(200),
+        supabase.from('scripts').select('id, brief_id, status, title:storyboard->>title, created_at').order('created_at', { ascending: false }).limit(200),
         supabase.from('clips').select('script_id').limit(500),
       ])
       if (!alive) return
       if (b.error) { setErr(b.error.message); return }
       setErr(null)
-      const scripts = (s.data as Script[]) ?? []
+      const scripts = ((s.data as (Script & { title?: string })[]) ?? []).map((x) => ({ ...x, storyboard: { title: x.title } }))
       const withClip = new Set(((c.data as { script_id: string }[]) ?? []).map((x) => x.script_id))
       setRows(((b.data as Brief[]) ?? []).map((brief) => {
         const sc = scripts.find((x) => x.brief_id === brief.id)

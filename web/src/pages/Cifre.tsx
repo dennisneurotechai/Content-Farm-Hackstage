@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { POST_STATUS, money, platformLabel, when, type Metric, type Post } from '../lib/data'
+import { useSticky } from '../lib/cache'
 import Icon from '../components/Icon'
 
 type PostRow = Post & { clips: { variant: string; script_id: string; scripts: { storyboard: { title?: string } | null } | null } | null }
@@ -11,22 +12,22 @@ const n = (v: number | null | undefined) => (v == null ? '–' : v.toLocaleStrin
 
 // Cifre (docs/design/ecrane/Cifre.dc.html): ultimele cifre pe postare din `metrics`, clicurile din `post_clicks`, costul din `script_costs`.
 export default function Cifre() {
-  const [posts, setPosts] = useState<PostRow[] | null>(null)
-  const [metrics, setMetrics] = useState<Metric[]>([])
-  const [clicks, setClicks] = useState<Record<string, number>>({})
-  const [costs, setCosts] = useState<Cost[]>([])
+  const [posts, setPosts] = useSticky<PostRow[] | null>('cifre.posts', null)
+  const [metrics, setMetrics] = useSticky<Metric[]>('cifre.metrics', [])
+  const [clicks, setClicks] = useSticky<Record<string, number>>('cifre.clicks', {})
+  const [costs, setCosts] = useSticky<Cost[]>('cifre.costs', [])
 
   useEffect(() => {
     if (!supabase) return
     const sb = supabase
     async function load() {
       const [p, m, c, k] = await Promise.all([
-        sb.from('posts').select('*, clips(variant, script_id, scripts(storyboard))').order('created_at', { ascending: false }).limit(100),
+        sb.from('posts').select('*, clips(variant, script_id, scripts(title:storyboard->>title))').order('created_at', { ascending: false }).limit(100),
         sb.from('metrics').select('*').order('captured_at', { ascending: false }).limit(1000),
         sb.from('post_clicks').select('post_id, clicks'),
         sb.from('script_costs').select('script_id, cost_usd'),
       ])
-      setPosts((p.data as unknown as PostRow[]) ?? [])
+      setPosts(((p.data as unknown as (PostRow & { clips: { scripts: { title?: string } | null } | null })[]) ?? []).map((x) => ({ ...x, clips: x.clips ? { ...x.clips, scripts: { storyboard: { title: x.clips.scripts?.title } } } : null })))
       setMetrics((m.data as Metric[]) ?? [])
       setClicks(Object.fromEntries(((c.data as { post_id: string; clicks: number }[]) ?? []).map((x) => [x.post_id, x.clicks])))
       setCosts((k.data as Cost[]) ?? [])
