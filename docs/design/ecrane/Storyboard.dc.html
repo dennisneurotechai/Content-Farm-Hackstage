@@ -11,124 +11,55 @@
 <style>
 body{margin:0;background:#F5F5F7}
 a{color:#2E44CE}a:hover{color:#070B1E}
-select{font:inherit;font-size:14px;color:#070B1E}
+input,textarea,select{font:inherit;font-size:16px;color:#070B1E}
+input::placeholder,textarea::placeholder{color:#7A808E}
 </style>
 </helmet>
-<div style="min-height: 1740px; background: #F5F5F7; font-family: 'SF Pro Text', 'SF Pro Display', 'SF Pro', -apple-system, BlinkMacSystemFont, sans-serif; color: #070B1E; letter-spacing: -0.01em">
-  <header style="position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 24px; padding: 16px 40px; background: rgba(245,245,247,0.72); backdrop-filter: blur(20px)">
-    <span style="display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; white-space: nowrap"><svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="cfmark" x1="0" y1="0" x2="0" y2="1"><stop offset="0.45" stop-color="#070B1E"></stop><stop offset="1" stop-color="#2E44CE"></stop></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#cfmark)"></rect><path d="M19 13H46V22.5H30.5V28H42V37H30.5V42L19 52Z" fill="#FFFFFF"></path></svg>Content Farm</span>
-    <nav style="display: flex; gap: 4px; padding: 4px; background: rgba(7,11,30,0.05); border-radius: 999px">
-      <a href="Avatar-ghid.dc.html" style="padding: 8px 18px; border-radius: 999px; color: #3A3F4C; text-decoration: none; font-size: 15px">Avatare</a>
-      <a href="Main.dc.html" style="padding: 8px 18px; border-radius: 999px; color: #070B1E; text-decoration: none; font-size: 15px; font-weight: 600; background: rgba(255,255,255,0.85); box-shadow: 0 2px 8px rgba(7,11,30,0.08)">Brief-uri</a>
-      <a href="Clipuri.dc.html" style="padding: 8px 18px; border-radius: 999px; color: #3A3F4C; text-decoration: none; font-size: 15px">Clipuri</a>
-      <a href="Cifre.dc.html" style="padding: 8px 18px; border-radius: 999px; color: #3A3F4C; text-decoration: none; font-size: 15px">Cifre</a>
-    </nav>
-    <div style="flex-grow: 1"></div>
-    <span style="display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; background: #FFFFFF; border-radius: 999px; box-shadow: 0 2px 8px rgba(7,11,30,0.06); font-size: 14px">
-      <span style="width: 28px; height: 28px; border-radius: 999px; background: #2E44CE; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">R</span>Echipa
-    </span>
-  </header>
-
-  <main style="max-width: 1200px; margin: 0 auto; padding: 32px 40px 64px; box-sizing: border-box">
-    <a href="Main.dc.html" style="font-size: 14px; text-decoration: none">Brief-uri</a>
-    <div style="display: flex; align-items: flex-end; gap: 24px; flex-wrap: wrap; margin: 8px 0 24px">
-      <div style="flex: 1 1 480px">
-        <h1 style="margin: 0 0 6px; font-size: 40px; font-weight: 600; letter-spacing: -0.03em">Evadarea spre Beach, Please!</h1>
-        <p style="margin: 0; font-size: 17px; color: #5B6170">Storyboard · 5 cadre · 30 s · aprobă fiecare cadru înainte de producție.</p>
-      </div>
-      <button type="button" onClick="{{ approveAll }}" style="border: 0; cursor: pointer; padding: 14px 24px; border-radius: 999px; background: rgba(7,11,30,0.06); color: #070B1E; font: inherit; font-size: 15px; font-weight: 600">Aprobă tot</button>
-      <button type="button" style="{{ startStyle }}">Pornește producția</button>
-    </div>
-
-    <div style="display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 24px">
-      <div style="flex: 1 1 200px; background: #FFFFFF; border-radius: 24px; padding: 20px 24px; box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 8px 24px rgba(7,11,30,0.06)">
-        <div style="font-size: 13px; color: #5B6170">Cadre aprobate</div>
-        <div style="font-size: 28px; font-weight: 600; margin-top: 4px">{{ approvedCount }} din 5</div>
-      </div>
-      <div style="flex: 1 1 200px; background: #FFFFFF; border-radius: 24px; padding: 20px 24px; box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 8px 24px rgba(7,11,30,0.06)">
-        <div style="font-size: 13px; color: #5B6170">Cost estimat al clipului</div>
-        <div style="font-size: 28px; font-weight: 600; margin-top: 4px">{{ total }}</div>
-      </div>
-      <div style="flex: 2 1 360px; background: #FFFFFF; border-radius: 24px; padding: 20px 24px; box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 8px 24px rgba(7,11,30,0.06)">
-        <div style="font-size: 13px; color: #5B6170">Muzica</div>
-        <div style="font-size: 16px; font-weight: 600; margin-top: 6px">Piesa din materialele organizatorilor · drop-ul pe cadrul 4</div>
-      </div>
-    </div>
-
-    <div style="display: flex; flex-direction: column; gap: 16px">
-      <sc-for list="{{ shots }}" as="s" hint-placeholder-count="5">
-        <article style="display: flex; gap: 24px; padding: 20px; background: #FFFFFF; border-radius: 24px; box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 8px 24px rgba(7,11,30,0.06); flex-wrap: wrap">
-          <div style="flex: 0 0 112px; aspect-ratio: 9 / 16; border-radius: 18px; background: {{ s.tint }}; position: relative; overflow: hidden">
-            <span style="position: absolute; top: 8px; left: 8px; width: 28px; height: 28px; border-radius: 999px; background: rgba(255,255,255,0.22); backdrop-filter: blur(12px); color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600">{{ s.index }}</span>
-            <span style="position: absolute; bottom: 8px; left: 8px; right: 8px; text-align: center; color: rgba(255,255,255,0.85); font-size: 11px">Cadru-cheie</span>
-          </div>
-          <div style="flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
-            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
-              <span style="font-size: 17px; font-weight: 600; flex-grow: 1">{{ s.title }}</span>
-              <span style="padding: 4px 10px; border-radius: 999px; background: rgba(7,11,30,0.06); color: #3A3F4C; font-size: 12px; font-weight: 600">{{ s.kind }}</span>
-              <span style="padding: 4px 10px; border-radius: 999px; background: rgba(7,11,30,0.06); color: #3A3F4C; font-size: 12px; font-weight: 600">{{ s.duration }} s</span>
-            </div>
-            <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #3A3F4C">{{ s.what }}</p>
-            <sc-if value="{{ s.hasLine }}" hint-placeholder-val="{{ true }}">
-              <div style="padding: 10px 16px; border-radius: 16px; background: #F5F5F7; font-size: 15px"><b>{{ s.speaker }}:</b> „{{ s.line }}”</div>
-            </sc-if>
-            <div style="display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: #5B6170">
-              <span>Apar: {{ s.cast }}</span><span>Text pe ecran: {{ s.text }}</span><span>Sunet: {{ s.sfx }}</span>
-            </div>
-          </div>
-          <div style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 10px">
-            <label style="font-size: 12px; color: #5B6170">Model ales de sistem
-              <select style="display: block; width: 100%; margin-top: 6px; border: 0; padding: 10px 14px; border-radius: 999px; background: #F5F5F7">
-                <option>{{ s.model }}</option><option>Kling 4</option><option>Seedance 2.5</option><option>Veo 3.1 Fast</option>
-              </select>
-            </label>
-            <div style="font-size: 13px; color: #5B6170">Cost estimat <b style="color: #070B1E; font-size: 15px">{{ s.cost }}</b></div>
-            <div style="display: flex; gap: 8px; margin-top: auto">
-              <button type="button" onClick="{{ s.approve }}" style="{{ s.approveStyle }}">{{ s.approveLabel }}</button>
-              <button type="button" style="border: 0; cursor: pointer; padding: 10px 16px; border-radius: 999px; background: rgba(7,11,30,0.06); color: #070B1E; font: inherit; font-size: 14px; font-weight: 600">Refă</button>
-            </div>
-          </div>
-        </article>
-      </sc-for>
-    </div>
-    <p style="margin: 16px 8px 0; font-size: 12px; color: #5B6170">Costul real se scrie în jobs la rulare. Cadrele se generează cu planșele avatarelor ca referință, 9:16. Date de test, fictive.</p>
-  </main>
-</div>
+<div style="min-height: 1950px; background: #F5F5F7; font-family: 'SF Pro Text', 'SF Pro Display', 'SF Pro', -apple-system, BlinkMacSystemFont, sans-serif; color: #070B1E; letter-spacing: -0.01em"><header style="position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 24px; padding: 16px 40px; background: rgba(245,245,247,0.72); backdrop-filter: blur(20px)"><span style="display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; white-space: nowrap"><svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="cfmark" x1="0" y1="0" x2="0" y2="1"><stop offset="0.45" stop-color="#070B1E"></stop><stop offset="1" stop-color="#2E44CE"></stop></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#cfmark)"></rect><path d="M19 13H46V22.5H30.5V28H42V37H30.5V42L19 52Z" fill="#FFFFFF"></path></svg>Content Farm</span><nav style="display: flex; gap: 4px; padding: 4px; background: rgba(7,11,30,0.05); border-radius: 999px"><a href="Avatare.dc.html" style="padding: 8px 18px; border-radius: 999px; text-decoration: none; font-size: 15px; color: #3A3F4C">Avatare</a><a href="Briefuri.dc.html" style="padding: 8px 18px; border-radius: 999px; text-decoration: none; font-size: 15px; color: #070B1E; font-weight: 600; background: rgba(255,255,255,0.85); box-shadow: 0 2px 8px rgba(7,11,30,0.08)">Brief-uri</a><a href="Clipuri.dc.html" style="padding: 8px 18px; border-radius: 999px; text-decoration: none; font-size: 15px; color: #3A3F4C">Clipuri</a><a href="Cifre.dc.html" style="padding: 8px 18px; border-radius: 999px; text-decoration: none; font-size: 15px; color: #3A3F4C">Cifre</a></nav><div style="flex-grow: 1"></div><a href="Notificari.dc.html" aria-label="Notificări" style="position: relative; width: 40px; height: 40px; border-radius: 999px; background: #FFFFFF; box-shadow: 0 2px 8px rgba(7,11,30,0.06); display: flex; align-items: center; justify-content: center; color: #070B1E"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"></path><path d="M10 20a2 2 0 0 0 4 0"></path></svg><span style="position: absolute; top: 8px; right: 9px; width: 8px; height: 8px; border-radius: 999px; background: #2E44CE"></span></a><span style="display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; background: #FFFFFF; border-radius: 999px; box-shadow: 0 2px 8px rgba(7,11,30,0.06); font-size: 14px"><span style="width: 28px; height: 28px; border-radius: 999px; background: #2E44CE; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">R</span>Echipa</span></header><main style="max-width: 1200px; margin: 0 auto; padding: 32px 40px 64px; box-sizing: border-box"><a href="Briefuri.dc.html" style="font-size: 14px; text-decoration: none">Brief-uri</a><div style="display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 24px"><div style="flex: 1 1 480px"><h1 style="margin: 0 0 6px; font-size: 40px; font-weight: 600; letter-spacing: -0.03em; text-wrap: balance">Evadarea spre Beach, Please!</h1><p style="margin: 0; font-size: 17px; color: #5B6170">Storyboard regizat · 5 cadre · 30 s. Aprobă cadrele, apoi storyboard-ul; producția pornește singură.</p></div><button type="button" onClick="{{ approveAll }}" style="border: 0; cursor: pointer; padding: 14px 24px; border-radius: 999px; font: inherit; font-size: 16px; font-weight: 600; white-space: nowrap; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; background: rgba(7,11,30,0.06); color: #070B1E">Aprobă toate cadrele</button><button type="button" onClick="{{ approveSb }}" style="{{ sbStyle }}">{{ sbLabel }}</button></div><div style="display: flex; align-items: center; gap: 16px; margin: -8px 0 20px; flex-wrap: wrap"><div style="display: flex; gap: 6px; flex-wrap: nowrap"><sc-for list="{{ steps }}" as="t" hint-placeholder-count="5"><span style="{{ t.style }}">{{ t.label }}</span></sc-for></div><span style="flex-grow: 1"></span><span style="font-size: 13px; color: #5B6170">Calitatea</span><div style="display: inline-flex; gap: 2px; padding: 3px; background: rgba(7,11,30,0.06); border-radius: 999px"><sc-for list="{{ qualities }}" as="q" hint-placeholder-count="2"><button type="button" onClick="{{ q.pick }}" style="{{ q.style }}">{{ q.label }}</button></sc-for></div></div><div style="display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 20px"><div style="flex: 1 1 200px; background: #FFFFFF; border-radius: 24px; box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 8px 24px rgba(7,11,30,0.06); padding: 18px 22px"><div style="font-size: 13px; color: #5B6170">Cadre aprobate</div><div style="font-size: 24px; font-weight: 600; margin-top: 4px">{{ approvedCount }} din 5</div></div><div style="flex: 1 1 200px; background: #FFFFFF; border-radius: 24px; box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 8px 24px rgba(7,11,30,0.06); padding: 18px 22px"><div style="font-size: 13px; color: #5B6170">Cost estimat</div><div style="font-size: 24px; font-weight: 600; margin-top: 4px">{{ total }}</div></div><div style="flex: 2 1 360px; background: #FFFFFF; border-radius: 24px; box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 8px 24px rgba(7,11,30,0.06); padding: 18px 22px"><div style="font-size: 13px; color: #5B6170">Textul postării, din storyboard</div><div style="font-size: 15px; margin-top: 6px">„Planul e pe mine. Ne vedem la Beach, Please! Bilete în bio.”</div></div></div><div style="display: flex; flex-direction: column; gap: 16px"><sc-for list="{{ shots }}" as="s" hint-placeholder-count="5"><article style="display: flex; gap: 24px; padding: 20px; background: #FFFFFF; border-radius: 24px; box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 8px 24px rgba(7,11,30,0.06); flex-wrap: wrap"><div style="flex: 0 0 112px; aspect-ratio: 9 / 16; border-radius: 16px; background: {{ s.tint }}; position: relative"><span style="position: absolute; top: 6px; left: 6px; width: 24px; height: 24px; border-radius: 999px; background: rgba(255,255,255,0.22); color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">{{ s.index }}</span></div><div style="flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div style="font-size: 17px; font-weight: 600">{{ s.title }}</div><div style="font-size: 12px; color: #5B6170">{{ s.kind }} · {{ s.duration }} s · {{ s.cutLabel }}</div><p style="margin: 0; font-size: 15px; line-height: 1.45; color: #3A3F4C">{{ s.what }}</p><sc-if value="{{ s.hasLine }}" hint-placeholder-val="{{ true }}"><div style="padding: 10px 14px; border-radius: 16px; background: #F5F5F7; font-size: 14px"><b>{{ s.speaker }}:</b> „{{ s.line }}”</div></sc-if><div style="font-size: 12px; color: #5B6170">Apar: {{ s.cast }} · Text: {{ s.text }}</div></div><div style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 8px"><a href="Dropdownuri.dc.html" style="display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 999px; background: #F5F5F7; text-decoration: none; color: #070B1E; font-size: 14px"><span style="flex-grow: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ s.route }}</span><b style="white-space: nowrap">{{ s.cost }}</b></a><div style="display: flex; gap: 8px; margin-top: auto"><button type="button" onClick="{{ s.approve }}" style="{{ s.approveStyle }}">{{ s.approveLabel }}</button><button type="button" style="border: 0; cursor: pointer; padding: 14px 24px; border-radius: 999px; font: inherit; font-size: 16px; font-weight: 600; white-space: nowrap; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; background: rgba(7,11,30,0.06); color: #070B1E; padding: 10px 16px; font-size: 14px; box-shadow: none; flex: 1">Refă</button></div></div></article></sc-for></div><p style="margin: 16px 8px 0; font-size: 12px; color: #5B6170">Modelul și costul vin din route-ul fiecărui cadru; [$] = prețul lui Seedance 2 Fast, încă nefixat. Costul real se scrie în jobs. Date de test, fictive.</p></main></div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1740}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1950}}'>
 class Component extends DCLogic {
-  constructor(props) { super(props); this.state = { ok: { 1: true, 2: true } }; }
+  constructor(props) { super(props); this.state = { ok: { 1: true, 2: true }, q: 'final', approved: false }; }
   renderVals() {
-    const RATE = { 'Kling 4': 0.14, 'Seedance 2.5': 0.62, 'Veo 3.1 Fast': 0.12 };
-    const KIND = { ambient: 'Ambient', action: 'Acțiune', dialogue: 'Dialog', documentary: 'Documentar' };
+    const RATE = { 'Seedance 2 Fast': null, 'Seedance 2.5': 0.62, 'Veo 3.1 Fast': 0.12 };
+    const KIND = { ambient: 'Ambient', action: 'Acțiune', dialogue: 'Dialog' };
+    const CUT = { hard: 'Tăietură simplă', j_cut: 'J-cut', match: 'Pe potrivire', on_action: 'Pe acțiune', smash: 'Bruscă' };
     const data = [
-      { index: 1, title: 'Celula, noaptea', kind: 'ambient', duration: 4, model: 'Kling 4', what: 'Celulă de beton, lumină rece de sus. Deținutul 1 își ridică tricoul: pe piept, tatuajul cu planurile închisorii.', speaker: '', line: '', cast: 'Deținutul 1', text: '–', sfx: 'liniște, picurat de apă', tint: '#1B2554' },
-      { index: 2, title: 'Planul', kind: 'dialogue', duration: 6, model: 'Seedance 2.5', what: 'Prim-plan. Se uită spre colegul de celulă și zâmbește calm.', speaker: 'Deținutul 1', line: 'Planul e pe mine. Diseară ieșim.', cast: 'Deținutul 1, Colegul de celulă', text: 'Planul e pe mine.', sfx: 'respirație, ecou', tint: '#2E44CE' },
-      { index: 3, title: 'Coridorul', kind: 'action', duration: 8, model: 'Kling 4', what: 'Fuga pe coridor, lanterne care mătură pereții, umbre lungi.', speaker: '', line: '', cast: 'Deținutul 1, Colegul de celulă', text: '–', sfx: 'pași, sirenă', tint: '#070B1E' },
-      { index: 4, title: 'Zidul, drop-ul', kind: 'action', duration: 6, model: 'Kling 4', what: 'Sar zidul în contre-jour; în depărtare se aprind luminile festivalului.', speaker: '', line: '', cast: 'Deținutul 1', text: 'Ne vedem la Beach, Please!', sfx: 'drop-ul piesei', tint: '#3B5FA8' },
-      { index: 5, title: 'Plaja', kind: 'dialogue', duration: 6, model: 'Seedance 2.5', what: 'Pe plajă, în mulțime, își scoate tricoul de deținut și râde.', speaker: 'Deținutul 1', line: 'Am zis că ieșim.', cast: 'Deținutul 1', text: 'Bilete în bio', sfx: 'mulțime, piesa', tint: '#5A9CEE' }
+      { index: 1, title: 'Celula, noaptea', kind: 'ambient', duration: 4, model: 'Seedance 2 Fast', cut: 'hard', what: 'Celulă de beton, lumină rece de sus. Deținutul 1 își ridică tricoul: pe piept, planurile închisorii.', speaker: '', line: '', cast: 'Deținutul 1', text: '–', tint: '#1B2554' },
+      { index: 2, title: 'Planul', kind: 'dialogue', duration: 6, model: 'Seedance 2.5', cut: 'j_cut', what: 'Prim-plan. Se uită spre colegul de celulă și zâmbește calm.', speaker: 'Deținutul 1', line: 'Planul e pe mine. Diseară ieșim.', cast: 'Deținutul 1, Colegul de celulă', text: 'Planul e pe mine.', tint: '#2E44CE' },
+      { index: 3, title: 'Coridorul', kind: 'action', duration: 8, model: 'Seedance 2 Fast', cut: 'on_action', what: 'Fuga pe coridor, lanterne care mătură pereții, umbre lungi.', speaker: '', line: '', cast: 'Deținutul 1, Colegul de celulă', text: '–', tint: '#070B1E' },
+      { index: 4, title: 'Zidul, drop-ul', kind: 'action', duration: 6, model: 'Seedance 2 Fast', cut: 'smash', what: 'Sar zidul în contre-jour; în depărtare se aprind luminile festivalului.', speaker: '', line: '', cast: 'Deținutul 1', text: 'Ne vedem la Beach, Please!', tint: '#3B5FA8' },
+      { index: 5, title: 'Plaja', kind: 'dialogue', duration: 6, model: 'Seedance 2.5', cut: 'match', what: 'Pe plajă, în mulțime, își scoate tricoul de deținut și râde.', speaker: 'Deținutul 1', line: 'Am zis că ieșim.', cast: 'Deținutul 1', text: 'Bilete în bio', tint: '#5A9CEE' }
     ];
     const fmt = (n) => n.toFixed(2).replace('.', ',') + ' $';
-    let total = 0;
-    const ok = this.state.ok;
+    const ok = this.state.ok, draft = this.state.q === 'draft';
+    let total = 0, unknown = false;
     const shots = data.map((s) => {
-      const c = RATE[s.model] * s.duration; total += c;
+      const model = draft ? 'Veo 3.1 Fast' : s.model;
+      const r = RATE[model];
+      if (r == null) unknown = true; else total += r * s.duration;
       const on = !!ok[s.index];
-      return {
-        ...s, kind: KIND[s.kind], hasLine: !!s.line, cost: fmt(c),
+      return { ...s, kind: KIND[s.kind], cutLabel: CUT[s.cut], hasLine: !!s.line,
+        route: model + ' · ' + (draft ? '720p' : '1080p'), cost: r == null ? '[$]' : (draft ? '≤ ' : '') + fmt(r * s.duration),
         approveLabel: on ? 'Aprobat' : 'Aprobă',
-        approveStyle: 'border: 0; cursor: pointer; flex-grow: 1; padding: 10px 16px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 600; ' +
+        approveStyle: 'flex: 2; border: 0; cursor: pointer; padding: 10px 14px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; ' +
           (on ? 'background: rgba(31,157,85,0.12); color: #157A41' : 'background: #2E44CE; color: #FFFFFF'),
-        approve: () => this.setState({ ok: { ...ok, [s.index]: !on } })
-      };
+        approve: () => this.setState({ ok: { ...ok, [s.index]: !on } }) };
     });
-    const approvedCount = shots.filter((s) => ok[s.index]).length;
-    const ready = approvedCount === shots.length;
+    const n = data.filter((s) => ok[s.index]).length, ready = n === data.length, A = this.state.approved;
+    const seg = (on) => 'border: 0; cursor: pointer; padding: 8px 14px; border-radius: 999px; font: inherit; font-size: 13px; white-space: nowrap; ' +
+      (on ? 'background: #FFFFFF; color: #070B1E; font-weight: 600; box-shadow: 0 2px 8px rgba(7,11,30,0.1)' : 'background: transparent; color: #3A3F4C');
+    const steps = ['Draft', 'Aprobat', 'Cadre-cheie', 'Video', 'Montaj'].map((label, i) => ({ label,
+      style: 'padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; ' +
+        ((A ? i <= 1 : i === 0) ? 'background: #2E44CE; color: #FFFFFF' : 'background: rgba(7,11,30,0.06); color: #5B6170') }));
     return {
-      shots, approvedCount, total: fmt(total),
+      shots, steps, approvedCount: n, total: unknown ? '[$] din route' : (draft ? '≤ ' : '') + fmt(total),
+      qualities: [['draft', 'Ciornă'], ['final', 'Final']].map(([k, l]) => ({ label: l, style: seg(this.state.q === k), pick: () => this.setState({ q: k }) })),
       approveAll: () => this.setState({ ok: { 1: true, 2: true, 3: true, 4: true, 5: true } }),
-      startStyle: 'border: 0; padding: 14px 28px; border-radius: 999px; font: inherit; font-size: 16px; font-weight: 600; ' +
-        (ready ? 'cursor: pointer; background: #2E44CE; color: #FFFFFF; box-shadow: 0 6px 20px rgba(7,11,30,0.16)' : 'cursor: default; background: rgba(46,68,206,0.35); color: #FFFFFF')
+      approveSb: () => { if (ready) this.setState({ approved: true }); },
+      sbLabel: A ? 'Aprobat · se fac cadrele-cheie' : 'Aprobă storyboard-ul',
+      sbStyle: 'border: 0; padding: 14px 24px; border-radius: 999px; font: inherit; font-size: 16px; font-weight: 600; white-space: nowrap; ' +
+        (A ? 'background: rgba(31,157,85,0.14); color: #157A41' : ready ? 'cursor: pointer; background: #2E44CE; color: #FFFFFF; box-shadow: 0 6px 20px rgba(7,11,30,0.16)' : 'cursor: default; background: rgba(46,68,206,0.35); color: #FFFFFF')
     };
   }
 }

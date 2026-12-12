@@ -8,11 +8,12 @@ Format pentru jurnal: `- Sâm 11:42 · Cristian · ce s-a schimbat · ce înseam
 | --- | --- | --- | --- | --- |
 | Dennis | `pipeline/` scris, de publicat pe Modal și testat cu un brief; testul Qwen-Image-Edit pe H100 | Specificațiile 09 (avatar) și 10 (producția video, router) | `pipeline/`: creierul și routerul | |
 | Cristian | D2: exportul Premiere (de deschis într-un Premiere real) | M1 schema + worker pe lab; M2 montaj (subtitrări, text, muzică, eticheta AI, variante, J-cut / L-cut); M3 publicare Blotato (prima postare TikTok privată, 14:10), linkul urmărit, cifrele din oră în oră; D2 exportul `montage.export_xml` | Primul clip real din `pipeline/` montat și publicat; E3 la predare | Un Premiere pe care să deschidem pachetul |
-| Răzvan | Design: toate ecranele desenate (pașii rămași + componente), așteaptă aprobarea lui Dennis; codul A5 oprit | M5: schelet `web/`; M4: design aprobat; logo final; 12 ecrane noi pe desktop și mobil (`docs/design/`) | A5 în cod: login, Brief nou, Clipuri | Aprobarea ecranelor noi (Dennis) |
+| Răzvan | Design complet în Claude Design, așteaptă aprobarea lui Dennis; codul A5 oprit | M4: 26 de ecrane, desktop + mobil (360 px, verificate în Chrome), logo; aliniate la pipeline, publicare și export | A5 în cod: login, Brief-uri, Clipuri | Aprobarea ecranelor noi (Dennis); prețul Seedance 2 Fast pentru costul estimat |
 | Iulian | Organizatori, materiale, juriu | | | |
 
 ## Jurnal
 
+- Sâm 13:15 · Răzvan · design aliniat la commiturile noi: Kling scos (Seedance 2 Fast, cost [$] până la preț), Storyboard cu „Aprobă storyboard-ul”, `shot.route` (model, rezoluție, cost), tăietura și calitatea ciornă / final; Publicare prin Blotato pentru ambele, cu textul din storyboard; exportul Premiere ca ZIP; ecrane noi: lista de brief-uri, fișa avatarului, planșele și vocea pe mobil; navigarea și clopoțelul pe toate ecranele · Dennis: aprobi ecranele și spui prețul pe secundă la Seedance 2 Fast; Cristian: butonul Export pune `montage.export_xml`, cum ai cerut
 - Sâm 13:15 · Dennis · task-uri noi pentru Cristian în `docs/03-tasks.md`: M2b montajul regizat (`cut_in`), M2c drop și beat automat, M1b vederea `script_progress`, D1b editările fără generare, M3b prima publicare la 18:00 · Cristian: ordinea propusă M1b, M2b, M2c, M3b, D1b
 - Sâm 13:12 · Dennis · `pipeline/` publicat pe Modal și testat: brief → storyboard de 7 cadre (~2,94 $ video estimat) în 2 minute; reparat: `tool_choice` auto pentru Opus 5.5 și `avatar_ids` doar id-uri reale (personajele fără fișă au doar descriere) · nimic de făcut pentru ceilalți
 - Sâm 15:10 · Cristian · bifate B3, B6, C1 în `docs/03-tasks.md` (erau gata, nebifate) · nimic nou pentru ceilalți

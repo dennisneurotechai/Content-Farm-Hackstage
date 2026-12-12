@@ -5,9 +5,9 @@ Desenat în Claude Design (canvasul „Content Farm: ecranele interfeței”, al
 | Planșa | Ecranul | Ruta în `web/` |
 | --- | --- | --- |
 | `Login.dc.html`, `m-Login.dc.html` | Login echipă | ecranul de intrare |
-| `Main.dc.html`, `m-Brief.dc.html` | Brief nou, cu „+ Avatar” | `/briefuri` |
+| `Main.dc.html`, `m-Brief.dc.html` | Brief nou, cu „+ Avatar” | `/briefuri/nou` |
 | `Clipuri.dc.html`, `m-Clipuri.dc.html` | Galeria de clipuri și joburile, live | `/clipuri` |
-| `Storyboard.dc.html`, `m-Storyboard.dc.html` | Storyboard cu aprobare, model și cost estimat pe cadru | `/briefuri/:id` |
+| `Storyboard.dc.html`, `m-Storyboard.dc.html` | Storyboard: aprobare pe cadre, apoi „Aprobă storyboard-ul” (`scripts.status = approved`); pe cadru `shot.route` (model, rezoluție, cost), tăietura, calitate ciornă / final | `/briefuri/:id` |
 | `Aprobare-mobil.dc.html` | Aprobare clip (aprobă / respinge / modificare prin text) | `/clipuri/:id` |
 | `Avatar-ghid.dc.html`, `m-Avatar.dc.html` | Avatar nou, ghidul pas cu pas | `/avatare` |
 | `Cifre.dc.html`, `m-Cifre.dc.html` | Cifre | `/cifre` |
@@ -23,9 +23,14 @@ Desenat în Claude Design (canvasul „Content Farm: ecranele interfeței”, al
 | `Dropdownuri.dc.html`, `m-Dropdownuri.dc.html` | Modelul pe cadru cu cost, filtrul, meniul contului, alegerea avatarului | |
 | `Tabele.dc.html`, `m-Tabele.dc.html` | Joburile (sortare, filtru, pagini) și costul pe clip, cu totaluri; pe mobil, liste | `/cifre` |
 | `Secundare.dc.html`, `m-Secundare.dc.html` | Setări (echipă, conturi, buget, notificări) și detaliul unui job | `/setari` |
+| `Briefuri.dc.html`, `m-Briefuri.dc.html` | Lista brief-urilor, cu statusul din pipeline (new, scripting, scripted, failed) și al scriptului | `/briefuri` |
+| `Avatar-fisa.dc.html`, `m-Avatar-fisa.dc.html` | Fișa unui avatar: planșele aprobate, vocea, acordul | `/avatare/:id` |
+| `m-Avatar-planse.dc.html`, `m-Avatar-voce.dc.html` | Ghidul de avatar pe mobil: planșele una câte una (Aprobă / Refă) și înregistrarea vocii | `/avatare/nou` |
 | `a-*.dc.html` | Ecranele de mobil la 360 px (Android compact), pentru testul de încadrare | |
 | `Logo.dc.html` | Logo-ul (F-ul în mișcare); fișierele în `logo/` | |
 
 Mobil: ecranele `m-*` sunt fluide (iau lățimea telefonului, minim 320 px), testate în Chrome la 360 px sâm 12 dec, 12:10. Font: doar SF Pro (`'SF Pro Text', 'SF Pro Display', 'SF Pro', -apple-system, BlinkMacSystemFont, sans-serif`).
 
 Ecranele noi de mobil (`m-BriefCreativ` … `m-Secundare`) sunt desenate direct la 360 px și verificate în Chrome sâm 12 dec, 12:30.
+
+Actualizat sâm 12 dec, după commiturile de la 12:45–15:10: fără Kling (cadrele simple pe Seedance 2 Fast; costul lui apare ca [$] până îl fixează Dennis), publicarea Instagram + TikTok prin Blotato cu textul din `storyboard.caption`, exportul Premiere ca ZIP (`montage.export_xml`).
