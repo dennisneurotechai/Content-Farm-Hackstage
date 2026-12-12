@@ -204,6 +204,28 @@ Plasa de siguranță: video demo înregistrat duminică dimineața; brief-ul din
 ## Funcții noi cerute de Dennis (sâmbătă 15:24)
 
 1. **Avatarul de calitate maximă** (Dennis, `pipeline/`): pachetul standard pe avatar prin Nano Banana Pro (`gemini-3-pro-image`, ElevenLabs): portret de profil 2K, planșa feței 4K, planșa generală 4K, planșa expresiilor 4K, cu toate pozele sursă ca referințe (până la 10). Planșele vechi se șterg automat. Portretul devine poza de profil și referința pentru cadre. ~1,1 $ pe avatar.
-2. **Analiza trendurilor / Internet Intelligence** (Dennis + Iulian): formate, sunete și hook-uri care prind acum, cu sursa; intră în brief.
+2. **Analiza trendurilor / Internet Intelligence** (Cristian, din 16:55; inițial Dennis + Iulian, manual): devine măsurată automat. Detaliile la „Radarul viral”, mai jos.
 3. **Clipping din emisiuni** (Cristian, lab): link YouTube sau upload → transcriere (Whisper) → Claude alege momentele bune (amuzante, tensionate, citate) → tăiere verticală cu reîncadrare pe vorbitor → subtitrări în mai multe stiluri → variante → aprobare → publicare.
 4. **Scurtmetraj AI** (Dennis): același pipeline, pe scene, cu storyboard lung.
+
+## Radarul viral (sâmbătă 16:55, decizia lui Dennis, proprietar Cristian)
+
+**Ce se schimbă față de ideea inițială.** Inițial, tabela `trends` era completată de mână de Iulian, din cercetare (`docs/research/trends.md`). Acum o umple un job automat care măsoară viralitatea. Formatul rămâne același, deci pipeline-ul care alege trendul pentru brief nu se schimbă.
+
+**Fluxul (`worker/`, job `trends.scan`, pe lab):**
+1. **Colectare:** Apify `clockworks/tiktok-scraper` pe hashtag-uri și căutări din nișa clientului, în două regiuni: România și internațional. Doar clipuri publicate în ultimele 7 zile.
+2. **Baseline pe creator:** ultimele 30 de clipuri ale fiecărui autor găsit, mediana vizualizărilor. Folosim mediana, nu media.
+3. **Scoruri:** outlier = views ÷ mediana creatorului; reach = views ÷ followers; share rate; save rate; engagement; velocity din două citiri la 4–6 ore distanță. Clipurile se compară doar la aceeași vârstă, iar cele sub 10 s se marchează (reluările umflă vizualizările).
+4. **Clasificare (Claude):** pentru primele 20, Claude decide **de ce** a prins clipul:
+   - **personaj:** creatorul are mereu cifre mari (outlier mic). Ține de om, nu se copiază.
+   - **format:** outlier mare pe un cont obișnuit. Structura sau hook-ul se poate refolosi.
+   - **trend:** același sunet sau aceeași structură la mai mulți creatori, din regiuni diferite, în aceeași săptămână.
+   
+   Doar „format” și „trend” devin propuneri, cu structura pe cadre, hook-ul, sunetul și linkul sursă.
+5. **Ieșire:** rânduri în `trends`, cu sursa `apify`, scorurile, clasa, regiunea și data citirii. Pagina „Trenduri” (Răzvan) le afișează, iar brief-ul primește cele 3 propuneri.
+
+**Reguli:**
+- Tokenul Apify doar în `worker/.env` pe lab, niciodată în repo.
+- La Claude ajung cifrele, durata, descrierea, hashtag-urile, sunetul și transcrierea. Nu trimitem numele contului și nici fețele (regula „fără date personale reale în tool-uri AI”).
+- Nu descărcăm și nu republicăm clipuri străine. Copiem structura, nu conținutul.
+- Limite oneste, de spus și juriului: din exterior nu se văd watch time-ul și completion rate-ul.

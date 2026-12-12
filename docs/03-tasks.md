@@ -84,3 +84,11 @@ Fiecare task are un cod, un proprietar, ce trebuie să existe când e „gata”
 - [ ] **E2 (Răzvan):** video demo înregistrat, de rezervă.
 - [ ] **E3 (Cristian):** repo cu acces de citire pentru juriu, link de prototip, lista tool-urilor AI și ce parte e făcută cu AI.
 - [ ] **E4 (Iulian):** răspunsuri pregătite la întrebările probabile ale juriului (drepturi, acord, cost, cine îl folosește luni).
+
+## Radarul viral (sâmbătă 16:55)
+
+- [ ] **T1 (Cristian):** migrare `trends` cu câmpurile noi: source, region, metrics jsonb, outlier, share_rate, save_rate, velocity, class (personaj/format/trend), scraped_at, video_age_h. Anunțat în `DECISIONS.md`.
+- [ ] **T2 (Cristian):** job `trends.scan` cu Apify, RO + internațional, ultimele 7 zile, baseline pe creator, scoruri. Gata = 50+ clipuri cu scor în tabelă.
+- [ ] **T3 (Cristian):** clasificarea cu Claude pentru top 20, după regulile din `02-plan.md`, cu propuneri doar pentru „format” și „trend”. Gata = 3 propuneri vizibile pe pagina Trenduri.
+- [ ] **T4 (Răzvan):** pagina Trenduri: lista cu scor, clasă, regiune, sursă, plus butonul „Folosește în brief”.
+- [ ] **T5 (Cristian):** a doua citire după 4–6 ore, pentru velocity. Dacă nu încape până la predare, intră la „pașii următori”.
