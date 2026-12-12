@@ -57,6 +57,7 @@ RATE_USD_PER_S = {
     "veo-3.1-fast-generate-001": 0.12,
     # Seedance 2.5 prin API-ul Higgsfield (decizia de la 17:40). Estimare până citim costul real din consola Higgsfield.
     "hf-seedance-2.5": 0.20,
+    "kling-4": 0.14,  # măsurat vineri: ≈ 0,85 $ pe 6 s
 }
 HF_API = "https://api.higgsfield.ai"
 
@@ -270,8 +271,8 @@ def route(shot: dict, cast_by_id: dict, quality: str) -> dict:
     if quality == "draft":
         chain, res = ["veo-3.1-fast-generate-001"], "720p"
     elif quality == "seedance":  # Seedance 2.5: întâi prin contul ElevenLabs al lui Cristi (dacă e cheia), apoi Higgsfield (Dennis, 20:40)
-        chain, res = (["bytedance-seedance-v2.5", "hf-seedance-2.5"] if os.environ.get("ELEVENLABS_VIDEO_API_KEY")
-                      else ["hf-seedance-2.5"]), "1080p"
+        # Seedance dacă ElevenLabs îl deblochează, altfel Kling 4 (mai ieftin, ≈ 0,14 $/s); Higgsfield doar ultima rezervă
+        chain, res = ["bytedance-seedance-v2.5", "kling-4", "hf-seedance-2.5"], "1080p"
     elif quality == "veo":  # Veo 3.1 complet pe toate cadrele (Dennis, 14:51)
         chain, res = ["veo-3.1-generate-001", "veo-3.1-fast-generate-001"], "1080p"
     elif shot.get("kind") in ("dialogue", "documentary") or len(shot.get("dialogue") or []) > 1:
@@ -607,6 +608,8 @@ def submit_video(inp: dict) -> tuple[str, str, float]:
                 continue
         if model.startswith("veo"):
             d = min((4, 6, 8), key=lambda x: (x < d, abs(x - d)))
+        if model.startswith("kling"):
+            d = max(3, min(30, round(d)))
         body = {"model_id": model, "prompt": inp["prompt"], "duration_secs": d, "resolution": r["resolution"],
                 "generate_audio": True, "start_frame": img_ref(inp["start"])}
         body["aspect_ratio"] = "auto" if model.startswith("bytedance") else "9:16"
