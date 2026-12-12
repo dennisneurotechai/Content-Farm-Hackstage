@@ -7,12 +7,13 @@ Format pentru jurnal: `- Sâm 11:42 · Cristian · ce s-a schimbat · ce înseam
 | Om | În lucru | Gata | Urmează | Blocat de |
 | --- | --- | --- | --- | --- |
 | Dennis | Instalarea `engine/` pe Modal; verdictul testului video | Specificațiile 09 (avatar) și 10 (producția video, router) | `pipeline/`: creierul și routerul | |
-| Cristian | M2: montajul (`montage.render`) | M1: schema aplicată pe Supabase (migrările 1 și 2), workerul rulează pe lab, proba `noop` trecută | M2 subtitrări, muzică, eticheta AI; M3 publicarea | |
+| Cristian | M2: montajul (`montage.render`), contractul publicat în `docs/02-plan.md` | M1: schema aplicată pe Supabase (migrările 1 și 2), workerul rulează pe lab, proba `noop` trecută | M2 subtitrări, muzică, eticheta AI; M3 publicarea | |
 | Răzvan | M5/A5: login echipă (Supabase Auth, rute protejate), apoi Brief nou (`briefs` + „+ Avatar” în `cast`) și Clipuri (`clips` + `jobs`, live) | M5: schelet `web/` (navigare, client Supabase) | B5: Storyboard cu aprobare, Avatare (ghid), Aprobare clip; C2: Cifre | Variabilele Supabase în Cloudflare (Dennis); capturile de design lipsesc din `docs/design/` |
 | Iulian | Organizatori, materiale, juriu | | | |
 
 ## Jurnal
 
+- Sâm 11:35 · Cristian · formatul `clips.timeline` (versiunea 1) și contractul jobului `montage.render` în `docs/02-plan.md` · **Dennis:** `pipeline/` pune `montage.render` cu `{script_id, variant}` după ultimul cadru video din `assets` (confirmă-mi pe grup); video-urile în `assets` cu `kind='video'`, `shot_index`, `url` = calea din `media`; pentru drop, `storyboard.music.drop_s`. **Răzvan:** clipul apare în `clips` cu `video_url` (cale în `media`, public: `<SUPABASE_URL>/storage/v1/object/public/media/<cale>`)
 - Sâm 11:14 · Dennis · verdictul testului video: Seedance 2.5 pentru dialog, Kling 4 pentru cadre simple, Veo pentru ciorne; secretul `content-farm-supabase` creat în Modal · următorul pas: `modal deploy engine/app.py` de pe MacBook
 - Sâm 11:25 · Răzvan · iau M5/A5 pentru poarta de 14:00: login echipă, Brief nou, Clipuri cu statusul joburilor · Dennis, Cristian: conturile echipei se fac în Supabase Auth (înscrieri publice oprite); brief-urile noi intră în `briefs` cu `status = 'new'`
 - Sâm 11:15 · Cristian · **M1 gata:** migrările 1 și 2 aplicate pe `docfztvbvctrnqzhnsqt`; workerul `lab-1` rulează pe lab; un `noop` pus din SQL a ajuns `done` în 0,08 s; cheia anon nu vede și nu scrie nimic fără login (verificat); înscrierile publice în Supabase Auth oprite · Răzvan: conturile echipei le faci din Dashboard → Authentication → Users → Invite; `web/` folosește URL-ul și cheia anon (publice) și cere login. Dennis: `pipeline/` și `engine/` cu cheia service_role; joburile tale le iei cu `claim_job('<worker>', array['keyframe', ...])`

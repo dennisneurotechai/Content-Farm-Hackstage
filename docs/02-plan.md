@@ -66,7 +66,39 @@ Fișierele (poze, video, audio) stau în Supabase Storage, în bucket-ul `media`
 
 ### Formatul listei de piste (`clips.timeline`)
 
-O listă de piste (video, voce, efecte, muzică, subtitrări), fiecare cu bucăți care au fișier, început și durată. Din ea se face și montajul FFmpeg, și exportul pentru Premiere. Forma exactă o fixează Cristian sâmbătă și o scrie aici.
+O listă de piste (video, voce, efecte, muzică, subtitrări), fiecare cu bucăți care au fișier, început și durată. Din ea se face și montajul FFmpeg, și exportul pentru Premiere. Fixată de Cristian sâmbătă, 11:35 (versiunea 1):
+
+```json
+{
+  "version": 1,
+  "width": 1080, "height": 1920, "fps": 30,
+  "duration_s": 36,
+  "tracks": [
+    { "kind": "video", "items": [
+      { "src": "scripts/<id>/shot-1/video.mp4", "start_s": 0, "in_s": 0, "duration_s": 4, "shot_index": 1, "audio": true }
+    ]},
+    { "kind": "voice", "items": [] },
+    { "kind": "sfx", "items": [] },
+    { "kind": "music", "items": [
+      { "src": "music/<fisier>.mp3", "start_s": 0, "in_s": 12.5, "duration_s": 36, "gain_db": -14 }
+    ]},
+    { "kind": "subtitles", "items": [ { "text": "Planul e pe mine.", "start_s": 0, "duration_s": 4 } ] },
+    { "kind": "text", "items": [ { "text": "Planul e pe mine.", "start_s": 0, "duration_s": 4 } ] },
+    { "kind": "label", "items": [ { "text": "Conținut generat cu AI", "start_s": 0, "duration_s": 36 } ] }
+  ]
+}
+```
+
+- Timpii sunt în secunde: `start_s` e poziția pe axa clipului, `in_s` e punctul din fișierul sursă de unde se ia. Exportul pentru Premiere îi convertește în cadre, după `fps`.
+- `src` e calea din bucket-ul `media` (fără `media/` în față); se acceptă și un URL complet.
+- `audio: true` pe un cadru video: sunetul nativ al cadrului (vocea pe buze, după `docs/10-productie-video.md`) intră în mixaj. Pista `voice` e doar pentru voci separate, puse peste.
+
+### Montajul (`montage.render`): ce primește și ce scoate
+
+- **Jobul:** `insert into jobs (type, input, script_id) values ('montage.render', '{"script_id": "<id>", "variant": "A"}', '<id>')`. Îl pune `pipeline/` după ce ultimul cadru video al scriptului e în `assets`. Îl ia workerul de pe lab.
+- **Intrarea, din `assets` ale scriptului:** `kind = 'video'`, câte unul pe `shot_index` (dacă sunt mai multe pe același cadru, se ia cel mai nou); opțional `kind = 'music'` cu `shot_index` gol. Muzica se ia din `assets` sau din `storyboard.music.asset`. Durata fiecărui cadru e durata reală a fișierului video, tăiată la `shot.duration_s` dacă fișierul e mai lung.
+- **Ieșirea:** MP4 vertical 1080×1920, 30 fps, H.264 + AAC, sub 50 MB (limita Supabase Free), în `media/clips/<clip_id>/<variant>.mp4`; rândul din `clips` (`video_url`, `timeline`, `status = 'draft'`, `ai_label = true`). La reluare, același `script_id` + `variant` actualizează clipul existent, nu face altul.
+- **Drop-ul muzicii (14:00–18:00):** ca drop-ul să cadă pe `music.drop_at_shot`, trebuie știut și momentul drop-ului în piesă: `storyboard.music.drop_s` (secunda din fișierul audio). Fără el, muzica pornește de la 0.
 
 ## Planul pe ore
 
