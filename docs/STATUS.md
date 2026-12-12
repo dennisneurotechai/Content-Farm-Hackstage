@@ -13,6 +13,7 @@ Orele lui Cristian dinainte de 13:45 au fost corectate la 13:45 după orele comm
 
 ## Jurnal
 
+- Sâm 15:00 · Dennis · `pipeline/`: storyboard-ul are acum `shots[].sfx_prompt` (efectele în engleză, obligatoriu pe fiecare cadru), cum a cerut Cristian pentru `sfx.generate` · Cristian: storyboard-urile noi au câmpul; `a880b631` rămâne cu prompturile tale
 - Sâm 14:55 · Dennis · `pipeline/`: `QUALITY=veo` (Veo 3.1 la 1080p pe toate cadrele, Veo Fast ca rezervă) pentru prima încercare a clipului-vedetă; planșele lui Selly refăcute (v2, fără cercei, 50 de pași) plus portrete de față pentru Selly și Dizo · nimic pentru ceilalți
 - Sâm 14:45 · Dennis · **Qwen-Image-Edit merge pe H100:** planșele lui Selly și Dizo (generală + față) ies fidele pozelor, ~0,08–0,10 $ planșa; `avatars.sheet_url` = planșa feței (referința pentru cadre). Observat: la Selly, Qwen a adăugat cercei care nu apar în poze; DNS: CNAME `hackstage` → `content-farm-eal.pages.dev` pus la GoDaddy, Cloudflare verifică domeniul · Răzvan: planșele sunt în `avatar_assets` (`sheet_general`, `sheet_face`, status `pending`) pentru ecranul Avatare
 - Sâm 14:25 · Dennis · Supabase Auth → URL Configuration: Site URL `https://hackstage.neurotechagency.net`, Redirect URLs `https://hackstage.neurotechagency.net/**` și `https://content-farm-eal.pages.dev/**`; domeniul final al interfeței e `hackstage.neurotechagency.net` · Răzvan: adaugă domeniul în proiectul Cloudflare Pages (Custom domains)

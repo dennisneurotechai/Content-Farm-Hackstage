@@ -142,6 +142,7 @@ REALISMUL (docs/11-realism.md) pentru `image_prompt`, în engleză, ca descriere
 - Personajele din distribuție apar după descrierea lor fizică din fișa avatarului; `role_reference` e doar ghid intern de personaj și nu apare niciodată în text, replici sau prompturi.
 
 `motion_prompt`, în engleză: acțiunea unică, mișcarea unică de cameră cu capătul ei, ce se aude (ambient sursă cu sursă). Fără muzică în cadru (muzica se pune la montaj). Replicile NU se scriu aici, sunt în `dialogue`.
+`sfx` descrie sunetul cadrului în română (pentru om); `sfx_prompt` e același sunet în engleză, concret și scurt (sursă, distanță, ritm), pentru generatorul de efecte sonore (ex. „distant metal door slam, buzzing fluorescent tube, dripping water, small concrete cell”). Fără muzică și fără voci în `sfx_prompt`.
 Replicile, textul pe ecran și CTA-ul sunt în limba brief-ului (implicit română), scurte, naturale, cu diacritice corecte.
 `kind`: ambient (fără personaj care vorbește), action, dialogue (o replică sau mai multe), documentary (narațiune).
 Lecțiile primului clip (13:35):
@@ -157,7 +158,7 @@ Regulile evenimentului: doar personajele din distribuție; muzică, logo-uri și
 SHOT_SCHEMA = {
     "type": "object",
     "required": ["index", "kind", "duration_s", "avatar_ids", "character_ids", "size", "angle", "lens", "camera_move",
-                 "action", "image_prompt", "motion_prompt", "dialogue", "on_screen_text", "sfx", "cut_in"],
+                 "action", "image_prompt", "motion_prompt", "dialogue", "on_screen_text", "sfx", "sfx_prompt", "cut_in"],
     "properties": {
         "index": {"type": "integer"},
         "kind": {"type": "string", "enum": ["ambient", "action", "dialogue", "documentary"]},
@@ -172,6 +173,7 @@ SHOT_SCHEMA = {
                                                "properties": {"avatar_id": {"type": "string"},
                                                               "line": {"type": "string"}}}},
         "on_screen_text": {"type": "string"}, "sfx": {"type": "string"},
+        "sfx_prompt": {"type": "string", "description": "efectele sonore ale cadrului, în engleză, pentru ElevenLabs Sound Effects"},
         "cut_in": {"type": "object", "required": ["type", "motive"],
                    "properties": {"type": {"type": "string", "enum": ["hard", "on_action", "match", "j_cut",
                                                                      "l_cut", "smash", "jump", "insert"]},
