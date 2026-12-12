@@ -17,13 +17,13 @@ import type { EditStore } from '../edit-store.js';
 import type { EditInterpreter } from '../edit-claude.js';
 import { clipExtract } from './clip-extract.js';
 import { trendsScan } from './trends-scan.js';
-import type { TrendStore } from '../trend-store.js';
+import type { TrendScanDeps } from './trends-scan.js';
 import type { ClipStore } from '../clip-store.js';
 import type { MomentPicker } from '../clip-claude.js';
 import { metricsCollect, publishPost, type PublishDeps } from './publish.js';
 
 export interface HandlerDeps { montage: MontageStore; tmpDir: string; publish?: PublishDeps; edits?: EditStore; claude?: EditInterpreter; render?: RenderOptions;
-  clipping?: { clips: ClipStore; pick: MomentPicker }; trends?: TrendStore }
+  clipping?: { clips: ClipStore; pick: MomentPicker }; trends?: TrendScanDeps }
 
 export function createHandlers(deps: HandlerDeps): Record<string, Handler> {
   return {

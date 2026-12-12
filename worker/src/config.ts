@@ -18,6 +18,7 @@ export interface Config {
     tiktokPrivacy?: string;                     // implicit PUBLIC_TO_EVERYONE (publish/src/constants.ts)
   };
   elevenLabsApiKey?: string;                    // lipsă = fără efecte sonore generate (sfx.generate nu se cere, montajul merge fără)
+  apifyToken?: string;                          // lipsă = radarul citește doar conturile urmărite (fără hashtag-uri și căutări)
   anthropicApiKey?: string;                     // lipsă = editările prin text merg doar pe reguli (edit-claude.ts nu se apelează)
 }
 
@@ -56,6 +57,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       tiktokPrivacy: env.BLOTATO_TIKTOK_PRIVACY || undefined,
     } : undefined,
     elevenLabsApiKey: env.ELEVENLABS_API_KEY || undefined,
+    apifyToken: env.APIFY_TOKEN || undefined,
     anthropicApiKey: env.ANTHROPIC_API_KEY || undefined,
   };
 }

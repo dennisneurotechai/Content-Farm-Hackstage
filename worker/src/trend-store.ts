@@ -4,7 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { TRENDS } from './constants.js';
 
 export interface TrendRow { name: string; hook: string | null; sound_cue: string | null; source_url: string | null; structure: Record<string, unknown> }
-export interface TrendStore { accounts(): Promise<string[]>; upsert(rows: TrendRow[]): Promise<{ inserted: number; updated: number }> }
+export interface TrendStore { accounts(): Promise<string[]>; setting(key: string): Promise<string>; upsert(rows: TrendRow[]): Promise<{ inserted: number; updated: number }> }
 
 export function supabaseTrendStore(db: SupabaseClient): TrendStore {
   return {
@@ -12,6 +12,11 @@ export function supabaseTrendStore(db: SupabaseClient): TrendStore {
       const { data, error } = await db.from('settings').select('value').eq('key', TRENDS.settingsKey).maybeSingle();
       if (error) throw new Error(`settings: ${error.message}`);
       return String(data?.value ?? '').split(',').map((s) => s.trim().replace(/^@/, '')).filter(Boolean);
+    },
+    async setting(key) {
+      const { data, error } = await db.from('settings').select('value').eq('key', key).maybeSingle();
+      if (error) throw new Error(`settings: ${error.message}`);
+      return String(data?.value ?? '');
     },
     async upsert(rows) {
       let inserted = 0, updated = 0;

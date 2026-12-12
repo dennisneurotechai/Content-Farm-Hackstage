@@ -5,6 +5,9 @@ import { TRENDS } from './constants.js';
 
 /** Un clip TikTok, cum îl dă yt-dlp --flat-playlist -J (câmpurile folosite). */
 export interface TikTokEntry {
+  followers?: number;                                                    // urmăritorii autorului (doar din Apify)
+  region?: string;                                                       // RO sau INT (de unde vine căutarea)
+  source?: string;                                                       // cont:@x, hashtag:#x sau căutare:„x”
   id: string; url?: string; uploader?: string; channel?: string; title?: string; description?: string; track?: string; artists?: string[];
   duration?: number; timestamp?: number; view_count?: number; like_count?: number; comment_count?: number; repost_count?: number; save_count?: number;
 }
@@ -15,6 +18,7 @@ export interface ScoredVideo {
   posted_at: string; age_h: number; views: number; likes: number; comments: number; shares: number; saves: number;
   views_per_hour: number; outperformance: number; engagement_rate: number; share_rate: number; score: number;
   potential: 'în creștere' | 'peste medie' | 'normal'; why: string;
+  region?: string; source?: string; followers?: number;
 }
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
@@ -37,9 +41,10 @@ export function soundOf(e: TikTokEntry): string | null {
  * Scorul clipurilor unui cont, la momentul nowS (secunde): doar clipurile din ultimele maxAgeDays, cu minViews;
  * mediana contului se ia pe toate clipurile citite (cele fixate sus nu strică ordinea: filtrăm după timestamp).
  */
-export function scoreAccount(entries: TikTokEntry[], nowS: number): ScoredVideo[] {
+export function scoreAccount(entries: TikTokEntry[], nowS: number, baseline?: (e: TikTokEntry) => number): ScoredVideo[] {
   const views = entries.map((e) => e.view_count ?? 0).filter((v) => v > 0);
   const med = median(views) || 1;
+  const base = baseline ?? (() => med);                                  // reperul de „normal”: mediana contului, sau ce dă apelantul
   const w = TRENDS.weights;
   const out: ScoredVideo[] = [];
   for (const e of entries) {
@@ -47,18 +52,19 @@ export function scoreAccount(entries: TikTokEntry[], nowS: number): ScoredVideo[
     if (!ts || v < TRENDS.minViews || nowS - ts > TRENDS.maxAgeDays * 86400) continue;
     const ageH = Math.max(1, (nowS - ts) / 3600);
     const likes = e.like_count ?? 0, comments = e.comment_count ?? 0, shares = e.repost_count ?? 0, saves = e.save_count ?? 0;
-    const vph = v / ageH, outp = v / med, eng = (likes + comments + shares + saves) / v, shr = (shares + saves) / v;
+    const vph = v / ageH, outp = v / Math.max(1, base(e)), eng = (likes + comments + shares + saves) / v, shr = (shares + saves) / v;
     const sv = clamp01(Math.log10(vph / TRENDS.vphLow) / Math.log10(TRENDS.vphHigh / TRENDS.vphLow));
     const score = Math.round(w.velocity * sv + w.outperf * clamp01(outp / TRENDS.outperfFull) + w.engagement * clamp01(eng / TRENDS.engagementFull) + w.share * clamp01(shr / TRENDS.shareFull));
     const rising = ageH <= TRENDS.risingHours && outp >= 1.5;
-    const why = [`${Math.round(vph).toLocaleString('ro-RO')} vizualizări/oră`, `${r(outp, 1)}× mediana contului`,
+    const why = [`${Math.round(vph).toLocaleString('ro-RO')} vizualizări/oră`, baseline ? `${r(outp, 1)}× urmăritorii autorului` : `${r(outp, 1)}× mediana contului`,
       `implicare ${r(eng * 100, 1)}%`, `distribuiri + salvări ${r(shr * 100, 1)}%`, rising ? `postat acum ${Math.round(ageH)} h` : ''].filter(Boolean).join(' · ');
     const desc = (e.description ?? e.title ?? '').trim();
     const account = e.uploader ?? e.channel ?? '';
     out.push({ id: e.id, url: e.url ?? `https://www.tiktok.com/@${account}/video/${e.id}`, account, description: desc, hashtags: hashtags(desc),
       sound: soundOf(e), duration_s: e.duration ?? null, posted_at: new Date(ts * 1000).toISOString(), age_h: r(ageH, 1), views: v, likes, comments, shares, saves,
       views_per_hour: Math.round(vph), outperformance: r(outp, 2), engagement_rate: r(eng, 4), share_rate: r(shr, 4), score,
-      potential: rising ? 'în creștere' : outp >= 1.5 ? 'peste medie' : 'normal', why });
+      potential: rising ? 'în creștere' : outp >= 1.5 ? 'peste medie' : 'normal', why,
+      ...(e.region && { region: e.region }), ...(e.source && { source: e.source }), ...(e.followers !== undefined && { followers: e.followers }) });
   }
   return out;
 }
@@ -81,7 +87,7 @@ export function trendRow(v: ScoredVideo, scannedAt: string) {
     name: (noEmoji(v.description.replace(/#[\p{L}\p{N}_]+/gu, '')) || `Clip @${v.account}`).slice(0, 120),
     hook: noEmoji(v.description.split('\n')[0]).slice(0, 200) || null,
     sound_cue: v.sound, source_url: v.url,
-    structure: { type: 'video', platform: 'TikTok', account: v.account, score: v.score, potential: v.potential, why: v.why, hashtags: v.hashtags,
+    structure: { type: 'video', platform: 'TikTok', account: v.account, region: v.region ?? 'RO', source: v.source ?? `cont:@${v.account}`, score: v.score, potential: v.potential, why: v.why, hashtags: v.hashtags,
       posted_at: v.posted_at, age_h: v.age_h, duration_s: v.duration_s, scanned_at: scannedAt,
       metrics: { views: v.views, likes: v.likes, comments: v.comments, shares: v.shares, saves: v.saves, views_per_hour: v.views_per_hour,
         outperformance: v.outperformance, engagement_rate: v.engagement_rate, share_rate: v.share_rate } },

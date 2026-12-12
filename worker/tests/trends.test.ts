@@ -47,12 +47,40 @@ import type { Job } from '../src/types.js';
 describe('trends.scan', () => {
   it('un cont care pică intră în notes; restul se scrie, cel mai bun primul', async () => {
     const written: TrendRow[] = [];
-    const store: TrendStore = { async accounts() { return ['a', 'stricat']; }, async upsert(rows) { written.push(...rows); return { inserted: rows.length, updated: 0 }; } };
+    const store: TrendStore = { async accounts() { return ['a', 'stricat']; }, async setting() { return ''; }, async upsert(rows) { written.push(...rows); return { inserted: rows.length, updated: 0 }; } };
     const list = async (a: string) => { if (a === 'stricat') throw new Error('x\nERROR: cont inexistent'); return [e('1', 10, 300_000, { uploader: 'a' }), e('2', 100, 20_000, { uploader: 'a' })]; };
     const job = { id: 'j', type: 'trends.scan', input: {} } as unknown as Job;
-    const r = await trendsScan(store, list, () => NOW * 1000)(job);
+    const r = await trendsScan({ store, list, now: () => NOW * 1000 })(job);
     expect(r.output.notes).toEqual(['@stricat: ERROR: cont inexistent']);
     expect(written.map((w) => w.source_url)).toEqual(['https://www.tiktok.com/@a/video/1', 'https://www.tiktok.com/@a/video/2']);
     expect(r.costUsd).toBe(0);
+  });
+});
+
+import { fromApify, parseQueries } from '../src/apify.js';
+
+describe('radarul pe tot TikTok-ul (Apify) și clasificarea', () => {
+  it('căutările din settings: RO implicit, int: pentru internațional, # scos', () => {
+    expect(parseQueries('#selly, int:#fyp', 'ro:emisiune podcast, int:podcast clips')).toEqual([
+      { kind: 'hashtag', value: 'selly', region: 'RO' }, { kind: 'hashtag', value: 'fyp', region: 'INT' },
+      { kind: 'search', value: 'emisiune podcast', region: 'RO' }, { kind: 'search', value: 'podcast clips', region: 'INT' }]);
+  });
+
+  it('clipurile din hashtag-uri se compară cu urmăritorii autorului; clasa și rețeta lui Claude intră în structure', async () => {
+    const it0 = { id: 'x1', text: 'POV: #fyp', createTime: NOW - 5 * 3600, webVideoUrl: 'https://t/x1', playCount: 300_000, diggCount: 30_000,
+      shareCount: 3000, commentCount: 500, collectCount: 2000, authorMeta: { name: 'mic', fans: 10_000 }, musicMeta: { musicName: 'Piesa', musicAuthor: 'X', musicOriginal: false } };
+    expect(fromApify(it0, 'INT', 'hashtag:#fyp')?.followers).toBe(10_000);
+    const written: TrendRow[] = [];
+    const store: TrendStore = { async accounts() { return []; }, async setting(k) { return k === 'trend_hashtags' ? 'int:#fyp' : ''; },
+      async upsert(rows) { written.push(...rows); return { inserted: rows.length, updated: 0 }; } };
+    const job = { id: 'j', type: 'trends.scan', input: {} } as unknown as Job;
+    const r = await trendsScan({ store, now: () => NOW * 1000,
+      apify: { token: 't', search: async (_t, q) => q.map((x) => fromApify(it0, x.region, `hashtag:#${x.value}`)!) },
+      classify: async (v) => ({ cost_usd: 0.02, classes: v.map((x) => ({ url: x.url, class: 'format' as const, recipe: 'hook 0–2 s POV', hook_type: 'POV', reuse: 'da' })) }) })(job);
+    const s = written[0].structure as { class: string; region: string; source: string; metrics: { outperformance: number }; why: string };
+    expect([s.class, s.region, s.source]).toEqual(['format', 'INT', 'hashtag:#fyp']);
+    expect(s.metrics.outperformance).toBe(30);                            // 300 mii vizualizări la 10 mii de urmăritori
+    expect(s.why).toMatch(/urmăritorii autorului/);
+    expect(r.costUsd).toBe(0.02);
   });
 });
