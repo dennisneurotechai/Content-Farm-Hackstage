@@ -52,6 +52,7 @@ gpu_image = (
     .apt_install("git")
     .pip_install(
         "torch",
+        "torchvision",  # cerut de procesorul Qwen2-VL din Qwen-Image-Edit
         "transformers",
         "accelerate",
         "safetensors",
