@@ -25,7 +25,10 @@ const CREATE: { to: string; label: string; hint: string }[] = [
   { to: '/briefuri/nou', label: 'Clip dintr-o idee', hint: 'Scrii ideea, sistemul face clipul' },
   { to: '/clipping', label: 'Clipuri dintr-o emisiune', hint: 'Un link sau un fișier, momentele bune tăiate vertical' },
   { to: '/scurtmetraj', label: 'Scurtmetraj', hint: 'O poveste mai lungă, împărțită în scene' },
+  { to: '/avatare/nou', label: 'Avatar nou', hint: 'Un artist sau un personaj, din poze, cu planșele lui' },
 ]
+// Numele paginii-părinte, pentru legătura „‹ Înapoi” de deasupra titlului (paginile de detaliu)
+const PARENT_LABEL: Record<string, string> = { '/briefuri': 'Brief-uri', '/clipuri': 'Clipuri', '/avatare': 'Avatare', '/joburi': 'Joburi', '/trenduri': 'Trenduri' }
 // Intrarea e activă pe pagina ei și pe paginile care țin de ea.
 const isOn = (n: NavItem, path: string) => [n.to, ...(n.also ?? [])].some((p) => path === p || path.startsWith(p + '/'))
 
@@ -39,7 +42,8 @@ export default function Shell() {
   const [open, setOpen] = useState<'notes' | 'menu' | 'create' | null>(null)
   const nav = useNavigate()
   const loc = useLocation()
-  // Butonul de back (feedback 17:22, punctul 2): pe orice pagină de detaliu; înapoi în istoric dacă venim din aplicație, altfel la părinte.
+  // Înapoi (feedback 17:22; mutat în pagină de Cristian, 12 dec 23:55): pe orice pagină de detaliu, legătura „‹ <părinte>” de deasupra titlului;
+  // înapoi în istoric dacă venim din aplicație, altfel la părinte.
   const segs = loc.pathname.split('/').filter(Boolean)
   const parent = segs.length > 1 ? '/' + segs.slice(0, segs[segs.length - 1] === 'detalii' ? -1 : 1).join('/') : null
   const goBack = () => { if ((window.history.state as { idx?: number } | null)?.idx) nav(-1); else if (parent) nav(parent) }
@@ -59,8 +63,9 @@ export default function Shell() {
   return (
     <div className="shell">
       <header className={`topbar${scrolled ? ' scrolled' : ''}`} style={open ? { zIndex: 42 } : undefined}>
-        {parent && <button type="button" className="back-btn" aria-label="Înapoi" onClick={goBack}><Icon name="back" size={20} /></button>}
-        <Link to="/briefuri" className={`brand${parent ? ' with-back' : ''}`}><Logo size={28} /><span className="brand-text">Content Farm</span></Link>
+        {/* Conținutul barei stă în același container ca pagina (1200 px), ca logoul să fie deasupra titlului */}
+        <div className="topbar-inner">
+        <Link to="/briefuri" className="brand"><Logo size={28} /><span className="brand-text">Content Farm</span></Link>
         <nav className="nav" aria-label="Navigare">
           {menu.map((n) => <NavLink key={n.to} to={n.to} className={() => (isOn(n, loc.pathname) ? 'active' : '')}>{n.label}</NavLink>)}
         </nav>
@@ -81,10 +86,13 @@ export default function Shell() {
             </div>
           )}
         </div>
-        <span className="chip-live" title={detail}>
-          <span className={`dot ${state === 'conectat' ? 'on' : state === 'eroare' ? 'err' : ''}`} />
-          {state === 'conectat' ? 'Live' : state === 'eroare' ? 'Fără legătură' : 'Se conectează'}
-        </span>
+        {/* Starea legăturii apare doar când e o problemă */}
+        {state !== 'conectat' && (
+          <span className="chip-live" title={detail}>
+            <span className={`dot ${state === 'eroare' ? 'err' : ''}`} />
+            {state === 'eroare' ? 'Fără legătură' : 'Se conectează'}
+          </span>
+        )}
         <div style={{ position: 'relative', zIndex: open === 'notes' ? 41 : undefined }}>
           <button type="button" className="icon-btn" aria-label="Notificări" onClick={toggleNotes}>
             <Icon name="bell" />
@@ -130,11 +138,13 @@ export default function Shell() {
             </div>
           )}
         </div>
+        </div>
       </header>
 
       {open && <div className="menu-back" onClick={() => { if (open === 'notes') markRead(); setOpen(null) }} />}
 
       <main className="page fade-in">
+        {parent && <button type="button" className="crumb" onClick={goBack}><Icon name="back" size={16} />{PARENT_LABEL[parent] ?? (parent.startsWith('/briefuri/') ? 'Brief-ul' : 'Înapoi')}</button>}
         <ErrorBoundary key={loc.pathname}><Outlet /></ErrorBoundary>
       </main>
 

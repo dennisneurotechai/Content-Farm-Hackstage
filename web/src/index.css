@@ -451,3 +451,15 @@ textarea.input { border-radius: 20px; resize: vertical; line-height: 1.5; }
   .search.compact { flex: 1 1 0; width: auto; }
   .cat-chip { padding: 7px 12px; font-size: 13px; }
 }
+/* ───── Șablonul unic al paginii (Cristian, 12 dec 23:55: „regândește total interfața”) ─────
+   Bara de sus: fundalul pe toată lățimea, conținutul în același container ca pagina (max 1200 px, aceleași margini),
+   deci logoul, meniul și butoanele se aliniază cu titlul și cu cardurile. Înapoi: legătura „‹ părinte” din pagină. */
+.topbar { padding: 16px 0; display: block; }
+.topbar-inner { max-width: 1200px; margin: 0 auto; padding: 0 40px; display: flex; align-items: center; gap: 16px; }
+.topbar-inner .nav { margin-left: 8px; }
+.crumb { display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent; cursor: pointer; padding: 4px 0; margin: 0 0 8px -2px; color: var(--royal); font-size: 15px; font-weight: 500; }
+.crumb:hover { text-decoration: underline; }
+@media (max-width: 720px) {
+  .topbar { padding: 12px 0; }
+  .topbar-inner { padding: 0 16px; gap: 10px; }
+}

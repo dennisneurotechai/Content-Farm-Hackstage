@@ -30,7 +30,6 @@ export default function Avatare() {
     <>
       <div className="title-row">
         <div><h1>Avatare</h1></div>
-        <div className="title-actions"><Link to="/avatare/nou" className="btn btn-primary">+ Avatar</Link></div>
       </div>
       <label className="search"><Icon name="search" size={18} /><input type="search" aria-label="Caută un avatar" placeholder="Caută un avatar" value={q} onChange={(e) => setQ(e.target.value)} /></label>
 
