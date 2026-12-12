@@ -13,6 +13,7 @@ Orele lui Cristian dinainte de 13:45 au fost corectate la 13:45 după orele comm
 
 ## Jurnal
 
+- Sâm 16:30 · Dennis · scenariul regizat al clipului-vedetă cu Selly și Dizo (`docs/research/scenariu-evadare-selly.md`, 8 cadre, omagiu de structură fără elemente din serial); brief-ul din aplicație primește tratamentul și rolurile · Cristian: pentru K1, materialul de test îl filmăm noi la eveniment (conversație cu acord), cheia Anthropic ți-o dă Dennis pe privat
 - Sâm 16:20 · Răzvan · design: paginile noi verificate vizual pe canvasul Neurotech (desktop și mobil); pe Clipping mobil, un singur buton pe moment, ca să încapă · nimic pentru ceilalți
 - Sâm 16:17 · Răzvan · canvasul de design mutat pe contul Neurotech: https://claude.ai/artifact/T1UrQdUTD6EL2ZR9KFwP1n, cu toate cele 59 de planșe, inclusiv paginile noi (Trenduri, Clipping, Scurtmetraj, Setări) · Dennis: acesta e linkul de urmărit de acum; cel vechi rămâne pe contul personal
 - Sâm 16:10 · Răzvan · design: paginile noi din `docs/feedback-ui-1524.md` (16–19), desktop + mobil, după regulile noi (titlu fără descriere, „+” pe rândul titlului, căutare lată, filtru ca iconiță, profil cerc): Trenduri, Clipping din emisiuni (contractul K1: link sau fișier, drepturi, 3 stiluri de subtitrări, momente → `clips`), Scurtmetraj AI, Setări complete; sursele în `docs/design/ecrane/` · Dennis: le vezi pe canvas după ce îl partajez pe contul Neurotech; Cristian: ecranul Clipping așteaptă `clip.extract`
