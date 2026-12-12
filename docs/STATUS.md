@@ -13,6 +13,7 @@ Format pentru jurnal: `- Sâm 11:42 · Cristian · ce s-a schimbat · ce înseam
 
 ## Jurnal
 
+- Sâm 10:52 · Dennis · `docs/10-productie-video.md`: fluxul pe cadru și testul Kling 4 / Seedance 2.5 / Veo 3.1 pornit · `engine/` face și cadrele-cheie (job `keyframe`); Cristian: `jobs.type` primește `keyframe` și `avatar_sheet`
 - Sâm 10:42 · Dennis · proiectul Supabase există: `docfztvbvctrnqzhnsqt`, eu-west-1, organizația „HackStage Content Farm” · Cristian, Răzvan: acceptați invitația din email; Cristian aplică migrarea M1 aici
 - Sâm 10:45 · Cristian · serviciul `content-farm-worker` instalat și activat pe lab; pornește când apare `worker/.env` cu credențialele Supabase · nimic de făcut pentru ceilalți
 - Sâm 10:40 · Cristian · migrarea 1 (12 tabele, coada `claim_job`/`finish_job`, RLS, bucket `media`) și workerul în `worker/`, testate pe Postgres local · se aplică pe Supabase când vin credențialele; pentru joburi: `insert into jobs (type, input)`, iar workerul ia doar `noop`/`montage.*`/`publish.*`/`metrics.collect`; detalii în `docs/DECISIONS.md` 10:35
