@@ -75,14 +75,19 @@ export function scenes(cuts: number[], dur: number): [number, number][] {
 }
 
 /**
- * Cadrajul 9:16 pe o scenă: colțul din stânga (pixeli în sursă), centrat pe mediana centrelor feței celei mai mari
- * din fiecare probă; fără fețe, pe centru. srcW, srcH: mărimea sursei.
+ * Cadrajul 9:16 al unei scene: x-ul colțului din stânga. Pe fiecare eșantion, centrul grupului de fețe principale dacă încap
+ * toate în lățimea 9:16 (doi oameni apropiați intră amândoi întregi), altfel centrul celei mai mari; apoi mediana pe eșantioane.
+ * Fără fețe: centrul cadrului.
  */
 export function cropX(faces: Face[], srcW: number, srcH: number): number {
   const cw = Math.min(srcW, Math.round((srcH * 9) / 16));
-  const byT = new Map<number, Face>();
-  for (const f of faces) { const k = f.t ?? 0; const cur = byT.get(k); if (!cur || f.w * f.h > cur.w * cur.h) byT.set(k, f); }
-  const centers = [...byT.values()].map((f) => (f.x + f.w / 2) * srcW).sort((a, b) => a - b);
+  const centers: number[] = [];
+  for (const fs of mainFaces(faces).values()) {
+    const left = Math.min(...fs.map((f) => f.x)) * srcW, right = Math.max(...fs.map((f) => f.x + f.w)) * srcW;
+    const big = fs.reduce((a, b) => (b.w * b.h > a.w * a.h ? b : a));
+    centers.push(right - left <= cw ? (left + right) / 2 : (big.x + big.w / 2) * srcW);
+  }
+  centers.sort((a, b) => a - b);
   const cx = centers.length ? centers[Math.floor(centers.length / 2)] : srcW / 2;
   return Math.round(Math.max(0, Math.min(srcW - cw, cx - cw / 2)));
 }

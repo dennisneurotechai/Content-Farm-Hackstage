@@ -31,6 +31,10 @@ test('scenele și cadrajul: un cadraj pe scenă, pe fața cea mai mare; fără f
   // 1920x1080: cadrajul are 608 px lățime; fața mare la x 0,7
   assert.equal(cropX([{ t: 1, x: 0.65, y: 0.2, w: 0.1, h: 0.2 }, { t: 1, x: 0.1, y: 0.2, w: 0.02, h: 0.03 }], 1920, 1080), 1040);   // centrul feței 1344 px, minus jumătate din 608
   assert.equal(cropX([], 1920, 1080), 656);
+  // doi oameni apropiați (încap amândoi în 608 px), cel mai mare alternează: crop pe grup, nu între ei pe jumătate
+  const pair = [1, 2, 3, 4].flatMap((t) => [{ t, x: 0.40, y: 0.2, w: t % 2 ? 0.08 : 0.07, h: 0.2 }, { t, x: 0.55, y: 0.2, w: t % 2 ? 0.07 : 0.08, h: 0.2 }]);
+  const x = cropX(pair, 1920, 1080);
+  assert.ok(x <= 0.40 * 1920 && x + 608 >= 0.63 * 1920, `ambele fețe întregi în cadraj (x=${x})`);
   assert.equal(cropX([{ x: 0.98, y: 0, w: 0.02, h: 0.1 }], 1920, 1080), 1312);   // lipit de margine
   assert.equal(cropExpr([{ start: 0, x: 100 }, { start: 4.2, x: 300 }]), 'if(lt(t\\,4.200)\\,100\\,300)');
 });
