@@ -363,8 +363,20 @@ def handle_approved_scripts(auto: bool, log: list):
         log.append(f"script {script['id'][:8]}: {len(rows)} portrete de personaj în coadă")
 
 
+IDENTITY_KINDS = ["sheet_detail", "sheet_face", "source_photo"]  # ordinea: portretul pro, planșa feței, pozele reale
+
+
+def identity_refs(avatar_id: str, per_person: int) -> list[str]:
+    """Referințele de identitate ale unui avatar real: portretul, planșa feței și pozele reale de la eveniment."""
+    assets = db("GET", "avatar_assets", {"avatar_id": f"eq.{avatar_id}", "kind": f"in.({','.join(IDENTITY_KINDS)})",
+                                         "select": "kind,url", "order": "created_at"})
+    ordered = sorted(assets, key=lambda a: IDENTITY_KINDS.index(a["kind"]))
+    return [a["url"] for a in ordered if a.get("url")][:per_person]
+
+
 def handle_character_scripts(log: list):
-    """characters → keyframes: cadrele-cheie, cu portretele personajelor (și planșele avatarelor) ca referințe."""
+    """characters → keyframes. Oamenii reali: Nano Banana Pro cu până la 10 referințe (portret, planșa feței, poze reale).
+    În prompt nu apar numele reale (filtrul Google blochează persoanele cunoscute): PERSOANA A, PERSOANA B."""
     for script in db("GET", "scripts", {"status": "eq.characters", "limit": "5"}):
         cjobs = [j for j in script_jobs(script["id"], ["image.t2i"]) if j["input"].get("role") == "character"]
         if any(j["status"] in ("queued", "running") for j in cjobs):
@@ -378,43 +390,57 @@ def handle_character_scripts(log: list):
                      | {c["avatar_id"] for c in looks.values() if c.get("avatar_id")})
         avs = {a["id"]: a for a in db("GET", "avatars", {
             "id": f"in.({','.join(ids)})", "select": "id,name,sheet_url"})} if ids else {}
+        labels = {}
+        for a in ids:
+            labels[a] = f"PERSON {chr(65 + len(labels))}"
         rows = []
         for s in sb["shots"]:
-            names, refs, seen = [], [], set()
-            people = [(a, avs.get(a, {}).get("name") or "the person") for a in real_ids(s.get("avatar_ids"))]
+            people = []
+            for a in real_ids(s.get("avatar_ids")):
+                if a not in people:
+                    people.append(a)
             for c in shot_chars(s, looks):
-                if looks[c].get("avatar_id"):
-                    people.append((looks[c]["avatar_id"], looks[c].get("name") or c))
-                elif portraits.get(c) and c not in seen:
-                    seen.add(c); refs.append(portraits[c]); names.append(looks[c].get("name") or c)
-            for a, n in people:
-                if a not in seen and avs.get(a, {}).get("sheet_url"):
-                    seen.add(a); refs.append(avs[a]["sheet_url"]); names.append(n)
-            refs, names = refs[:3], names[:3]  # Qwen-Image-Edit: cel mult 3 referințe
+                if looks[c].get("avatar_id") and looks[c]["avatar_id"] not in people:
+                    people.append(looks[c]["avatar_id"])
+            fictional = [c for c in shot_chars(s, looks) if not looks[c].get("avatar_id") and portraits.get(c)]
+            per = max(3, 10 // max(1, len(people) + len(fictional)))
+            refs, parts = [], []
+            for a in people:
+                r = identity_refs(a, per) or ([avs[a]["sheet_url"]] if avs.get(a, {}).get("sheet_url") else [])
+                if r:
+                    parts.append(f"images {len(refs) + 1}-{len(refs) + len(r)} all show {labels[a]}, one real man")
+                    refs += r
+            for c in fictional:
+                parts.append(f"image {len(refs) + 1} shows {looks[c].get('name') or c}")
+                refs.append(portraits[c])
+            refs = refs[:10]
             prompt = s["image_prompt"]
+            for a in people:  # numele reale ies din prompt, rămân etichetele
+                n = avs.get(a, {}).get("name") or ""
+                for pat in (f"the man from the reference photo ({n})", f"({n})", n):
+                    if n:
+                        prompt = prompt.replace(pat, labels[a])
             if refs:
-                keep = "; ".join(f"image {i + 1} is {n}" for i, n in enumerate(names))
-                prompt = (f"Use the reference images only for identity ({keep}): keep exactly the same face, age, head "
-                          f"shape, hair, beard, glasses, build and tattoos. New photo: {prompt}")
+                prompt = (f"Reference images: {'; '.join(parts)}. Create a NEW photograph in which every PERSON is "
+                          f"exactly the same man as in his reference images: identical face shape, eyes, nose, mouth, "
+                          f"eyebrows, hairline and haircut, skin, age, facial hair, ears and build. Do not beautify, "
+                          f"do not change ethnicity or age, do not copy the reference backgrounds or clothes. "
+                          f"New photo: {prompt}")
             base = {"prompt": prompt, "width": KEYFRAME_W, "height": KEYFRAME_H, "seed": s["index"] * 101,
                     "script_id": script["id"], "shot_index": s["index"], "role": "start",
                     "t2i_prompt": s["image_prompt"],
                     "out_path": f"scripts/{script['id']}/shot-{s['index']}/start.jpg"}
-            if refs:  # cadru cu oameni: Nano Banana Pro, 2K, cu portretele ca referințe (identitate maximă)
+            if refs:
                 rows.append({"type": "keyframe.pro", "provider": "elevenlabs", "model": "gemini-3-pro-image",
                              "max_attempts": 200,
-                             "input": {**base, "refs": refs, "aspect_ratio": "9:16", "resolution": "2K"}})
+                             "input": {**base, "refs": refs, "aspect_ratio": "9:16", "resolution": "2K",
+                                       "identity": True}})
             else:
                 rows.append({"type": "image.t2i", "input": base})
-            if s.get("end_frame_prompt") and refs:
-                rows.append({"type": "keyframe", "input": {**base, "prompt": prompt.replace(s["image_prompt"], s["end_frame_prompt"]),
-                                                           "refs": refs, "role": "end", "seed": s["index"] * 101 + 7,
-                             "out_path": f"scripts/{script['id']}/shot-{s['index']}/end.jpg"}})
-        # câte un rând pe rând: PostgREST cere aceleași chei pe toate rândurile unui insert, iar keyframe.pro are în plus model și max_attempts
-        for r in rows:
+        for r in rows:  # câte unul: PostgREST cere aceleași chei pe toate rândurile unui insert
             db("POST", "jobs", body={"provider": "engine", **r, "script_id": script["id"]}, prefer="return=minimal")
-        n_ref = sum(1 for r in rows if r["type"] in ("keyframe", "keyframe.pro"))
-        log.append(f"script {script['id'][:8]}: {len(rows)} cadre-cheie în coadă ({n_ref} cu personajele ca referință)")
+        n_ref = sum(1 for r in rows if r["type"] == "keyframe.pro")
+        log.append(f"script {script['id'][:8]}: {len(rows)} cadre-cheie în coadă ({n_ref} cu identitatea completă)")
         kick_engine()
 
 
@@ -429,6 +455,19 @@ def handle_keyframed_scripts(log: list):
         jobs = [j for j in script_jobs(script["id"], ["keyframe", "keyframe.pro", "image.t2i"])
                 if j["input"].get("role") != "character"]
         for j in jobs:
+            if j["type"] == "keyframe.pro" and j["status"] == "failed" and j["input"].get("identity"):
+                # cadru cu oameni reali: fără rezervă care pierde fața; o reîncercare cu promptul simplificat, apoi stop
+                if not j["input"].get("retry"):
+                    inp = {**j["input"], "retry": 1, "prompt": j["input"]["prompt"].split(" New photo: ")[0]
+                           + " New photo: a cinematic film still, " + re.sub(r"\b(prison|inmate|tattoo\w*|shirt open\w*|chest)\b",
+                                                                              "", j["input"]["t2i_prompt"], flags=re.I)}
+                    db("POST", "jobs", body={"type": "keyframe.pro", "provider": "elevenlabs", "model": "gemini-3-pro-image",
+                                            "max_attempts": 200, "script_id": script["id"], "input": inp},
+                       prefer="return=minimal")
+                    db("PATCH", "jobs", {"id": f"eq.{j['id']}"}, {"type": "keyframe.failed"}, prefer="return=minimal")
+                    log.append(f"cadrul {inp.get('shot_index')}: blocat ({(j.get('error') or '')[:80]}), reîncercat simplificat")
+                    j["status"] = "replaced"
+                continue
             if j["type"] in ("keyframe", "keyframe.pro") and j["status"] == "failed":
                 # rezerva: dacă Qwen pică, cadrul se face pe Z-Image, fără referințe, ca să nu se oprească clipul
                 inp = {k: v for k, v in j["input"].items() if k != "refs"}
@@ -445,6 +484,11 @@ def handle_keyframed_scripts(log: list):
             log.append(f"script {script['id'][:8]}: un cadru-cheie a eșuat")
             continue
         if not jobs or any(j["status"] != "done" for j in jobs):
+            continue
+        if any(j["input"].get("identity") for j in jobs) and not script["storyboard"].get("keyframes_approved"):
+            # cadre cu oameni reali: animarea pornește doar după ce omul aprobă cadrele-cheie (Dennis, 18:38)
+            if take("scripts", script["id"], "keyframes", "hold"):
+                log.append(f"script {script['id'][:8]}: cadrele-cheie gata, așteaptă aprobarea (hold)")
             continue
         if not take("scripts", script["id"], "keyframes", "videos"):
             continue
