@@ -8,11 +8,12 @@ Orele lui Cristian dinainte de 13:45 au fost corectate la 13:45 după orele comm
 | --- | --- | --- | --- | --- |
 | Dennis | `pipeline/` scris, de publicat pe Modal și testat cu un brief; testul Qwen-Image-Edit pe H100 | Specificațiile 09 (avatar) și 10 (producția video, router) | `pipeline/`: creierul și routerul | |
 | Cristian | M2d–M2g și M3c gata; următorul: muzica (când sunt piese) și E3 | M1 schema + worker pe lab; M2 montaj (subtitrări, text, muzică, eticheta AI, variante, J-cut / L-cut); M3 publicare Blotato (prima postare TikTok privată, 12:32), linkul urmărit, cifrele din oră în oră; D2 exportul `montage.export_xml` | Primul clip real din `pipeline/` montat și publicat; E3 la predare | Un Premiere pe care să deschidem pachetul |
-| Răzvan | `web/` live pe https://content-farm-eal.pages.dev, deploy automat la push în `web/` | M4 design; S2, A5, B5, C2 în cod; notificări, setări, joburi, documentare; Cloudflare Pages `content-farm` (contul lui Dennis, legat de GitHub) | Primul brief trimis din formular; testul pe telefon | Redirect URLs în Supabase Auth pentru linkul pe email (admin Supabase) |
+| Răzvan | `web/` live pe https://hackstage.neurotechagency.net (și content-farm-eal.pages.dev), deploy automat la push în `web/` | M4 design; S2, A5, B5, C2 în cod; notificări, setări, joburi, documentare; Cloudflare Pages `content-farm` (contul lui Dennis, legat de GitHub) | Primul brief trimis din formular; testul pe telefon | |
 | Iulian | Organizatori, materiale, juriu | | | |
 
 ## Jurnal
 
+- Sâm 14:35 · Răzvan · verificat: `hackstage.neurotechagency.net` e domeniu activ pe proiectul Pages `content-farm` (CNAME spre content-farm-eal.pages.dev), aplicația și rutele interne răspund 200 · toți: linkul de prototip pentru juriu e https://hackstage.neurotechagency.net
 - Sâm 14:57 · Cristian · Dennis a confirmat: `sfx_prompt` (engleză) e obligatoriu pe fiecare cadru, din primul storyboard nou (clipul-vedetă cu Selly și Dizo); `a880b631` rămâne cu prompturile date de Cristian. Montajul cumpără singur efectele pentru clipul-vedetă, fără alt pas
 - Sâm 15:00 · Dennis · `pipeline/`: storyboard-ul are acum `shots[].sfx_prompt` (efectele în engleză, obligatoriu pe fiecare cadru), cum a cerut Cristian pentru `sfx.generate` · Cristian: storyboard-urile noi au câmpul; `a880b631` rămâne cu prompturile tale
 - Sâm 14:55 · Dennis · `pipeline/`: `QUALITY=veo` (Veo 3.1 la 1080p pe toate cadrele, Veo Fast ca rezervă) pentru prima încercare a clipului-vedetă; planșele lui Selly refăcute (v2, fără cercei, 50 de pași) plus portrete de față pentru Selly și Dizo · nimic pentru ceilalți
