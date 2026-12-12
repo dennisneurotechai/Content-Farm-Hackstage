@@ -6,13 +6,14 @@ Format pentru jurnal: `- Sâm 11:42 · Cristian · ce s-a schimbat · ce înseam
 
 | Om | În lucru | Gata | Urmează | Blocat de |
 | --- | --- | --- | --- | --- |
-| Dennis | Instalarea `engine/` pe Modal; verdictul testului video | Specificațiile 09 (avatar) și 10 (producția video, router) | `pipeline/`: creierul și routerul | |
+| Dennis | `pipeline/`: creierul și routerul; testul Qwen-Image-Edit pe H100 | Specificațiile 09 (avatar) și 10 (producția video, router) | `pipeline/`: creierul și routerul | |
 | Cristian | M3: publicarea (Blotato) și cifrele | M1: schema aplicată pe Supabase (migrările 1 și 2), workerul rulează pe lab, proba `noop` trecută | M2 subtitrări, muzică, eticheta AI; M3 publicarea | |
 | Răzvan | A5: login echipă (Supabase Auth, rute protejate), apoi Brief nou și Clipuri, după designul aprobat | M5: schelet `web/`; M4: design aprobat de Dennis (`docs/design/`), logo | B5: Storyboard, Avatare, Aprobare clip; C2: Cifre | Variabilele Supabase în Cloudflare (Dennis) |
 | Iulian | Organizatori, materiale, juriu | | | |
 
 ## Jurnal
 
+- Sâm 12:10 · Dennis · **`engine/` merge:** publicat pe Modal, primul job `image.t2i` din coadă a ieșit `done` (Z-Image Turbo, 864×1536, 5,9 s GPU, 0,0032 $); prima pornire a durat ~2 min (descărcarea modelului). Endpointul `kick`: https://dennis-99858--content-farm-engine-kick.us-east.modal.run · `pipeline/` poate trimite joburi de imagine; urmează testul `image.edit` / `avatar.sheet` cu Qwen-Image-Edit pe H100
 - Sâm 13:45 · Cristian · corecție: cheia Blotato o pune Cristian pe lab (Dennis nu are acces la `worker/.env`) · Dennis: cheia o dai lui Cristian pe privat
 - Sâm 13:40 · Cristian · M3 scris și testat: `publish/` (clientul Blotato, textul, linkul cu UTM, cifrele) + joburile `publish.post` și `metrics.collect` în worker; migrarea 4: aprobarea clipului pune singură publicarea, `pg_cron` cere cifrele din oră în oră; teste: publish 7/7, worker 24/24 · **Răzvan:** butonul Aprobă = `update clips set status='approved', approved_by=...`; restul e automat; ecranul Cifre: ultimul rând din `metrics` pe postare. **Dennis:** am nevoie de cheia API Blotato (plan plătit; trial-ul nu are API) și de contul Instagram profesional + contul TikTok de test conectate în Blotato; cheia i-o dai lui Cristian pe privat, el o pune pe lab în `worker/.env` (nu în repo, nu pe grup); până atunci publicările așteaptă în coadă
 - Sâm 13:10 · Cristian · linkul urmărit spre bilet, live: migrarea 3 (`links`, `clicks`, vederea `post_clicks`) și funcția Edge `go` (302 spre bilet, notează clicul și platforma, fără date personale); probat pe proiect: 302 + clic notat, cod greșit 404 · Răzvan: clicurile pe postare din `post_clicks` (sau `metrics.clicks`, completat de M3) pentru ecranul Cifre
