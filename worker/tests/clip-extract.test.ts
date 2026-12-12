@@ -63,7 +63,7 @@ describe('clip.extract', () => {
     const moments = r.output.moments as { title: string; start_s: number; end_s: number }[];
     expect(moments.map((m) => m.title)).toEqual(['Primul', 'Al doilea']);                 // cel suprapus a ieșit
     expect(moments[0].start_s).toBe(1.85);                                                // pe cuvântul de la 2 s
-    expect(r.costUsd).toBe(0.05);
+    expect(r.costUsd).toBe(0.1);                                          // 2 momente din 5 cerute: încă o cerere (aceeași simulare)
     const sb = f.calls.scripts[0] as { source_footage: boolean; title: string; caption: string; source: { rights: string; start_s: number }; shots: { on_screen_text: string; duration_s: number }[]; cta: unknown };
     expect(sb.source_footage).toBe(true); expect(sb.caption).toBe('Text 1'); expect(sb.cta).toEqual({ text: 'Bilete' });
     expect(sb.source.rights).toMatch(/Global Records/); expect(sb.shots[0].on_screen_text).toBe('Uite ce zice');
@@ -94,7 +94,7 @@ describe('clip.extract', () => {
   it('format și avoid: rețeta ajunge la Claude, momentele din intervalele folosite ies', async () => {
     const f = fakes(); let seen: { format?: string; avoid?: [number, number][] } = {};
     const h = clipExtract({ ...f, tmpDir: WORK, log: () => {}, transcribe: async () => ({ text: '', segments }),
-      pick: async (_t, o) => { seen = o; return { cost_usd: 0, moments: [
+      pick: async (_t, o) => { if (!seen.format) seen = o; return { cost_usd: 0, moments: [
         { start_s: 2.2, end_s: 20, title: 'vechi', hook: 'h', headline: 'x', class: 'amuzant', caption: 'c', why: 'w' },
         { start_s: 40.1, end_s: 58, title: 'nou', hook: 'h', headline: 'x', class: 'amuzant', caption: 'c', why: 'w' }] }; } });
     const r = await h(job({ file: 'uploads/episod.mp4', rights: 'Selly', format: 'no context', avoid: [[0, 25]] }));
@@ -128,5 +128,19 @@ describe('clip.extract', () => {
     await h(job({ file: 'uploads/episod.mp4', rights: 'Selly', preset: 'vertical' }));
     expect((f.calls.scripts[0] as { preset: string }).preset).toBe('vertical');
     expect(f.calls.jobs.map((j) => j.input.variant)).toEqual(['headline', 'signature', 'clean']);
+  }, 120_000);
+
+  it('Claude dă mai puține momente decât s-au cerut: încă o cerere pentru rest, cu cele alese de evitat', async () => {
+    const f = fakes(); const asks: { count: number; avoid?: [number, number][] }[] = [];
+    const h = clipExtract({ ...f, tmpDir: WORK, log: () => {},
+      transcribe: async () => ({ text: '', segments }),
+      pick: async (_t, o) => { asks.push({ count: o.count, avoid: o.avoid }); return asks.length === 1
+        ? { cost_usd: 0.1, moments: [{ start_s: 2.2, end_s: 20, title: 'Unu', hook: 'h', headline: 'Un *a*', caption: 'c', why: 'w' }] }
+        : { cost_usd: 0.1, moments: [{ start_s: 3, end_s: 19, title: 'Dublură', hook: 'h', caption: 'c', why: 'w' }, { start_s: 40.1, end_s: 58, title: 'Doi', hook: 'h', headline: 'Doi *b*', caption: 'c', why: 'w' }] }; } });
+    const r = await h(job({ file: 'uploads/episod.mp4', rights: 'Selly', count: 5 }));
+    expect(asks.map((a) => a.count)).toEqual([5, 4]);
+    expect(asks[1].avoid).toEqual([[1.85, expect.any(Number)]]);
+    expect((r.output.moments as { title: string }[]).map((m) => m.title)).toEqual(['Unu', 'Doi']);
+    expect(r.costUsd).toBeCloseTo(0.2);
   }, 120_000);
 });

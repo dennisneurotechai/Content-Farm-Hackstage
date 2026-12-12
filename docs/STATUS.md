@@ -13,6 +13,7 @@ Orele lui Cristian dinainte de 13:45 au fost corectate la 13:45 după orele comm
 
 ## Jurnal
 
+- Sâm 18:57 · Cristian · `clip.extract`: dacă Claude dă mai puține momente decât s-au cerut (s-a întâmplat: 1 din 5), mai cere o dată restul, cu cele alese marcate de evitat; costul se adună
 - Sâm 18:53 · Cristian · Clipping vertical pe episodul lui Selly (`20a81143`, 5 momente × 3 variante): crop pe vorbitor corect în scenele cu doi oameni; găsit și reparat: în cadrul larg cu doi oameni care încap amândoi, crop-ul stătea între ei (mediana fețelor mari) → acum se centrează pe grup. Refac setul vertical
 - Sâm 18:45 · Cristian · **CC3 complet: crop pe vorbitorul activ** în presetul vertical, după mișcarea gurii (`analyze.py mouth`); testat pe 53 s reale din episodul lui Selly: în 5 scene cu doi oameni cadrul stă pe cel care vorbește. Teste: worker 54, montage 64. Rulez un clipping vertical pe episod pentru verificare
 - Sâm 18:50 · Dennis · pipeline, identitatea: cadrele cu oameni reali primesc până la 10 referințe (portretul pro, planșa feței, pozele reale de la eveniment), numele reale scoase din prompt (PERSON A / B, filtrul Google); fără rezervă tăcută pe Z-Image: un cadru blocat se reîncearcă o dată simplificat, apoi scriptul se oprește; animarea pornește doar după aprobarea cadrelor-cheie (`storyboard.keyframes_approved`), până atunci scriptul stă pe `hold`

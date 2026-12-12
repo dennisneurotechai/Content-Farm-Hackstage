@@ -58,9 +58,18 @@ export function clipExtract(d: ClipExtractDeps): Handler {
       const words = speech.segments.flatMap((s) => s.words ?? []);
       if (words.length < 20) throw new Error('clip.extract: prea puțină vorbire în episod');
       const avoid = Array.isArray(job.input.avoid) ? (job.input.avoid as [number, number][]) : [];   // intervale deja tăiate din episod
-      const picked = await d.pick(transcriptForPrompt(speech.segments), { title: job.input.title as string | undefined, count, durationS: p.duration_s,
-        format: job.input.format as string | undefined, avoid });
-      const moments = snapMoments(picked.moments, words, p.duration_s).filter((m) => !avoid.some(([a, b]) => m.start_s < b && m.end_s > a));
+      const ask = (n: number, skip: [number, number][]) => d.pick(transcriptForPrompt(speech.segments),
+        { title: job.input.title as string | undefined, count: n, durationS: p.duration_s, format: job.input.format as string | undefined, avoid: skip });
+      const picked = await ask(count, avoid);
+      let moments = snapMoments(picked.moments, words, p.duration_s).filter((m) => !avoid.some(([a, b]) => m.start_s < b && m.end_s > a));
+      if (moments.length < count) {                                     // Claude a dat mai puține: încă o cerere pentru rest, fără cele alese
+        const taken = [...avoid, ...moments.map((m) => [m.start_s, m.end_s] as [number, number])];
+        const more = await ask(count - moments.length, taken);
+        picked.cost_usd += more.cost_usd; picked.moments.push(...more.moments);
+        const extra = snapMoments(more.moments, words, p.duration_s).filter((m) => !taken.some(([a, b]) => m.start_s < b && m.end_s > a));
+        moments = [...moments, ...extra].sort((a, b) => a.start_s - b.start_s).slice(0, count);
+        log(`clip.extract ${job.id}: a doua cerere, ${extra.length} momente în plus`);
+      }
       if (!moments.length) throw new Error(`clip.extract: niciun moment valid din ${picked.moments.length} propuse`);
       const out: Record<string, unknown>[] = [];
       for (const [i, m] of moments.entries()) {
