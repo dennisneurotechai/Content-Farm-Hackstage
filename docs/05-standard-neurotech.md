@@ -19,6 +19,16 @@ Versiunea scurtă a standardului intern, pentru oricine lucrează în acest repo
 - Cod: repo GitHub privat, deploy automat la push pe main.
 - Lovable nu se folosește.
 
+## Procedura de design (obligatorie, înainte de cod)
+
+1. **Claude Design întâi.** Fiecare ecran, dropdown, filtru și pop-up, plus pașii intermediari ai fiecărui proces, în variantă Desktop și Mobile. Prompt inițial: canvas unic, exact 2 frame-uri alăturate (Desktop 1440 × auto, Mobile 390 × auto), înălțime continuă.
+2. **Aprobare.** Dennis aprobă designul. Abia apoi se scrie cod.
+3. **Cod.** Înainte să implementezi un ecran, deschizi artboard-ul lui (captura din `docs/design/`), inclusiv pe cel Desktop. Layoutul desktop nu se deduce din cel de mobil.
+4. **Verificare.** Testezi în browser real, cu screenshot cu date de test, pe mobil și desktop, înainte să spui că e gata. Pe telefon gândești interacțiunea completă: tastatura iOS, pop-up-urile.
+5. **Deploy.** Push pe GitHub, Cloudflare face build. Verifici pe URL-ul live că build-ul chiar s-a terminat.
+
+Textul integral al standardului: `docs/05b-standard-neurotech-complet.md`.
+
 ## Design (interfața)
 
 - Direcția: Apple, niciodată Android, niciodată „vibe coded” (șablon generic de carduri și checklisturi).

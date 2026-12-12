@@ -16,7 +16,8 @@ Un sistem AI care duce un brief până la clipul publicat: avatar digital, trend
 | `docs/02-plan.md` | Arhitectura, pașii, contractele de date, planul pe ore, demo-ul |
 | `docs/03-tasks.md` | Task-urile pe oameni, cu criterii de „gata” și dependențe |
 | `docs/04-hero-clip.md` | Clipul-vedetă: fișa temei „evadare”, stilul vizual, storyboard-ul |
-| `docs/05-standard-neurotech.md` | Cum lucrăm la Neurotech: stil, design, reguli |
+| `docs/05-standard-neurotech.md` | Cum lucrăm la Neurotech: procedura de design, stil, reguli (rezumat) |
+| `docs/05b-standard-neurotech-complet.md` | Standardul Neurotech integral: fluxul Claude Design → cod → GitHub → Cloudflare, toate regulile de UI |
 | `docs/06-descoperiri.md` | **Ce am aflat din testele de vineri:** furnizorul, costurile măsurate, capcanele, personajele consistente. Citește-l înainte de orice prompt sau model |
 | `docs/07-motor-imagini.md` | Motorul nostru de imagini (Z-Image pe Modal): deciziile testate, cum îl rescriem în `engine/`, piesa nouă pentru fișa de avatar |
 | `docs/00-start.md` | Pornirea de sâmbătă, 08:00–10:15, pas cu pas, cum rămânem sincroni și promptul de start pentru Claude-ul fiecăruia |

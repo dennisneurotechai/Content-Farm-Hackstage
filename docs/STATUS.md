@@ -13,4 +13,5 @@ Format pentru jurnal: `- Sâm 11:42 · Cristian · ce s-a schimbat · ce înseam
 
 ## Jurnal
 
+- Sâm 10:18 · Dennis · procedura de design și standardul Neurotech integral adăugate în `docs/05*` · Răzvan: designul se face și se aprobă în Claude Design înainte de cod
 - Sâm 10:12 · Dennis · repo creat (`Content-Farm-Hackstage`), primul commit cu contextul complet în `docs/` · de acum se scrie cod; fiecare clonează și pornește cu mesajul lui din `docs/00-start.md`
