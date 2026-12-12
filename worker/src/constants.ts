@@ -21,3 +21,8 @@ export const SFX = {
   minS: 0.5, maxS: 30, marginS: 1, defaultS: 4,
   pathPrefix: 'sfx',                 // media/scripts/<script_id>/sfx/shot-<n>-<timp>.mp3
 } as const;
+
+/** Alegerea momentelor din emisiuni (K1): Claude pe transcriere, cu ieșire structurată; prețul Opus 5.5 ca la EDIT_CLAUDE. */
+export const CLIP_CLAUDE = { model: 'claude-opus-5-5', effort: 'medium', maxTokens: 8000, usdPerMTokIn: 4, usdPerMTokOut: 20 } as const;
+/** Variantele fiecărui moment: varianta → stilul subtitrărilor (K1). */
+export const CLIP_VARIANTS = { A: 'block', B: 'word', C: 'karaoke' } as const;

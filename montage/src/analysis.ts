@@ -19,12 +19,12 @@ import type { Face } from './placement.ts';
 const run = promisify(execFile);
 const ROOT = fileURLToPath(new URL('../', import.meta.url));            // montage/
 
-/** Rulează o comandă din py/analyze.py și întoarce JSON-ul ei. */
-async function py<T>(cmd: string, file: string, start: number, dur: number): Promise<T> {
+/** Rulează o comandă din py/analyze.py și întoarce JSON-ul ei (timeoutMs: transcrierea unui episod întreg are nevoie de mai mult). */
+export async function py<T>(cmd: string, file: string, start: number, dur: number, timeoutMs: number = PY.timeoutMs): Promise<T> {
   const python = join(ROOT, PY.python);
   if (!existsSync(python)) throw new Error('lipsește montage/.venv: rulează bash montage/py/setup.sh');
   const { stdout } = await run(python, ['-I', join(ROOT, PY.script), cmd, file, String(start), String(dur), PY.language],
-    { timeout: PY.timeoutMs, maxBuffer: 16 * 1024 * 1024, env: { ...process.env, HF_HUB_DISABLE_TELEMETRY: '1' } });
+    { timeout: timeoutMs, maxBuffer: 256 * 1024 * 1024, env: { ...process.env, HF_HUB_DISABLE_TELEMETRY: '1' } });
   return JSON.parse(stdout) as T;
 }
 

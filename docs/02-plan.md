@@ -2,6 +2,14 @@
 
 Planul vizual complet, cu diagramele, e în documentul Claude „HackStage: planul de construcție Content Farm”. Fișierul acesta e versiunea pentru repo, pe care o citește Claude-ul fiecăruia.
 
+## Clipping din emisiuni (K1, jobul `clip.extract`)
+
+`jobs.input`: `{ url }` (YouTube etc., prin yt-dlp, cel mult 1080p) sau `{ file }` (cale în `media`, ex. `uploads/episod.mp4`, sub 50 MB); `rights` obligatoriu (fără el jobul e refuzat); opțional `title`, `count` (5–10, implicit 10), `cta: { text, url }`.
+
+Pași pe lab: descărcare → Whisper `large-v3-turbo` pe tot episodul, cu timpi pe cuvânt → Claude (`claude-opus-5-5`) alege momentele, cu titlu, hook și textul postării → codul le potrivește pe cuvinte (15–60 s, fără suprapuneri) → fiecare moment: scene găsite cu FFmpeg, un cadraj 9:16 fix pe scenă, centrat pe fața cea mai mare (YuNet), tăiat la 1080x1920 → script nou + asset video + `montage.render` A/B/C.
+
+Montajul pe filmare reală (`storyboard.source_footage: true`): fără head skip, fără tăierea cadrelor arse, tot fișierul; hook-ul stă 3,5 s; subtitrările din Whisper în stilul variantei (`block` = replica, `word` = un cuvânt odată, `karaoke` = replica cu cuvântul rostit colorat); fără efecte sonore; eticheta „Clip ales și montat cu AI”. `jobs.output`: `moments[]` cu `script_id`, titlu, timpi, scene și joburile variantelor; costul = doar Claude.
+
 ## Ce livrăm duminică
 
 Un prototip care face drumul complet, live, în fața juriului:

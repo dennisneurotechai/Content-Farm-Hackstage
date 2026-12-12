@@ -1,0 +1,75 @@
+// Handlerul jobului clip.extract (K1, clipping din emisiuni): input { url } (YouTube etc., prin yt-dlp) sau { file } (cale în media,
+// ex. uploads/episod.mp4, sub 50 MB), plus opțional { title, count (5–10), cta, rights }. rights: cine deține drepturile (obligatoriu:
+// lucrăm doar pe conținut pentru care avem drept). Pași: descărcare → Whisper pe tot episodul → Claude alege momentele → potrivire pe cuvinte
+// → pentru fiecare moment: tăiere 9:16 cu cadraj pe față, script nou cu storyboard source_footage, asset video, joburi montage.render A/B/C
+// (subtitrări block / word / karaoke). Costul: doar Claude (restul rulează pe lab). Cine îl cere: interfața sau oricine scrie în jobs.
+import { mkdir, rm, stat } from 'node:fs/promises';
+import { join } from 'node:path';
+import { CLIPPING, MAX_UPLOAD_BYTES } from '../../../montage/src/constants.ts';
+import { probe } from '../../../montage/src/probe.ts';
+import { snapMoments, transcriptForPrompt } from '../../../montage/src/clipping.ts';
+import { cropPlan, cutVertical, downloadUrl, transcribeEpisode } from '../../../montage/src/clip-cut.ts';
+import { CLIP_VARIANTS } from '../constants.js';
+import type { ClipStore } from '../clip-store.js';
+import type { MomentPicker } from '../clip-claude.js';
+import type { MontageStore } from '../montage-store.js';
+import type { Handler } from '../types.js';
+
+export interface ClipExtractDeps {
+  clips: ClipStore; montage: MontageStore; pick: MomentPicker; tmpDir: string; log?: (m: string) => void;
+  transcribe?: typeof transcribeEpisode;                               // testele dau o transcriere fixă; implicit Whisper
+}
+
+export function clipExtract(d: ClipExtractDeps): Handler {
+  const log = d.log ?? console.log;
+  return async (job) => {
+    const url = job.input.url as string | undefined, file = job.input.file as string | undefined;
+    if (!url === !file) throw new Error('clip.extract: dă exact unul dintre url și file');
+    const rights = (job.input.rights as string | undefined)?.trim();
+    if (!rights) throw new Error('clip.extract: lipsește rights (cine deține drepturile pe emisiune); lucrăm doar pe conținut pentru care avem drept');
+    const count = Math.max(CLIPPING.minMoments, Math.min(CLIPPING.maxMoments, Number(job.input.count) || CLIPPING.maxMoments));
+    const dir = join(d.tmpDir, job.id);
+    await mkdir(dir, { recursive: true });
+    try {
+      const src = url ? await downloadUrl(url, dir) : join(dir, 'episod.mp4');
+      if (file) await d.montage.download(file, src);
+      const p = await probe(src);
+      if (!p.has_audio || !p.has_video || !p.width || !p.height) throw new Error('clip.extract: episodul trebuie să aibă imagine și sunet');
+      const t0 = Date.now();
+      const speech = await (d.transcribe ?? transcribeEpisode)(src, p.duration_s);
+      log(`clip.extract ${job.id}: Whisper pe ${speech.device ?? '?'}, ${Math.round(p.duration_s)} s în ${Math.round((Date.now() - t0) / 1000)} s`);
+      const words = speech.segments.flatMap((s) => s.words ?? []);
+      if (words.length < 20) throw new Error('clip.extract: prea puțină vorbire în episod');
+      const picked = await d.pick(transcriptForPrompt(speech.segments), { title: job.input.title as string | undefined, count, durationS: p.duration_s });
+      const moments = snapMoments(picked.moments, words, p.duration_s);
+      if (!moments.length) throw new Error(`clip.extract: niciun moment valid din ${picked.moments.length} propuse`);
+      const out: Record<string, unknown>[] = [];
+      for (const [i, m] of moments.entries()) {
+        const dur = Math.round((m.end_s - m.start_s) * 1000) / 1000;
+        const plan = await cropPlan(src, m.start_s, dur, p.width, p.height);
+        const cut = join(dir, `moment-${i + 1}.mp4`);
+        await cutVertical(src, m.start_s, dur, p.width, p.height, plan, cut);
+        if ((await stat(cut)).size > MAX_UPLOAD_BYTES) throw new Error(`moment ${i + 1}: fișierul depășește 50 MB`);
+        const scriptId = await d.clips.createScript({
+          kind: 'clipping', source_footage: true, label: CLIPPING.label, title: m.title, caption: m.caption,
+          ...(job.input.cta ? { cta: job.input.cta } : {}),
+          source: { url: url ?? null, file: file ?? null, start_s: m.start_s, end_s: m.end_s, rights, job_id: job.id }, why: m.why,
+          shots: [{ index: 1, duration_s: dur, on_screen_text: m.hook }],
+        });
+        const path = `scripts/${scriptId}/shot-1-clip.mp4`;
+        await d.montage.upload(path, cut, 'video/mp4');
+        await d.clips.insertAsset({ script_id: scriptId, shot_index: 1, kind: 'video', url: path,
+          meta: { source: 'clip.extract', start_s: m.start_s, end_s: m.end_s, crop: plan } });
+        const jobs: string[] = [];
+        for (const [variant, style] of Object.entries(CLIP_VARIANTS)) {
+          jobs.push(await d.clips.enqueue('montage.render', scriptId, { script_id: scriptId, variant, overrides: { subtitle_style: style, sfx: false } }));
+        }
+        out.push({ script_id: scriptId, title: m.title, hook: m.hook, start_s: m.start_s, end_s: m.end_s, scenes: plan.length, jobs });
+        log(`clip.extract ${job.id}: moment ${i + 1}/${moments.length} „${m.title}” ${m.start_s}–${m.end_s} s, ${plan.length} scene`);
+      }
+      return { output: { duration_s: p.duration_s, whisper_device: speech.device, proposed: picked.moments.length, moments: out }, costUsd: picked.cost_usd };
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  };
+}
