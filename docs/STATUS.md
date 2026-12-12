@@ -8,11 +8,12 @@ Format pentru jurnal: `- Sâm 11:42 · Cristian · ce s-a schimbat · ce înseam
 | --- | --- | --- | --- | --- |
 | Dennis | Instalarea `engine/` pe Modal; verdictul testului video | Specificațiile 09 (avatar) și 10 (producția video, router) | `pipeline/`: creierul și routerul | |
 | Cristian | M1: aplicarea migrării, când vin credențialele Supabase | Migrarea 1 scrisă și testată; workerul (`worker/`) pe lab | M2: montajul | Credențialele Supabase (P4) |
-| Răzvan | M4: design în Claude Design; M5: Cloudflare Pages | M5: schelet `web/` (navigare, client Supabase) | A5: Brief nou și Clipuri, după aprobarea designului | Variabilele Supabase în Cloudflare (Dennis) |
+| Răzvan | M5/A5: login echipă (Supabase Auth, rute protejate), apoi Brief nou (`briefs` + „+ Avatar” în `cast`) și Clipuri (`clips` + `jobs`, live) | M5: schelet `web/` (navigare, client Supabase) | B5: Storyboard cu aprobare, Avatare (ghid), Aprobare clip; C2: Cifre | Variabilele Supabase în Cloudflare (Dennis); capturile de design lipsesc din `docs/design/` |
 | Iulian | Organizatori, materiale, juriu | | | |
 
 ## Jurnal
 
+- Sâm 11:25 · Răzvan · iau M5/A5 pentru poarta de 14:00: login echipă, Brief nou, Clipuri cu statusul joburilor · Dennis, Cristian: conturile echipei se fac în Supabase Auth (înscrieri publice oprite); brief-urile noi intră în `briefs` cu `status = 'new'`
 - Sâm 11:15 · Dennis · `engine/` scris (Z-Image Turbo pe L40S, Qwen-Image-Edit-2511 pe H100), ia din `jobs` tipurile `image.t2i`, `image.edit`, `avatar.sheet`, `keyframe` prin `claim_job`/`finish_job`; netestat pe GPU încă · Cristian: workerul tău să nu ceară aceste tipuri; Răzvan: imaginile apar în `jobs.output.url` și, pentru planșe, în `avatar_assets`
 - Sâm 11:05 · Cristian · migrarea 2: `avatar_assets.kind` primește `voice_source` și `voice_sample` (testată împreună cu migrarea 1) · Dennis: `jobs.type` e text liber, deci `keyframe` și `avatar_sheet` merg fără migrare; ia-le doar din `engine/`, workerul de pe lab nu le cere
 - Sâm 10:50 · Cristian · CLI-ul Supabase 3.6.0 în `worker/` (local, `npx supabase`), pentru aplicarea migrărilor pe `docfztvbvctrnqzhnsqt` · nimic de făcut pentru ceilalți
