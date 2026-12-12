@@ -50,3 +50,24 @@ Reguli:
 - Omul poate schimba modelul pe un cadru din interfață, înainte de rulare.
 - Fiecare job scrie în `jobs` modelul, durata și costul real.
 - Pragurile se reglează după verdictul testului din 10:50.
+
+## Testul de modele din 12 dec, 23:30 (cerut de Dennis, rulat prin API de Cristian)
+
+Aceleași 3 cadre-cheie (A: Selly în celulă, F: fuge prin ploaie, H: la festival), promptul lui Dennis întocmai, 9:16, 1080p, sunet nativ. Rulat cu `worker/scripts/test-modele-video.ts` (configurarea în `test-modele-video.json`), pe contul ElevenLabs al lui Cristian. Clipurile: `media/teste/modele-video/`.
+
+**Ce acceptă API-ul (`flows/video`):** doar `creatify-aurora`, `creatify-aurora-2`, `veo-3.1-generate-001`, `veo-3.1-fast-generate-001`, `bytedance-seedance-v2`, `-v2-fast`, `-v2-mini`, `-v2.5`. Din lista cerută (Kling 4, Kling 2.5 Turbo, Seedance 2.5 Flash, Veo 3.1 Lite, LTX 2 Fast, MiniMax H3, Wan) **niciunul nu e în API**, doar în interfața Creative. Seedance (toate) e blocat pe cont: 403 `model_access_denied`, cere aprobare de la suportul ElevenLabs. Deci din `pipeline/` merge azi doar Veo.
+
+**Creditele:** se taxează la trimitere și se rambursează dacă moderarea blochează clipul. Măsurate din contorul contului.
+
+| Model | Cadru | Credite (6 s) | Fața | Mișcarea | Fizica | Nota |
+| --- | --- | --- | --- | --- | --- | --- |
+| Veo 3.1 Fast | A | 5 454 | parțial: când lasă capul în jos devine mai tânăr, îi apare mustață | viteză reală | ok | 3 |
+| Veo 3.1 Fast | F | 0 (rambursat) | blocat de moderare | – | – | – |
+| Veo 3.1 | A | 14 544 | da, stabilă pe tot clipul | viteză reală | ok; ploaia pe geam aproape statică | 4 |
+| Veo 3.1 | F | 0 (rambursat) | blocat de moderare | – | – | – |
+| Veo 3.1 | H | 14 544 | da | viteză reală | brățara apare pe ambele încheieturi; mulțimea, laserele și confetti ok | 4 |
+| Seedance 2.5 / 2 Fast | A, F | 0 | refuzat: model blocat pe cont | – | – | – |
+
+Durata: Veo primește doar 4, 6 sau 8 s, deci 5 s a devenit 6 s. Sunetul: ambianță fără voce la A, mulțime și muzică la H. H nu s-a rulat pe Veo Fast (fața s-a schimbat la A).
+
+**Concluzie:** din API, Veo 3.1 e singurul model de producție bun azi (fața și viteza reală, ≈ 2 400 de credite pe secundă). Cadrul F (alergare frontală, față mare) e blocat de moderare pe ambele Veo; trebuie un cadru-cheie mai larg sau din spate. Kling 4 și Seedance rămân doar dacă ElevenLabs deblochează Seedance pe cont sau dacă le rulăm manual în Creative.
