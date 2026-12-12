@@ -4,7 +4,7 @@ import { supabase } from './supabase'
 export type Presence = 'all' | 'occasional' | 'once'
 export type CastItem = { avatar_id: string; role: string; role_reference: string; presence: Presence }
 
-export type Avatar = { id: string; name: string; kind: 'fictional' | 'artist'; consent: unknown | null }
+export type Avatar = { id: string; name: string; kind: 'fictional' | 'artist'; consent: unknown | null; sheet_url?: string | null }   // sheet_url = portretul (fața din distribuție)
 /** Bifa „verificat” (VerifiedBadge): artist real cu acord scris. Singurul loc unde se decide. */
 export const isVerified = (a: { kind?: string | null; consent?: unknown } | null | undefined) => !!a && a.kind === 'artist' && !!a.consent
 

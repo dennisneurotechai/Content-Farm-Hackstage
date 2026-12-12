@@ -620,3 +620,4 @@ textarea.input { border-radius: var(--r-ctl); }
   *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
+.bf-cast-top > .bf-name-row { flex: 1 1 auto; }   /* numele cu bifa ocupă locul liber; alegerea „cât apare” rămâne în dreapta */
