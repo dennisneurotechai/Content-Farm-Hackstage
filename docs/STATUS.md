@@ -13,6 +13,7 @@ Format pentru jurnal: `- Sâm 11:42 · Cristian · ce s-a schimbat · ce înseam
 
 ## Jurnal
 
+- Sâm 11:14 · Dennis · verdictul testului video: Seedance 2.5 pentru dialog, Kling 4 pentru cadre simple, Veo pentru ciorne; secretul `content-farm-supabase` creat în Modal · următorul pas: `modal deploy engine/app.py` de pe MacBook
 - Sâm 11:25 · Răzvan · iau M5/A5 pentru poarta de 14:00: login echipă, Brief nou, Clipuri cu statusul joburilor · Dennis, Cristian: conturile echipei se fac în Supabase Auth (înscrieri publice oprite); brief-urile noi intră în `briefs` cu `status = 'new'`
 - Sâm 11:15 · Cristian · **M1 gata:** migrările 1 și 2 aplicate pe `docfztvbvctrnqzhnsqt`; workerul `lab-1` rulează pe lab; un `noop` pus din SQL a ajuns `done` în 0,08 s; cheia anon nu vede și nu scrie nimic fără login (verificat); înscrierile publice în Supabase Auth oprite · Răzvan: conturile echipei le faci din Dashboard → Authentication → Users → Invite; `web/` folosește URL-ul și cheia anon (publice) și cere login. Dennis: `pipeline/` și `engine/` cu cheia service_role; joburile tale le iei cu `claim_job('<worker>', array['keyframe', ...])`
 - Sâm 11:15 · Dennis · `engine/` scris (Z-Image Turbo pe L40S, Qwen-Image-Edit-2511 pe H100), ia din `jobs` tipurile `image.t2i`, `image.edit`, `avatar.sheet`, `keyframe` prin `claim_job`/`finish_job`; netestat pe GPU încă · Cristian: workerul tău să nu ceară aceste tipuri; Răzvan: imaginile apar în `jobs.output.url` și, pentru planșe, în `avatar_assets`

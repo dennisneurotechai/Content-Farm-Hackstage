@@ -27,7 +27,7 @@ Control total pe fiecare cadru, consistență de personaj, buze sincronizate. Im
 | Seedance 2.5 | 6 s, 1080p | 18.796 | ≈ 3,70 $ (≈ 0,62 $/s) | cel mai scump; acceptă referință audio |
 | Veo 3.1 | 8 s, 1080p | 9.696 | ≈ 1,92 $ (≈ 0,24 $/s) | |
 
-Verdictul (româna, buzele, realismul, fața față de planșă) se trece aici și în `docs/DECISIONS.md`.
+**Verdictul lui Dennis (11:11):** Seedance 2.5 a ieșit cel mai bine ca clip. Kling 4 rămâne pentru cadrele simple, Veo 3.1 doar pentru ciorne. Seedance devine modelul pentru dialog și scenele importante, cu prețul lui (≈ 0,62 $/s), de aceea routerul îl folosește doar acolo.
 
 ## Ce înseamnă pentru `engine/` (Dennis)
 

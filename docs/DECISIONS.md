@@ -4,6 +4,7 @@ Orice decizie care îi atinge pe ceilalți: ce s-a decis, de ce, cine, când. Ce
 
 | Când | Decizia | De ce | Cine |
 | --- | --- | --- | --- |
+| Sâm 12 dec, 11:11 | Modelul video pentru dialog și scenele importante: Seedance 2.5 (a ieșit cel mai bine în testul pe același cadru). Kling 4 pentru cadre simple, Veo 3.1 pentru ciorne | Testul din 10:50 | Dennis |
 | Sâm 12 dec, 11:15 | Tipurile de job ale motorului: `image.t2i`, `image.edit`, `avatar.sheet` (scrie și în `avatar_assets`), `keyframe`; căile din `input.refs` și `out_path` sunt în bucket-ul `media`; rezultatul în `jobs.output` (`path`, `url`, `gpu_seconds`) | Contract clar între `pipeline/`, `web/` și motor | Dennis |
 | Sâm 12 dec, 10:54 | Vocea e parte din avatar: upload sau înregistrare ghidată în interfață, verificare, mostră de referință (`voice_sample`) pentru Seedance și clonă ElevenLabs; `avatar_assets.kind` primește `voice_source` și `voice_sample` | Voce identică în toate cadrele, cu buze native | Dennis |
 | Sâm 12 dec, 10:54 | Router de modele: editare pe lab (FFmpeg), imagini pe motorul nostru, cadre simple pe Kling 4, ciorne pe Veo Lite/Fast, dialog cu voce consistentă pe Seedance 2.5; modelul și costul estimat apar în interfață înainte de rulare | Seedance e prea scump pentru tot | Dennis |
