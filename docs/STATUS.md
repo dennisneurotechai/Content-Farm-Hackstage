@@ -6,13 +6,14 @@ Format pentru jurnal: `- Sâm 11:42 · Cristian · ce s-a schimbat · ce înseam
 
 | Om | În lucru | Gata | Urmează | Blocat de |
 | --- | --- | --- | --- | --- |
-| Dennis | Testul de modele video; `engine/` (Qwen-Image-Edit pentru planșe și cadre-cheie) | Specificațiile 09 (avatar) și 10 (producția video, router) | `pipeline/`: creierul și routerul | |
+| Dennis | Instalarea `engine/` pe Modal; verdictul testului video | Specificațiile 09 (avatar) și 10 (producția video, router) | `pipeline/`: creierul și routerul | |
 | Cristian | M1: aplicarea migrării, când vin credențialele Supabase | Migrarea 1 scrisă și testată; workerul (`worker/`) pe lab | M2: montajul | Credențialele Supabase (P4) |
 | Răzvan | | | M4: design în Claude Design; M5: proiect gol online | |
 | Iulian | Organizatori, materiale, juriu | | | |
 
 ## Jurnal
 
+- Sâm 11:15 · Dennis · `engine/` scris (Z-Image Turbo pe L40S, Qwen-Image-Edit-2511 pe H100), ia din `jobs` tipurile `image.t2i`, `image.edit`, `avatar.sheet`, `keyframe` prin `claim_job`/`finish_job`; netestat pe GPU încă · Cristian: workerul tău să nu ceară aceste tipuri; Răzvan: imaginile apar în `jobs.output.url` și, pentru planșe, în `avatar_assets`
 - Sâm 11:05 · Cristian · migrarea 2: `avatar_assets.kind` primește `voice_source` și `voice_sample` (testată împreună cu migrarea 1) · Dennis: `jobs.type` e text liber, deci `keyframe` și `avatar_sheet` merg fără migrare; ia-le doar din `engine/`, workerul de pe lab nu le cere
 - Sâm 10:50 · Cristian · CLI-ul Supabase 3.6.0 în `worker/` (local, `npx supabase`), pentru aplicarea migrărilor pe `docfztvbvctrnqzhnsqt` · nimic de făcut pentru ceilalți
 - Sâm 11:00 · Dennis · vocea în ghidul de avatar (`docs/09-avatar.md`) și routerul de modele (`docs/10-productie-video.md`) · Cristian: migrarea 2 cu `voice_source`, `voice_sample` în `avatar_assets.kind`; apoi M2 (`montage.render`). Răzvan: pasul de voce în ghidul de avatar și modelul plus costul estimat pe fiecare cadru în Storyboard
