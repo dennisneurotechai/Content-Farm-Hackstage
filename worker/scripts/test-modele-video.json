@@ -1,0 +1,28 @@
+{
+  "frames_base": "https://docfztvbvctrnqzhnsqt.supabase.co/storage/v1/object/public/media/scripts/9957fc5d-adad-49e1-a5e5-8330816abe1f/ed/",
+  "duration_s": 5,
+  "resolution": "1080p",
+  "fallback_resolution": "720p",
+  "models": [
+    "bytedance-seedance-v2.5",
+    "veo-3.1-fast-generate-001",
+    "veo-3.1-generate-001",
+    "bytedance-seedance-v2-fast"
+  ],
+  "shots": {
+    "A": "He sits still looking up at the barred window, rain streams down the glass, then he lowers his head slightly, decided. Real-time natural speed, absolutely no slow motion, subtle handheld camera. Keep the person's face, clothes and the place exactly as in the first frame. Nobody speaks, no lip movement. Photorealistic film look, vertical 9:16.",
+    "F": "He runs hard toward the camera through the heavy rain, breathing fast, rain splashing, the camera backs away in front of him. Real-time natural speed, absolutely no slow motion, subtle handheld camera. Keep the person's face, clothes and the place exactly as in the first frame. Nobody speaks, no lip movement. Photorealistic film look, vertical 9:16.",
+    "H": "He raises his wrist with the festival wristband and grins as the crowd jumps behind him, lasers sweep and confetti falls. Real-time natural speed, absolutely no slow motion, subtle handheld camera. Keep the person's face, clothes and the place exactly as in the first frame. Nobody speaks, no lip movement. Photorealistic film look, vertical 9:16."
+  },
+  "storage_prefix": "teste/modele-video/",
+  "models_requested": [
+    "kling-4",
+    "kling-2.5-turbo",
+    "bytedance-seedance-v2.5-flash",
+    "veo-3.1-lite-generate-001",
+    "ltx-v2-fast",
+    "minimax-h3",
+    "happy-wan"
+  ],
+  "api_models_note": "flows/video acceptă doar: creatify-aurora, creatify-aurora-2, veo-3.1-generate-001, veo-3.1-fast-generate-001, bytedance-seedance-v2, bytedance-seedance-v2-fast, bytedance-seedance-v2-mini, bytedance-seedance-v2.5 (răspunsul 422 al API-ului, 12 dec 23:35)"
+}
