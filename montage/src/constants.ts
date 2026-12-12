@@ -127,7 +127,12 @@ export const BURN = { ratio: 1.8, minRise: 15, probeWidth: 180, probeHeight: 320
 /** Cardul final (M2g): după ultimul cadru, cu cta.text pe fundalul primului cadru (estompat și întunecat), ca bucla să se lege. */
 export const END_CARD = { durationS: 1.2, blur: 20, brightness: -0.1, file: 'card.mp4' } as const;
 
-/** Efectele sonore pe pista sfx (M3c), sub sunetul nativ al cadrului. */
+/**
+ * Efectele sonore pe pista sfx (M3c), sub sunetul nativ al cadrului: fiecare adus la SFX_LEVEL.targetLufs
+ * (vocea stă la SOUND.shotTargetLufs, deci efectul rămâne cu ~8 dB sub ea), cel mult ±maxGainDb.
+ * Efectele ElevenLabs ies foarte diferit ca nivel (12 dec: -42 și -45 LUFS pe aceeași cerere). SFX_GAIN_DB: când nivelul nu e știut.
+ */
+export const SFX_LEVEL = { targetLufs: -26, maxGainDb: 20 } as const;
 export const SFX_GAIN_DB = -10;
 export const SFX_FADE_S = 0.1;
 

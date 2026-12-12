@@ -1,4 +1,5 @@
-// Efectele sonore ale cadrelor (M3c): din shot.sfx (text) face efectul cu ElevenLabs Sound Effects,
+// Efectele sonore ale cadrelor (M3c): din shot.sfx_prompt (în engleză; modelul nu înțelege româna: testat pe 12 dec,
+// descrierea în română a dat doar zgomot uniform) face efectul cu ElevenLabs Sound Effects,
 // îl urcă în media/scripts/<script_id>/sfx/shot-<n>-<timp>.mp3 și îl scrie în assets (kind 'sfx', shot_index).
 // Idempotent: un cadru care are deja asset sfx nu se mai generează (variantele și editările nu cumpără din nou);
 // force = se refac oricum (un efect prost), montajul ia apoi cel mai nou asset al cadrului.
@@ -32,16 +33,18 @@ export function elevenLabsSfx(apiKey: string, fetchFn: typeof fetch = fetch): Sf
 export const sfxDuration = (shotS?: number) => Math.min(SFX.maxS, Math.max(SFX.minS, (shotS ?? SFX.defaultS) + SFX.marginS));
 
 /**
- * Generează efectele care lipsesc pentru cadrele scriptului (doar shots, dacă e dat).
+ * Generează efectele care lipsesc pentru cadrele scriptului (doar shots, dacă e dat; prompts: promptul dat explicit, pe cadru).
  * Întoarce câte s-au făcut și costul total; un efect care cade se notează, restul merg mai departe.
  */
 export async function ensureSfx(store: MontageStore, client: SfxClient, scriptId: string, sb: Storyboard, assets: AssetRow[],
-  tmpDir: string, shots?: number[], force = false): Promise<{ created: number[]; costUsd: number; notes: string[] }> {
+  tmpDir: string, shots?: number[], force = false, prompts: Record<number, string> = {}): Promise<{ created: number[]; costUsd: number; notes: string[] }> {
   const have = force ? new Set<number>() : new Set(assets.filter((a) => a.kind === 'sfx' && a.shot_index !== null).map((a) => a.shot_index!));
   const out = { created: [] as number[], costUsd: 0, notes: [] as string[] };
   for (const shot of sb.shots) {
-    const text = shot.sfx?.trim();
-    if (!text || have.has(shot.index) || (shots && !shots.includes(shot.index))) continue;
+    if (have.has(shot.index) || (shots && !shots.includes(shot.index))) continue;
+    // promptul dat explicit (sfx.generate) sau cel în engleză din storyboard; doar shot.sfx (română) = nu se cumpără
+    const text = (prompts[shot.index] ?? shot.sfx_prompt)?.trim();
+    if (!text) { if (shot.sfx?.trim()) out.notes.push(`sfx cadrul ${shot.index}: lipsește sfx_prompt (engleză), nu generez din română`); continue; }
     try {
       const dur = sfxDuration(shot.duration_s);
       const res = await client.generate(text, dur);
@@ -50,7 +53,7 @@ export async function ensureSfx(store: MontageStore, client: SfxClient, scriptId
       const path = `scripts/${scriptId}/${SFX.pathPrefix}/shot-${shot.index}-${Date.now()}.mp3`;   // nume nou la fiecare generare (force nu suprascrie)
       await store.upload(path, file, 'audio/mpeg');
       await store.insertAsset({ script_id: scriptId, shot_index: shot.index, kind: 'sfx', url: path,
-        meta: { text, duration_s: dur, model: SFX.model, credits: res.credits, cost_usd: res.costUsd } });
+        meta: { prompt: text, description: shot.sfx ?? null, duration_s: dur, model: SFX.model, credits: res.credits, cost_usd: res.costUsd } });
       out.created.push(shot.index); out.costUsd += res.costUsd;
     } catch (e) {
       out.notes.push(`sfx cadrul ${shot.index}: ${(e as Error).message.slice(0, 200)}`);

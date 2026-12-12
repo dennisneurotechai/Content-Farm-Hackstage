@@ -81,11 +81,11 @@ export function montageRender(store: MontageStore, tmpRoot: string, opts: Render
       }
 
       // efectele sonore ale cadrelor (cel mai nou pe cadru), dacă varianta nu le scoate
-      const sfx: Record<number, string> = {};
+      const sfx: Record<number, { src: string; lufs?: number }> = {};
       if (!('sfx' in overrides && overrides.sfx === false)) {
         for (const x of latestPerShot(assets, 'sfx')) {
           const file = join(dir, `sfx-${x.shot_index}${extname(x.url.split('?')[0]) || '.mp3'}`);
-          try { await store.download(x.url, file); local[x.url] = file; sfx[x.shot_index!] = x.url; }
+          try { await store.download(x.url, file); local[x.url] = file; sfx[x.shot_index!] = { src: x.url, lufs: (await measure(file)).integrated_lufs }; }
           catch (e) { notes.push(`sfx cadrul ${x.shot_index}: ${(e as Error).message.slice(0, 200)}`); }
         }
       }

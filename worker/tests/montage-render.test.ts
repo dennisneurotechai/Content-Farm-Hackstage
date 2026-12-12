@@ -106,7 +106,7 @@ describe('montage.render', () => {
 });
 
 describe('montage.render: efecte sonore, card final, analize (M2d–M2g, M3c)', () => {
-  const sb: Storyboard = { shots: [{ index: 1, duration_s: 1.5, sfx: 'neon care bâzâie' }, { index: 2, duration_s: 2, sfx: 'pași pe beton' }],
+  const sb: Storyboard = { shots: [{ index: 1, duration_s: 1.5, sfx: 'neon care bâzâie', sfx_prompt: 'buzzing neon' }, { index: 2, duration_s: 2, sfx: 'pași pe beton', sfx_prompt: 'steps' }],
     cta: { text: 'Ia-ți bilet de pe beachplease.ro' } };
   const gen = () => {
     const asked: string[] = [];
@@ -121,7 +121,7 @@ describe('montage.render: efecte sonore, card final, analize (M2d–M2g, M3c)', 
     const { store, calls } = fakeStore(assets, sb);
     const { client, asked } = gen();
     const r = await montageRender(store, WORK, { sfx: client })(job({ script_id: 's1' }));
-    expect(asked).toEqual(['neon care bâzâie:2.5']);                    // cadrul 2 avea deja efect: nu se mai cumpără
+    expect(asked).toEqual(['buzzing neon:2.5']);                    // cadrul 2 avea deja efect: nu se mai cumpără
     expect(calls.inserted.map((x) => [x.shot_index, x.kind])).toEqual([[1, 'sfx']]);
     expect(calls.inserted[0].url).toMatch(/^scripts\/s1\/sfx\/shot-1-\d+\.mp3$/);
     expect(r.costUsd).toBeCloseTo(0.005);

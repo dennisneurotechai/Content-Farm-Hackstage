@@ -65,7 +65,7 @@ test('sunetul (M2d): -14 LUFS, vârf sub -1 dBTP, niciun cadru sub -30 LUFS; pat
   }
   const analysis = Object.fromEntries(await Promise.all([1, 2, 3].map(async (i) => [i, { audio: await analyzeShotAudio(`${D}s${i}.mp4`, 0.3, 2.5) }])));
   const tl = buildTimeline({ shots: [{ index: 1, duration_s: 2.5 }, { index: 2, duration_s: 2.5 }, { index: 3, duration_s: 2.5, cut_in: { type: 'smash' } }] },
-    media, 'm.mp3', 10, { analysis, sfx: { 2: 'sfx.mp3' }, endCard: { src: 'card.mp4', text: 'Ia-ți bilet' } });
+    media, 'm.mp3', 10, { analysis, sfx: { 2: { src: 'sfx.mp3', lufs: -20 } }, endCard: { src: 'card.mp4', text: 'Ia-ți bilet' } });
   const local: Record<string, string> = { 's1.mp4': `${D}s1.mp4`, 's2.mp4': `${D}s2.mp4`, 's3.mp4': `${D}s3.mp4`,
     'sfx.mp3': `${D}sfx.mp3`, 'm.mp3': `${D}music.mp3`, 'card.mp4': `${D}card.mp4` };
   const rep = await render(tl, local, `${D}out.mp4`, D);

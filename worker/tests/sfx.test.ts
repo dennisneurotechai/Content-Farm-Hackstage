@@ -30,7 +30,7 @@ describe('sfx.generate', () => {
   const job = (input: Record<string, unknown>): Job => ({ id: 'j1', type: 'sfx.generate', input, status: 'running',
     provider: null, model: null, attempts: 1, max_attempts: 3, script_id: null, clip_id: null, avatar_id: null });
   const store = (assets: AssetRow[], inserted: number[]): MontageStore => ({
-    async getStoryboard() { return { shots: [{ index: 1, duration_s: 2, sfx: 'neon' }, { index: 2, duration_s: 2, sfx: 'pași' }, { index: 3, duration_s: 2 }] }; },
+    async getStoryboard() { return { shots: [{ index: 1, duration_s: 2, sfx: 'neon', sfx_prompt: 'neon hum' }, { index: 2, duration_s: 2, sfx: 'pași', sfx_prompt: 'steps' }, { index: 3, duration_s: 2, sfx: 'doar în română' }] }; },
     async listAssets() { return assets; },
     async insertAsset(r) { inserted.push(r.shot_index!); },
     async download() {}, async upload() {}, async findOrCreateClip() { return 'c'; }, async updateClip() {},
@@ -42,6 +42,7 @@ describe('sfx.generate', () => {
     const inserted: number[] = [];
     const r = await sfxGenerate(store([{ id: 'a', kind: 'sfx', shot_index: 2, url: 'u', created_at: 'x' }], inserted), ok, 'tmp/sfx-test/')(job({ script_id: 's' }));
     expect(inserted).toEqual([1]); expect(r.costUsd).toBeCloseTo(0.006); expect(r.output.created).toEqual([1]);
+    expect(r.output.notes).toEqual(['sfx cadrul 3: lipsește sfx_prompt (engleză), nu generez din română']);
   });
   it('doar cadrul cerut; eroare când nu iese niciun efect', async () => {
     const inserted: number[] = [];
@@ -50,6 +51,11 @@ describe('sfx.generate', () => {
     const again: number[] = [];                                         // force: refăcut, deși are deja efect
     await sfxGenerate(store([{ id: 'a', kind: 'sfx', shot_index: 2, url: 'u', created_at: 'x' }], again), ok, 'tmp/sfx-test/')(job({ script_id: 's', shot_index: 2, force: true }));
     expect(again).toEqual([2]);
+    const asked: string[] = [];                                         // promptul explicit bate storyboard-ul; fără shot_index: eroare
+    const spy: SfxClient = { async generate(t, d) { asked.push(t); return ok.generate(t, d); } };
+    await sfxGenerate(store([], []), spy, 'tmp/sfx-test/')(job({ script_id: 's', shot_index: 3, prompt: 'concrete grit, heavy breathing' }));
+    expect(asked).toEqual(['concrete grit, heavy breathing']);
+    await expect(sfxGenerate(store([], []), spy, 'tmp/sfx-test/')(job({ script_id: 's', prompt: 'x' }))).rejects.toThrow(/doar cu shot_index/);
     const bad: SfxClient = { async generate() { throw new Error('HTTP 500'); } };
     await expect(sfxGenerate(store([], []), bad, 'tmp/sfx-test/')(job({ script_id: 's' }))).rejects.toThrow(/HTTP 500/);
   });

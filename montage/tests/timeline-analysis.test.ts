@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildTimeline, track, type Storyboard, type TimelineExtras } from '../src/timeline.ts';
 import { buildAss } from '../src/ass.ts';
-import { END_CARD, SFX_GAIN_DB, SOUND, TRANSITIONS } from '../src/constants.ts';
+import { END_CARD, SFX_GAIN_DB, SFX_LEVEL, SOUND, TRANSITIONS } from '../src/constants.ts';
 
 const sb: Storyboard = {
   shots: [
@@ -23,7 +23,7 @@ const extras: TimelineExtras = {
            { text: 'Noaptea?', s: 0.4, e: 1.8 }, { text: 'Exact noaptea.', s: 2, e: 3.9 }] }, audio: { lufs: -45, room_in_s: 0, room_duration_s: 1 } },
     3: { clean: [2.4, 4], audio: { lufs: -10 } },
   },
-  sfx: { 2: 'scripts/x/sfx-2.mp3' },
+  sfx: { 2: { src: 'scripts/x/sfx-2.mp3', lufs: -42 } },
   endCard: { src: 'clips/c/A-card.mp4', text: 'Ia-ți bilet de pe beachplease.ro' },
 };
 
@@ -65,7 +65,9 @@ test('sunetul: nivel pe cadru plafonat, pat de ambient oprit înainte de smash, 
   assert.equal(v[1].bed_duration_s, v[1].duration_s - TRANSITIONS.smashSilenceS);
   assert.equal(v[0].bed_duration_s, v[0].duration_s);
   assert.equal(v[2].room_in_s, undefined);                               // fără room tone: fără pat
-  assert.deepEqual(track(tl, 'sfx').map((x) => [x.shot_index, x.start_s, x.gain_db]), [[2, v[1].start_s, SFX_GAIN_DB]]);
+  assert.deepEqual(track(tl, 'sfx').map((x) => [x.shot_index, x.start_s, x.gain_db]), [[2, v[1].start_s, SFX_LEVEL.targetLufs + 42]]);   // -42 → -26
+  const plain = buildTimeline(sb, media, undefined, undefined, { ...extras, sfx: { 2: { src: 'a.mp3' } } });
+  assert.equal(track(plain, 'sfx')[0].gain_db, SFX_GAIN_DB);              // nivel necunoscut: coborât fix
 });
 
 test('cardul final: după ultimul cadru, cu CTA-ul în centru; muzica și eticheta acoperă și cardul', () => {

@@ -2,7 +2,7 @@
 // și, opțional, din analizele lor (vorbire, fețe, cadre arse, sunet), efectele sonore și cardul final.
 // Funcție pură: nu citește fișiere și nu rulează FFmpeg.
 // Folosit de worker/src/handlers/montage-render.ts; citit de render.ts și de exportul Premiere.
-import { AI_LABEL_TEXT, END_CARD, MUSIC_GAIN_DB, OUTPUT, SFX_GAIN_DB, SOUND, SUBS, TIMELINE_VERSION, TRANSITIONS } from './constants.ts';
+import { AI_LABEL_TEXT, END_CARD, MUSIC_GAIN_DB, OUTPUT, SFX_GAIN_DB, SFX_LEVEL, SOUND, SUBS, TIMELINE_VERSION, TRANSITIONS } from './constants.ts';
 import type { MusicInfo } from './music.ts';
 import { placeText, type Face, type TextPlace } from './placement.ts';
 import { noOverlap, speechEvents, speechSpan, spokenIn, type Speech, type SubEvent } from './speech.ts';
@@ -49,7 +49,7 @@ export interface ShotAnalysis {
 /** Intrările opționale ale montajului, pe lângă storyboard și cadre. */
 export interface TimelineExtras {
   analysis?: Record<number, ShotAnalysis>;   // pe shot_index
-  sfx?: Record<number, string>;              // efectul sonor al cadrului (src), pe shot_index
+  sfx?: Record<number, { src: string; lufs?: number }>;   // efectul sonor al cadrului (fișierul și nivelul măsurat), pe shot_index
   endCard?: { src: string; text: string };   // fișierul cardului final și textul lui (cta.text)
 }
 
@@ -60,7 +60,7 @@ export interface ShotMedia { shot_index: number; src: string; duration_s: number
 export interface Storyboard {
   music?: { asset?: string; drop_at_shot?: number; drop_s?: number };
   order?: number[];                // ordinea cadrelor (variante: alt hook); lipsă = după index
-  shots: { index: number; duration_s?: number; dialogue?: { line: string }[]; on_screen_text?: string; cut_in?: { type?: string }; sfx?: string }[];
+  shots: { index: number; duration_s?: number; dialogue?: { line: string }[]; on_screen_text?: string; cut_in?: { type?: string }; sfx?: string; sfx_prompt?: string }[];
   cta?: { text?: string; url?: string };
   subtitles?: boolean;             // false = fără subtitrări deloc, nici cele din vorbire (variante: overrides.subtitles)
 }
@@ -170,9 +170,13 @@ export function buildTimeline(sb: Storyboard, media: ShotMedia[], musicSrc?: str
   // efectele sonore (M3c): pe durata imaginii cadrului, sub sunetul lui
   const sfx: TimelineItem[] = [];
   video.forEach((v, i) => {
-    const src = extras.sfx?.[v.shot_index!];
-    if (src) sfx.push({ src, start_s: v.start_s, in_s: 0, duration_s: r3(Math.max(0, v.duration_s - (kind[i + 1] === 'smash' ? smashSilenceS : 0))),
-      gain_db: SFX_GAIN_DB, shot_index: v.shot_index });
+    const x = extras.sfx?.[v.shot_index!];
+    if (!x) return;
+    // efectul adus la SFX_LEVEL.targetLufs (plafonat); fără măsurătoare, coborât cu SFX_GAIN_DB
+    const gain = x.lufs !== undefined && Number.isFinite(x.lufs)
+      ? Math.max(-SFX_LEVEL.maxGainDb, Math.min(SFX_LEVEL.maxGainDb, SFX_LEVEL.targetLufs - x.lufs)) : SFX_GAIN_DB;
+    sfx.push({ src: x.src, start_s: v.start_s, in_s: 0, duration_s: r3(Math.max(0, v.duration_s - (kind[i + 1] === 'smash' ? smashSilenceS : 0))),
+      gain_db: r3(gain), shot_index: v.shot_index });
   });
 
   // cardul final (M2g): după ultimul cadru, cu cta.text în centru
