@@ -383,6 +383,46 @@ def identity_refs(avatar_id: str, per_person: int) -> list[str]:
     return [a["url"] for a in ordered if a.get("url")][:per_person]
 
 
+IDENTITY_PROMPT = """You are a casting director and portrait photographer. The images all show the same real man.
+Describe his appearance so precisely that an image model can redraw him without seeing the photos. Cover, in this order:
+face shape and proportions; forehead and hairline; hair (color, length, texture, how it is styled); eyebrows (shape,
+thickness, color); eyes (shape, size, color, lids, spacing); nose (bridge, tip, nostrils); cheeks and cheekbones;
+mouth and lips; chin and jaw; FACIAL HAIR exactly (where it grows and where the skin is shaved, density, length,
+color; say explicitly which areas have NO beard); ears; skin (tone, undertone, texture, any marks, moles, scars);
+apparent age; build and neck. Only what is visible and certain, no guesses, no flattery, no name.
+Answer in English, one dense paragraph of 120-180 words, no headings, ready to paste into an image prompt."""
+
+
+def avatar_identity(avatar_id: str, refresh: bool = False) -> str:
+    """Descrierea micro-trăsăturilor unui avatar real, scrisă o dată de Claude din pozele lui și păstrată pe avatar."""
+    import requests
+    a = (db("GET", "avatars", {"id": f"eq.{avatar_id}", "select": "id,identity"}) or [{}])[0]
+    if a.get("identity") and not refresh:
+        return a["identity"]
+    urls = [public_url(u) for u in identity_refs(avatar_id, 5)]
+    if not urls:
+        return ""
+    content = [{"type": "image", "source": {"type": "url", "url": u}} for u in urls]
+    content.append({"type": "text", "text": "Describe this man."})
+    r = requests.post("https://api.anthropic.com/v1/messages", timeout=180, headers={
+        "x-api-key": os.environ["ANTHROPIC_API_KEY"], "anthropic-version": "2023-06-01", "content-type": "application/json"},
+        json={"model": CLAUDE_MODEL, "max_tokens": 800, "system": IDENTITY_PROMPT,
+              "messages": [{"role": "user", "content": content}]})
+    r.raise_for_status()
+    text = "".join(b.get("text", "") for b in r.json()["content"]).strip()
+    db("PATCH", "avatars", {"id": f"eq.{avatar_id}"}, {"identity": text}, prefer="return=minimal")
+    return text
+
+
+@app.function(image=image, secrets=secrets, timeout=600)
+def identity_build(avatar_id: str = "", refresh: bool = True):
+    """Rulare manuală: python3 -m modal run app.py::identity_build --avatar-id <id> (gol = toate avatarele reale)."""
+    ids = [avatar_id] if avatar_id else [a["id"] for a in db("GET", "avatars", {"select": "id"})]
+    for i in ids:
+        t = avatar_identity(i, refresh)
+        print(i, (t[:400] + "…") if t else "(fără poze reale)")
+
+
 def handle_character_scripts(log: list):
     """characters → keyframes. Oamenii reali: Nano Banana Pro cu până la 10 referințe (portret, planșa feței, poze reale).
     În prompt nu apar numele reale (filtrul Google blochează persoanele cunoscute): PERSOANA A, PERSOANA B."""
@@ -429,8 +469,10 @@ def handle_character_scripts(log: list):
                 for pat in (f"the man from the reference photo ({n})", f"({n})", n):
                     if n:
                         prompt = prompt.replace(pat, labels[a])
+            ident = " ".join(f"{labels[a]} looks exactly like this: {avatar_identity(a)}" for a in people
+                             if avatar_identity(a))
             if refs:
-                prompt = (f"Reference images: {'; '.join(parts)}. Create a NEW photograph in which every PERSON is "
+                prompt = (f"Reference images: {'; '.join(parts)}. {ident} Create a NEW photograph in which every PERSON is "
                           f"exactly the same man as in his reference images: identical face shape, eyes, nose, mouth, "
                           f"eyebrows, hairline and haircut, skin, age, facial hair, ears and build. Do not beautify, "
                           f"do not change ethnicity or age, do not copy the reference backgrounds or clothes. "
