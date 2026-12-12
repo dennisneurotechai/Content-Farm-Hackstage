@@ -45,10 +45,15 @@ export const isClipping = (sb: StoryMeta | null | undefined) => sb?.kind === 'cl
 const CLIP_PRESET_NAME: Record<string, string> = { A: 'Headline', B: 'Signature', C: 'Clean', headline: 'Headline', signature: 'Signature', clean: 'Clean', split: 'Split' }
 export function variantName(variant: string, sb?: StoryMeta | null): string {
   const key = variant.toLowerCase()
+  const m = key.match(/^([a-z]+)-(\d+)$/)
+  if (m && CLIP_PRESET_NAME[m[1]]) return `${CLIP_PRESET_NAME[m[1]]} ${m[2]}`
   if (CLIP_PRESET_NAME[key] && key.length > 1) return CLIP_PRESET_NAME[key]
   if (isClipping(sb)) return CLIP_PRESET_NAME[variant] ?? `Varianta ${variant}`
   return `Varianta ${variant}`
 }
+
+// Hook-ul de afișat: fără ghilimelele și asteriscurile (cuvântul-cheie) scrise de Claude.
+export const cleanHook = (h: string) => h.replace(/\*/g, '').replace(/^[\s„“”"']+|[\s„“”"']+$/g, '')
 
 // Eticheta de pe clip: filmarea reală doar editată nu e „generată” (CC2).
 export function aiTag(c: { ai_label: boolean }, sb?: StoryMeta | null): string | null {

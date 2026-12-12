@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { LazyVideo } from './Media'
-import { CLIP_STATUS, aiTag, mediaUrl, variantName, type Clip, type StoryMeta } from '../lib/data'
+import { CLIP_STATUS, aiTag, cleanHook, mediaUrl, variantName, type Clip, type StoryMeta } from '../lib/data'
 
 export type CardClip = Pick<Clip, 'id' | 'variant' | 'video_url' | 'status' | 'ai_label'>
 
@@ -16,8 +16,8 @@ export default function MomentCard({ sb, clips, expected }: { sb: StoryMeta | nu
   const src = sb?.source
   const dur = src?.end_s != null && src?.start_s != null ? Math.round(src.end_s - src.start_s) : null
   const meta = src?.start_s != null ? `${mmss(src.start_s)}–${mmss(src.end_s)}${dur != null ? ` · ${dur} s` : ''}` : `${live.length} ${live.length === 1 ? 'variantă' : 'variante'}`
-  const hook = sb?.shots?.[0]?.on_screen_text
-  const names = [...new Set([...(expected ?? []), ...live.map((c) => c.variant)])].sort((a, b) => (ORDER.indexOf(a) + 1 || 9) - (ORDER.indexOf(b) + 1 || 9) || a.localeCompare(b))
+  const hook = sb?.shots?.[0]?.on_screen_text ? cleanHook(sb.shots[0].on_screen_text) : ''
+  const names = [...new Set(live.length ? live.map((c) => c.variant) : (expected ?? []))].sort((a, b) => (ORDER.indexOf(a) + 1 || 9) - (ORDER.indexOf(b) + 1 || 9) || a.localeCompare(b))
 
   return (
     <article className="card moment">

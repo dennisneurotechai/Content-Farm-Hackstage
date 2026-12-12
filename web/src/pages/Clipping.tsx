@@ -154,14 +154,14 @@ export default function Clipping() {
 
           {current && (() => {
             const running = current.status === 'queued' || current.status === 'running'
-            const expected = moments.reduce((t, m) => t + (m.storyboard?.preset === 'headline' ? 1 : 3), 0)
+            const expected = moments.reduce((t, m) => t + Math.max(clips.filter((c) => c.script_id === m.id && c.status !== 'replaced').length, m.storyboard?.preset === 'headline' ? 1 : 3), 0)
             const ready = clips.filter((c) => c.video_url && c.status !== 'replaced').length
             const steps: [string, boolean][] = [
               ['Transcriere', moments.length > 0 || current.status === 'done'],
               ['Momente alese', moments.length > 0],
               [`Montaj ${expected ? `${ready}/${expected}` : ''}`.trim(), expected > 0 && ready >= expected],
             ]
-            const meta = [current.output?.duration_s ? `${Math.round(current.output.duration_s / 60)} min` : null, moments.length ? `${moments.length} momente` : null, current.cost_usd ? `cost ${money(current.cost_usd)}` : null, when(current.created_at)].filter(Boolean).join(' · ')
+            const meta = [current.output?.duration_s ? `${Math.round(current.output.duration_s / 60)} min` : null, moments.length ? `${moments.length} ${moments.length === 1 ? 'moment' : 'momente'}` : null, current.cost_usd ? `cost ${money(current.cost_usd)}` : null, when(current.created_at)].filter(Boolean).join(' · ')
             return (
               <section className="card tight ep-head">
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
