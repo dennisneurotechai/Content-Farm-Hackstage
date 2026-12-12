@@ -4,7 +4,12 @@
 
 **Neurotech AI la HackStage · 12–13 decembrie 2026 · București · Content & Production**
 
-Demo live: **https://hackstage.neurotechagency.net**
+| | |
+| --- | --- |
+| **Aplicația, live** | https://hackstage.neurotechagency.net |
+| **Prezentarea, pe o pagină** | https://contentfarm.ro |
+| **Prezentarea (PDF, 12 slide-uri)** | [docs/prezentare/content-farm-neurotech-ai.pdf](docs/prezentare/content-farm-neurotech-ai.pdf) · https://contentfarm.ro/prezentare.pdf |
+| **Video demo** | https://hackstage.neurotechagency.net/neurotech-ai.mp4 |
 
 ---
 

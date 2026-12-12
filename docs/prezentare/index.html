@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <!--
-  Prezentarea pentru juriul HackStage 2026: Content Farm, echipa Neurotech AI (12 slide-uri, refăcută pe 12 dec seara).
-  Sursa PDF-ului trimis juriului (docs/prezentare/content-farm-neurotech-ai.pdf), randat cu Chromium headless
+  Prezentarea Content Farm, echipa Neurotech AI, HackStage 2026 (12 slide-uri; refăcută pe 13 dec: linkuri spre site, aplicație și GitHub,
+  cu coduri QR, subsol unitar, etichete în limbajul vizual v2, rolurile echipei ca pe contentfarm.ro).
+  Sursa PDF-ului (docs/prezentare/content-farm-neurotech-ai.pdf, copiat pe contentfarm.ro/prezentare.pdf și în web/public/neurotech-ai.pdf), randat cu Chromium headless
   (`browse pdf --prefer-css-page-size --print-background`). Stilul urmează docs/design/design-system.md („Pentru slide-uri”).
   Reguli de conținut (cerute de Cristian): limbaj simplu, fără termeni inventați, fără bani, fără cifre de cod sau de joburi.
   img/: cadre din clipurile făcute de sistem, capturi din aplicația live decupate fără sume, pozele de la eveniment
-  (inainte-*.jpg, decupate pe artist, sala estompată, fără metadate) și avatarele făcute de sistem (avatar-*.jpg).
+  (inainte-*.jpg, decupate pe artist, sala estompată, fără metadate), avatarele făcute de sistem (avatar-*.jpg) și codurile QR
+  (qr-*.svg, generate cu segno: site, aplicație, GitHub).
 -->
 <html lang="ro">
 <head>
@@ -47,7 +49,11 @@
   p { margin: 0; }
 
   /* Subsol pe fiecare slide de conținut */
-  .foot { position: absolute; left: 120px; right: 120px; bottom: 44px; display: flex; justify-content: space-between; align-items: center; font-size: 18px; color: var(--hint); }
+  .foot { position: absolute; left: 120px; right: 120px; bottom: 44px; display: grid; grid-template-columns: 1fr auto 1fr; gap: 24px; align-items: center; font-size: 18px; color: var(--hint); }
+  .foot > :nth-child(2) { text-align: center; }
+  .foot > :last-child { justify-self: end; font-variant-numeric: tabular-nums; }
+  .foot .site { color: var(--muted); font-weight: 600; }
+  .navy .foot .site { color: var(--on-navy); }
   .navy .foot { color: #6E7AA6; }
   .brand { display: flex; align-items: center; gap: 12px; font-weight: 600; color: var(--muted); letter-spacing: -0.02em; }
   .navy .brand { color: var(--on-navy); }
@@ -56,9 +62,26 @@
   /* Carduri, pastile, numere de pas */
   .card { background: var(--surface); border-radius: 24px; padding: 36px; box-shadow: var(--shadow); }
   .num { width: 52px; height: 52px; border-radius: 50%; background: var(--royal); color: #fff; font-weight: 600; font-size: 24px; display: flex; align-items: center; justify-content: center; flex: none; }
-  .pill { display: inline-flex; align-items: center; gap: 10px; padding: 10px 20px; border-radius: 999px; font-size: 20px; font-weight: 600; background: rgba(46,68,206,.10); color: var(--royal); }
+  .pill { display: inline-flex; align-items: center; gap: 10px; padding: 10px 18px; border-radius: 8px; font-size: 20px; font-weight: 600; background: rgba(46,68,206,.10); color: var(--royal); }
   .pill.green { background: rgba(31,157,85,.12); color: var(--green); }
   .pill.dark { background: rgba(255,255,255,.10); color: #fff; }
+  /* Etichetele v2 au punct colorat în față, ca în aplicație și pe site */
+  .pill::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor; flex: none; }
+  .pill.dark::before { background: var(--sky); }
+  /* Butoane (copertă): unul plin, unul cu contur; colț 14 px, ca butoanele din aplicație la scara slide-ului */
+  .btn { display: inline-flex; align-items: center; gap: 14px; height: 76px; padding: 0 34px; border-radius: 14px; font-size: 26px; font-weight: 600; text-decoration: none; letter-spacing: -0.015em; }
+  .btn-primary { background: var(--royal); color: #fff; }
+  .btn-outline { color: #fff; box-shadow: inset 0 0 0 2px rgba(255,255,255,.32); }
+  .btn small { font-weight: 400; color: var(--on-navy); font-size: 22px; }
+  /* Slide-ul final: trei carduri de link, fiecare cu cod QR scanabil */
+  .linkcard { display: flex; gap: 28px; align-items: center; background: rgba(255,255,255,.06); border-radius: 20px; padding: 26px; text-decoration: none; color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.10); }
+  .linkcard.main { background: var(--royal); box-shadow: none; }
+  .linkcard .qr { width: 150px; height: 150px; flex: none; background: #fff; border-radius: 12px; padding: 12px; }
+  .linkcard .k { font-size: 18px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--sky); }
+  .linkcard.main .k { color: #DCE3FF; }
+  .linkcard .t { font-size: 34px; font-weight: 700; letter-spacing: -0.025em; margin-top: 10px; }
+  .linkcard .u { font-size: 20px; color: var(--on-navy); margin-top: 10px; line-height: 1.35; word-break: break-all; }
+  .linkcard.main .u { color: #E6EAFF; }
   .card h3 { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 12px; }
   .card p { font-size: 22px; line-height: 1.45; color: var(--muted); }
 
@@ -107,9 +130,12 @@
       <h1 style="font-size:88px; max-width:980px;">Clipuri pentru artiști, făcute cu AI.<br><span class="serif" style="color:var(--sky); font-size:96px;">Artistul aprobă fiecare pas.</span></h1>
       <p class="lead" style="max-width:900px; font-size:32px;">Content Farm pornește de la o idee scrisă în câteva rânduri și livrează un clip vertical, gata de publicat pe TikTok și Instagram.</p>
     </div>
-    <div style="margin-top:56px; display:flex; gap:14px; flex-wrap:wrap;">
-      <span class="pill dark">Dennis Borșos</span><span class="pill dark">Cristian Iosub</span><span class="pill dark">Răzvan Filote</span><span class="pill dark">Iulian Stoia</span>
+    <div style="margin-top:56px; display:flex; gap:18px; flex-wrap:wrap;">
+      <a class="btn btn-primary" href="https://contentfarm.ro">contentfarm.ro</a>
+      <a class="btn btn-outline" href="https://hackstage.neurotechagency.net">Aplicația <small>hackstage.neurotechagency.net</small></a>
+      <a class="btn btn-outline" href="https://github.com/dennisneurotechai/Content-Farm-Hackstage">GitHub</a>
     </div>
+    <p style="margin-top:36px; font-size:22px; color:var(--on-navy);">Dennis Borșos · Cristian Iosub · Răzvan Filote · Iulian Stoia</p>
   </div>
   <div style="width:780px; position:relative; flex:none;">
     <img src="img/hero2.jpg" class="frame" style="position:absolute; width:300px; left:0px; top:200px; opacity:.9;">
@@ -129,7 +155,7 @@
   <div class="card" style="margin-top:28px; margin-bottom:70px; background:var(--navy); color:#fff; padding:52px 60px;">
     <p style="font-size:44px; font-weight:600; letter-spacing:-0.025em; line-height:1.25; color:#fff;">Content Farm face partea de producție.<br><span style="color:var(--sky);">Deciziile rămân la oameni.</span></p>
   </div>
-  <div class="foot"><span class="brand"><svg class="mark"><use href="#cf"/></svg>Content Farm</span><span>2</span></div>
+  <div class="foot"><span class="brand"><svg class="mark"><use href="#cf"/></svg>Content Farm</span><span class="site">contentfarm.ro</span><span>2 / 12</span></div>
 </section>
 
 <!-- 3. Cum funcționează: cei cinci pași, fiecare cu ce produce, din clipul-vedetă (scenariul real din scripts.storyboard) -->
@@ -159,7 +185,7 @@
         <span class="pill" style="background:var(--royal); color:#fff; font-size:19px; align-self:flex-start; white-space:nowrap;">Aprobă clipul</span></div>
       <div class="txt"><div class="num" style="background:var(--navy);">5</div><h3>Omul aprobă</h3><p>Vezi clipul, ceri o schimbare în cuvinte simple sau îl aprobi. Abia apoi poate fi publicat.</p></div></div>
   </div>
-  <div class="foot"><span class="brand"><svg class="mark"><use href="#cf"/></svg>Content Farm</span><span>3</span></div>
+  <div class="foot"><span class="brand"><svg class="mark"><use href="#cf"/></svg>Content Farm</span><span class="site">contentfarm.ro</span><span>3 / 12</span></div>
 </section>
 
 <!-- 4. Avatarul, înainte: pozele făcute la eveniment (decupate pe artist, sala estompată) -->
@@ -173,7 +199,7 @@
     <figure style="margin:0;"><img src="img/inainte-dizo-fata.jpg" class="shot" style="width:100%; aspect-ratio:4/5;"><figcaption style="font-size:22px; color:var(--muted); margin-top:16px;"><b style="color:var(--navy);">Dizo</b>, din față</figcaption></figure>
     <figure style="margin:0;"><img src="img/inainte-dizo-profil.jpg" class="shot" style="width:100%; aspect-ratio:4/5;"><figcaption style="font-size:22px; color:var(--muted); margin-top:16px;"><b style="color:var(--navy);">Dizo</b>, din profil</figcaption></figure>
   </div>
-  <div class="foot"><span class="brand"><svg class="mark"><use href="#cf"/></svg>Content Farm</span><span>4</span></div>
+  <div class="foot"><span class="brand"><svg class="mark"><use href="#cf"/></svg>Content Farm</span><span class="site">contentfarm.ro</span><span>4 / 12</span></div>
 </section>
 
 <!-- 5. Avatarul, după: poza → avatarul făcut de sistem → cadrul din clip -->
@@ -193,7 +219,7 @@
     <img src="img/avatar-dizo.jpg" class="shot" style="width:100%; height:262px; object-position:center 30%;">
     <span></span><span></span>
   </div>
-  <div class="foot"><span class="brand"><svg class="mark"><use href="#cf"/></svg>Content Farm</span><span>5</span></div>
+  <div class="foot"><span class="brand"><svg class="mark"><use href="#cf"/></svg>Content Farm</span><span class="site">contentfarm.ro</span><span>5 / 12</span></div>
 </section>
 
 <!-- 6. Clipul făcut de sistem, cap-coadă -->
@@ -212,7 +238,7 @@
     <figure style="margin:0; flex:1;"><img src="img/hero6.jpg" class="frame" style="width:100%;"><figcaption style="font-size:18px; color:var(--on-navy); margin-top:14px; line-height:1.35;">„Spre cel mai tare festival din estul Europei.”</figcaption></figure>
     <figure style="margin:0; flex:1;"><img src="img/hero7.jpg" class="frame" style="width:100%;"><figcaption style="font-size:18px; color:var(--on-navy); margin-top:14px; line-height:1.35;">Bilete: beachplease.ro</figcaption></figure>
   </div>
-  <div class="foot"><span>Selly, cu acordul lui · etichetat „Conținut generat cu AI” · logoul din materialele organizatorilor</span><span>6</span></div>
+  <div class="foot"><span class="brand"><svg class="mark"><use href="#cf"/></svg>Content Farm</span><span>Selly, cu acordul lui · etichetat „Conținut generat cu AI” · logoul din materialele oficiale ale festivalului</span><span>6 / 12</span></div>
 </section>
 
 <!-- 7. Pagina clipului în aplicație (captură fără coloana de sume) -->
@@ -223,7 +249,7 @@
     <p class="lead" style="font-size:28px;">Scenariul, imaginea fiecărui cadru, video-ul și variantele de montaj, în ordine. Publicarea pornește doar după ce un om aprobă clipul.</p>
   </div>
   <div class="card" style="padding:28px; flex:none;"><img src="img/brief-pasi.jpg" style="display:block; width:800px;"></div>
-  <div class="foot"><span class="brand"><svg class="mark"><use href="#cf"/></svg>Content Farm</span><span>7</span></div>
+  <div class="foot"><span class="brand"><svg class="mark"><use href="#cf"/></svg>Content Farm</span><span class="site">contentfarm.ro</span><span>7 / 12</span></div>
 </section>
 
 <!-- 8. Omul decide: aprobare, editare în cuvinte, Premiere, reguli -->
@@ -237,11 +263,11 @@
       <div style="display:flex; flex-direction:column; gap:26px;">
         <div style="display:flex; gap:22px; align-items:flex-start;"><div class="num">1</div><p style="font-size:26px; line-height:1.45; color:var(--text2);"><b style="color:var(--navy);">Schimbi în cuvinte simple.</b> De exemplu „taie secundele 3–5” sau „fără muzică”. Sistemul reface doar partea atinsă, iar originalul rămâne.</p></div>
         <div style="display:flex; gap:22px; align-items:flex-start;"><div class="num">2</div><p style="font-size:26px; line-height:1.45; color:var(--text2);"><b style="color:var(--navy);">Un editor poate prelua clipul.</b> Descarcă proiectul pentru Premiere și continuă de acolo.</p></div>
-        <div style="display:flex; gap:22px; align-items:flex-start;"><div class="num">3</div><p style="font-size:26px; line-height:1.45; color:var(--text2);"><b style="color:var(--navy);">Doar cu acord, mereu etichetat.</b> Apar doar artiștii care au acceptat. Tot ce e generat poartă „Conținut generat cu AI”, iar muzica și logoul vin din materialele organizatorilor.</p></div>
+        <div style="display:flex; gap:22px; align-items:flex-start;"><div class="num">3</div><p style="font-size:26px; line-height:1.45; color:var(--text2);"><b style="color:var(--navy);">Doar cu acord, mereu etichetat.</b> Apar doar artiștii care au acceptat. Tot ce e generat poartă „Conținut generat cu AI”, iar muzica și logoul vin din materialele oficiale ale festivalului.</p></div>
       </div>
     </div>
   </div>
-  <div class="foot"><span class="brand"><svg class="mark"><use href="#cf"/></svg>Content Farm</span><span>8</span></div>
+  <div class="foot"><span class="brand"><svg class="mark"><use href="#cf"/></svg>Content Farm</span><span class="site">contentfarm.ro</span><span>8 / 12</span></div>
 </section>
 
 <!-- 9. Clipping din emisiuni -->
@@ -256,7 +282,7 @@
     <figure style="margin:0;"><img src="img/vert-stelea.jpg" class="frame" style="width:380px; box-shadow:var(--shadow-up);"><figcaption style="font-size:21px; color:var(--muted); margin-top:16px;">Cadrul pe cel care vorbește</figcaption></figure>
     <figure style="margin:0;"><img src="img/h1-3.jpg" class="frame" style="width:380px; box-shadow:var(--shadow-up);"><figcaption style="font-size:21px; color:var(--muted); margin-top:16px;">Emisiunea întreagă, cu titlul sus</figcaption></figure>
   </div>
-  <div class="foot"><span>Emisiunea lui Selly, de pe canalul lui, cu acordul lui</span><span>9</span></div>
+  <div class="foot"><span class="brand"><svg class="mark"><use href="#cf"/></svg>Content Farm</span><span>Emisiunea lui Selly, de pe canalul lui, cu acordul lui</span><span>9 / 12</span></div>
 </section>
 
 <!-- 10. Ce prinde acum pe TikTok -->
@@ -268,7 +294,7 @@
     <p class="lead" style="font-size:28px;">Cu un clic, ideea devine brief pentru artistul nostru.</p>
   </div>
   <img src="img/app-trenduri.jpg" class="shot" style="width:1040px; height:820px; object-position:top center;">
-  <div class="foot"><span class="brand"><svg class="mark"><use href="#cf"/></svg>Content Farm</span><span>10</span></div>
+  <div class="foot"><span class="brand"><svg class="mark"><use href="#cf"/></svg>Content Farm</span><span class="site">contentfarm.ro</span><span>10 / 12</span></div>
 </section>
 
 <!-- 11. Pentru cine e -->
@@ -283,7 +309,7 @@
     </div>
   </div>
   <img src="img/app-mobil.jpg" class="shot" style="width:420px; border-radius:36px; flex:none;">
-  <div class="foot"><span>Merge la fel pe telefon</span><span>11</span></div>
+  <div class="foot"><span class="brand"><svg class="mark"><use href="#cf"/></svg>Content Farm</span><span>Merge la fel pe telefon</span><span>11 / 12</span></div>
 </section>
 
 <!-- 12. Final: echipa și linkurile -->
@@ -295,16 +321,16 @@
   </div>
   <div class="grid" style="grid-template-columns:repeat(4,1fr); gap:22px; margin-top:64px;">
     <div style="background:rgba(255,255,255,.06); border-radius:24px; padding:28px;"><p style="font-size:28px; font-weight:600;">Dennis Borșos</p><p style="font-size:20px; color:var(--on-navy); margin-top:8px;">Căpitan, AI și pitch</p></div>
-    <div style="background:rgba(255,255,255,.06); border-radius:24px; padding:28px;"><p style="font-size:28px; font-weight:600;">Cristian Iosub</p><p style="font-size:20px; color:var(--on-navy); margin-top:8px;">Montaj, clipuri din emisiuni, publicare</p></div>
+    <div style="background:rgba(255,255,255,.06); border-radius:24px; padding:28px;"><p style="font-size:28px; font-weight:600;">Cristian Iosub</p><p style="font-size:20px; color:var(--on-navy); margin-top:8px;">Dezvoltare web și securitate cibernetică</p></div>
     <div style="background:rgba(255,255,255,.06); border-radius:24px; padding:28px;"><p style="font-size:28px; font-weight:600;">Răzvan Filote</p><p style="font-size:20px; color:var(--on-navy); margin-top:8px;">Interfața și testarea</p></div>
-    <div style="background:rgba(255,255,255,.06); border-radius:24px; padding:28px;"><p style="font-size:28px; font-weight:600;">Iulian Stoia</p><p style="font-size:20px; color:var(--on-navy); margin-top:8px;">Organizatori, materiale, juriu</p></div>
+    <div style="background:rgba(255,255,255,.06); border-radius:24px; padding:28px;"><p style="font-size:28px; font-weight:600;">Iulian Stoia</p><p style="font-size:20px; color:var(--on-navy); margin-top:8px;">Strategie de conținut și relația cu artiștii</p></div>
   </div>
-  <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px 18px; margin-top:40px;">
-    <a href="https://hackstage.neurotechagency.net" style="text-decoration:none;"><span class="pill" style="background:var(--royal); color:#fff; font-size:23px; padding:16px 28px;">Aplicația: hackstage.neurotechagency.net</span></a>
-    <a href="https://hackstage.neurotechagency.net/neurotech-ai.mp4" style="text-decoration:none;"><span class="pill dark" style="font-size:23px; padding:16px 28px;">Video demo: hackstage.neurotechagency.net/neurotech-ai.mp4</span></a>
-    <a href="https://hackstage.neurotechagency.net/neurotech-ai.pdf" style="text-decoration:none;"><span class="pill dark" style="font-size:23px; padding:16px 28px;">Prezentarea: hackstage.neurotechagency.net/neurotech-ai.pdf</span></a>
-    <a href="https://github.com/dennisneurotechai/Content-Farm-Hackstage" style="text-decoration:none;"><span class="pill dark" style="font-size:23px; padding:16px 28px;">Codul: github.com/dennisneurotechai/Content-Farm-Hackstage</span></a>
+  <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:22px; margin-top:30px;">
+    <a class="linkcard main" href="https://contentfarm.ro"><img class="qr" src="img/qr-site.svg" alt=""><div><div class="k">Prezentarea</div><div class="t">contentfarm.ro</div><div class="u">Totul pe o pagină, plus PDF-ul și video-ul demo</div></div></a>
+    <a class="linkcard" href="https://hackstage.neurotechagency.net"><img class="qr" src="img/qr-app.svg" alt=""><div><div class="k">Aplicația</div><div class="t">Încearcă live</div><div class="u">hackstage.neurotechagency.net</div></div></a>
+    <a class="linkcard" href="https://github.com/dennisneurotechai/Content-Farm-Hackstage"><img class="qr" src="img/qr-github.svg" alt=""><div><div class="k">Codul</div><div class="t">GitHub</div><div class="u">github.com/dennisneurotechai/ Content-Farm-Hackstage</div></div></a>
   </div>
+  <div class="foot"><span class="brand"><svg class="mark"><use href="#cf"/></svg>Content Farm</span><span class="site">Video demo: hackstage.neurotechagency.net/neurotech-ai.mp4</span><span>12 / 12</span></div>
 </section>
 </body>
 </html>
