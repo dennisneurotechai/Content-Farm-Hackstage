@@ -2,10 +2,11 @@
 // și, opțional, din analizele lor (vorbire, fețe, cadre arse, sunet), efectele sonore și cardul final.
 // Funcție pură: nu citește fișiere și nu rulează FFmpeg.
 // Folosit de worker/src/handlers/montage-render.ts; citit de render.ts și de exportul Premiere.
-import { AI_LABEL_TEXT, END_CARD, MUSIC_GAIN_DB, OUTPUT, SFX_GAIN_DB, SFX_LEVEL, SOUND, SUBS, TIMELINE_VERSION, TRANSITIONS } from './constants.ts';
+import { AI_LABEL_TEXT, CLIPPING, END_CARD, MUSIC_GAIN_DB, OUTPUT, SFX_GAIN_DB, SFX_LEVEL, SOUND, SUBS, TIMELINE_VERSION, TRANSITIONS } from './constants.ts';
 import type { MusicInfo } from './music.ts';
 import { placeText, type Face, type TextPlace } from './placement.ts';
-import { noOverlap, speechEvents, speechSpan, spokenIn, type Speech, type SubEvent } from './speech.ts';
+import { noOverlap, speechEvents, speechSpan, spokenIn, type Speech, type SubEvent, type Word } from './speech.ts';
+import type { SubtitleStyle } from './constants.ts';
 import type { ShotAudio } from './shot-audio.ts';
 
 export interface TimelineItem {
@@ -28,6 +29,7 @@ export interface TimelineItem {
   bed_duration_s?: number;         // video: cât ține patul de ambient de la start_s (se oprește înainte de liniștea unui smash)
   card?: boolean;                  // video: cardul final cu CTA (M2g)
   place?: TextPlace;               // text: locul pe ecran, ales ca să nu acopere fețe (M2f)
+  words?: Word[];                  // subtitrări: cuvintele cu timpii lor pe axa clipului (stilurile word și karaoke, K1)
 }
 export type TrackKind = 'video' | 'voice' | 'sfx' | 'music' | 'subtitles' | 'text' | 'label';
 export interface Track { kind: TrackKind; items: TimelineItem[] }
@@ -36,6 +38,7 @@ export interface Timeline {
   duration_s: number; tracks: Track[];
   overrides?: Record<string, unknown>;  // overrides-urile variantei (variants.ts), păstrate pentru refacere
   music_analysis?: { bpm?: number; drop_s?: number };  // ce a găsit analiza piesei (music.ts), pentru verificare
+  subtitle_style?: SubtitleStyle;  // block (implicit), word sau karaoke (K1)
 }
 
 /** Ce s-a aflat despre un cadru (montage/src/analysis.ts); orice parte poate lipsi (analiza a căzut sau nu s-a rulat). */
@@ -63,6 +66,9 @@ export interface Storyboard {
   shots: { index: number; duration_s?: number; dialogue?: { line: string }[]; on_screen_text?: string; cut_in?: { type?: string }; sfx?: string; sfx_prompt?: string }[];
   cta?: { text?: string; url?: string };
   subtitles?: boolean;             // false = fără subtitrări deloc, nici cele din vorbire (variante: overrides.subtitles)
+  subtitle_style?: SubtitleStyle;  // stilul subtitrărilor (variante: overrides.subtitle_style)
+  source_footage?: boolean;        // filmare reală (clipping, K1): fără head skip, fără tăierea cadrelor arse, tot fișierul, hook doar la început
+  label?: string;                  // textul etichetei din colț (lipsă = AI_LABEL_TEXT)
 }
 
 /** Rotunjește la o miime de secundă, ca timpii din JSON să rămână lizibili. */
@@ -89,12 +95,13 @@ export function buildTimeline(sb: Storyboard, media: ShotMedia[], musicSrc?: str
     if (!m) continue;                                                    // cadru fără video: sărit
     const a = an[shot.index];
     // bucata curată (M2g): fără frame-urile arse, dacă rămâne destul din ea
-    const [lo, hi] = a?.clean && a.clean[1] - a.clean[0] >= minShotS ? a.clean : [0, m.duration_s];
+    const raw = sb.source_footage === true;                              // filmare reală: se ia tot fișierul, cum e
+    const [lo, hi] = !raw && a?.clean && a.clean[1] - a.clean[0] >= minShotS ? a.clean : [0, m.duration_s];
     usable.set(shot.index, { ...m, duration_s: hi });
     const span = a?.speech && m.has_audio ? speechSpan(a.speech) : undefined;
-    let inS = hi - lo - headSkipS >= minShotS ? r3(lo + headSkipS) : lo;    // începutul static, sărit dacă rămâne destul
+    let inS = !raw && hi - lo - headSkipS >= minShotS ? r3(lo + headSkipS) : lo;    // începutul static, sărit dacă rămâne destul
     if (span && span[0] - SUBS.speechLeadS < inS) inS = r3(Math.max(lo, span[0] - SUBS.speechLeadS));   // fără să taie prima vorbă
-    let want = (shot as { duration_s?: number }).duration_s || hi - inS;   // fără durată în storyboard: tot fișierul
+    let want = (!raw && (shot as { duration_s?: number }).duration_s) || hi - inS;   // fără durată în storyboard: tot fișierul
     if (span && span[1] + SUBS.speechTailS > inS + want) want = Math.min(span[1] + SUBS.speechTailS - inS, want + SUBS.maxExtendS);  // nici ultima
     const d = r3(Math.min(hi - inS, want));
     video.push({ src: m.src, start_s: 0, in_s: inS, duration_s: d, shot_index: shot.index, audio: m.has_audio });
@@ -135,6 +142,7 @@ export function buildTimeline(sb: Storyboard, media: ShotMedia[], musicSrc?: str
   });
   if (out.length && mute.length) out[0].mute = mute;
   realign(video, subtitles, text);
+  if (sb.source_footage) for (const it of text) it.duration_s = r3(Math.min(it.duration_s, CLIPPING.hookS));   // filmare reală: hook-ul doar la început
 
   // subtitrările pe vorbirea reală (M2e): replicile auzite, la momentul lor, plus ce s-a rostit de fapt pe fiecare cadru
   const heard: SubEvent[] = [];
@@ -145,7 +153,7 @@ export function buildTimeline(sb: Storyboard, media: ShotMedia[], musicSrc?: str
     heard.push(...speechEvents(sp, v.audio_in_s!, v.audio_start_s!, v.audio_duration_s!).map((e) => ({ ...e, shot_index: v.shot_index })));
   }
   if (sb.subtitles !== false) for (const e of noOverlap(heard) as (SubEvent & { shot_index?: number })[])
-    subtitles.push({ text: e.text, start_s: e.start_s, duration_s: r3(e.end_s - e.start_s), shot_index: e.shot_index });
+    subtitles.push({ text: e.text, start_s: e.start_s, duration_s: r3(e.end_s - e.start_s), shot_index: e.shot_index, ...(e.words && { words: e.words }) });
   subtitles.sort((x, y) => x.start_s - y.start_s);
 
   // textul pe ecran nu acoperă fețe (M2f): fețele din bucata folosită a cadrului
@@ -199,8 +207,9 @@ export function buildTimeline(sb: Storyboard, media: ShotMedia[], musicSrc?: str
       { kind: 'music', items: out },
       { kind: 'subtitles', items: subtitles },
       { kind: 'text', items: text },
-      { kind: 'label', items: [{ text: AI_LABEL_TEXT, start_s: 0, duration_s: total }] },
+      { kind: 'label', items: [{ text: sb.label || AI_LABEL_TEXT, start_s: 0, duration_s: total }] },
     ],
+    ...(sb.subtitle_style && sb.subtitle_style !== 'block' && { subtitle_style: sb.subtitle_style }),
     ...(info?.beats.length && { music_analysis: { bpm: info.bpm, drop_s: info.drop_s } }),
   };
 }

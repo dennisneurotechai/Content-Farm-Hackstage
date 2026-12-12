@@ -37,7 +37,8 @@ const sp: Speech = { text: 'Noaptea? Exact noaptea.', segments: [
 
 test('subtitrări: o replică pe eveniment, la momentul ei pe axa clipului', () => {
   const ev = speechEvents(sp, 0.3, 2.5, 3.71);
-  assert.deepEqual(ev, [{ text: 'Noaptea?', start_s: 2.5, end_s: 4.06 }, { text: 'Exact noaptea.', start_s: 4.14, end_s: 5.08 }]);
+  assert.deepEqual(ev.map(({ words: _w, ...e }) => e), [{ text: 'Noaptea?', start_s: 2.5, end_s: 4.06 }, { text: 'Exact noaptea.', start_s: 4.14, end_s: 5.08 }]);
+  assert.deepEqual(ev[1].words, [{ w: 'Exact', s: 4.14, e: 4.54 }, { w: 'noaptea.', s: 4.54, e: 5.08 }]);   // cuvintele pe axa clipului
   // tăiate la fereastra sunetului; ce rămâne sub minEventS dispare
   assert.deepEqual(speechEvents(sp, 0.3, 0, 1.7).map((e) => e.text), ['Noaptea?']);
   assert.equal(spokenIn(sp, 0.3, 1.5), 'Noaptea?');

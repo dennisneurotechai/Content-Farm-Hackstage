@@ -10,7 +10,7 @@ export interface Segment { text: string; s: number; e: number; words?: Word[] }
 export interface Speech { text: string; segments: Segment[] }
 
 /** Un eveniment de subtitrare pe axa clipului. */
-export interface SubEvent { text: string; start_s: number; end_s: number }
+export interface SubEvent { text: string; start_s: number; end_s: number; words?: Word[] }   // words: pe axa clipului
 
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 /** Câte caractere încap pe un rând de subtitrare, la lățimea utilă și mărimea fontului (estimare cu CHAR_WIDTH). */
@@ -40,7 +40,9 @@ export function speechEvents(speech: Speech, srcIn: number, clipStart: number, d
   const out: SubEvent[] = [];
   for (const seg of speech.segments.flatMap(splitSegment)) {
     const a = Math.max(clipStart, clipStart + seg.s - srcIn), b = Math.min(clipStart + duration, clipStart + seg.e - srcIn);
-    if (b - a >= SUBS.minEventS && seg.text.trim()) out.push({ text: seg.text.trim(), start_s: r3(a), end_s: r3(b) });
+    if (b - a < SUBS.minEventS || !seg.text.trim()) continue;
+    const words = seg.words?.map((w) => ({ w: w.w, s: r3(Math.max(a, clipStart + w.s - srcIn)), e: r3(Math.min(b, clipStart + w.e - srcIn)) })).filter((w) => w.e > w.s);
+    out.push({ text: seg.text.trim(), start_s: r3(a), end_s: r3(b), ...(words?.length && { words }) });
   }
   return out;
 }

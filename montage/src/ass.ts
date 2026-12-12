@@ -1,7 +1,7 @@
 // Transformă pistele de text din timeline (subtitrări, text pe ecran, eticheta AI) într-un
 // fișier ASS pe care FFmpeg îl arde în imagine cu libass (rânduri împărțite automat, diacritice).
 // Funcție pură; folosită de render.ts și premiere.ts. Stilurile vin din TEXT_STYLES; locul ales pentru un text (M2f) din TEXT_PLACES.
-import { FONT, OUTPUT_TEXT, TEXT_PLACES, TEXT_STYLES } from './constants.ts';
+import { FONT, OUTPUT_TEXT, TEXT_PLACES, TEXT_STYLES, WORD_STYLES } from './constants.ts';
 import { track, type Timeline, type TimelineItem, type TrackKind } from './timeline.ts';
 
 type StyleName = keyof typeof TEXT_STYLES;
@@ -27,6 +27,34 @@ function styleLine(name: StyleName): string {
     `${s.bold ? -1 : 0},0,0,0,100,100,0,0,${border},${outline},0,${s.align},${s.marginH},${s.marginH},${s.marginV},1`;
 }
 
+/** Stilurile pe cuvinte (K1): Word (un cuvânt odată) și Kara (karaoke), centrate jos, cu contur gros. */
+function wordStyleLines(): string[] {
+  return (Object.entries(WORD_STYLES) as [string, (typeof WORD_STYLES)[keyof typeof WORD_STYLES]][]).map(([k, s]) =>
+    `Style: ${k === 'word' ? 'Word' : 'Kara'},${FONT},${s.size},${s.primary},${s.secondary},&H00000000,&H73000000,-1,0,0,0,100,100,0,0,1,6,0,2,90,90,${s.marginV},1`);
+}
+
+/** Evenimentele unei subtitrări după stil: block = replica; word = câte un cuvânt; karaoke = replica cu \k pe fiecare cuvânt. */
+export function subtitleEvents(it: TimelineItem, style: string | undefined): string[] {
+  const end = it.start_s + it.duration_s;
+  if (style === 'word' && it.words?.length) {
+    return it.words.map((w, i) => {
+      const to = Math.min(end, Math.max(w.e, it.words![i + 1]?.s ?? w.e));    // cuvântul stă până începe următorul
+      return `Dialogue: 0,${assTime(w.s)},${assTime(to)},Word,,0,0,0,,${assText(w.w)}`;
+    });
+  }
+  if (style === 'karaoke' && it.words?.length) {
+    let t = it.start_s, body = '';
+    for (const w of it.words) {
+      const gap = Math.max(0, Math.round((w.s - t) * 100)), dur = Math.max(1, Math.round((w.e - w.s) * 100));
+      if (gap) body += `{\\k${gap}}`;                                  // pauza dinaintea cuvântului
+      body += `{\\k${dur}}${assText(w.w)} `;
+      t = w.e;
+    }
+    return [`Dialogue: 0,${assTime(it.start_s)},${assTime(end)},Kara,,0,0,0,,${body.trim()}`];
+  }
+  return [`Dialogue: 0,${assTime(it.start_s)},${assTime(end)},Sub,,0,0,0,,${assText(it.text ?? '')}`];
+}
+
 /** Alinierea și marginea verticală ale unui eveniment, după locul ales (lipsă = stilul pistei). */
 export function placement(it: TimelineItem): { tag: string; marginV: number } {
   if (!it.place) return { tag: '', marginV: 0 };                        // 0 = marginea din stil
@@ -41,6 +69,7 @@ export function buildAss(tl: Timeline): string | null {
   for (const kind of Object.keys(STYLE_OF) as StyleName[]) {
     for (const it of track(tl, kind as TrackKind)) {
       if (!it.text?.trim()) continue;
+      if (kind === 'subtitles') { events.push(...subtitleEvents(it, tl.subtitle_style)); continue; }
       const { tag, marginV } = placement(it);
       events.push(`Dialogue: 0,${assTime(it.start_s)},${assTime(it.start_s + it.duration_s)},${STYLE_OF[kind]},,0,0,${marginV},,${tag}${assText(it.text)}`);
     }
@@ -51,7 +80,7 @@ export function buildAss(tl: Timeline): string | null {
     '[V4+ Styles]',
     'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ' +
       'ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
-    ...(Object.keys(STYLE_OF) as StyleName[]).map(styleLine), '',
+    ...(Object.keys(STYLE_OF) as StyleName[]).map(styleLine), ...wordStyleLines(), '',
     '[Events]', 'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text',
     ...events, '',
   ].join('\n');

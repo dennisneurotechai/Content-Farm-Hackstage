@@ -43,6 +43,15 @@ export const TEXT_STYLES = {
   label:     { size: 30, bold: false, align: 9, marginV: 120, marginH: 40, box: true },   // dreapta sus
 } as const;
 
+/**
+ * Stilurile de subtitrare pe cuvinte (K1): word = un cuvânt odată, mare, în centrul de jos; karaoke = replica întreagă,
+ * cuvântul rostit se colorează (ASS \k: SecondaryColour înainte, PrimaryColour după). Culori ASS &HAABBGGRR.
+ */
+export const WORD_STYLES = {
+  word:    { size: 110, primary: '&H0000E5FF', secondary: '&H0000E5FF', marginV: 600 },   // galben, un cuvânt
+  karaoke: { size: 72,  primary: '&H0000E5FF', secondary: '&H00FFFFFF', marginV: 520 },   // alb, cuvântul rostit devine galben
+} as const;
+
 /** Geometria textului randat (libass): înălțimea rândului față de mărimea fontului și fundalul casetei (Outline la BorderStyle 3). */
 export const OUTPUT_TEXT = { lineHeight: 1.2, boxPad: 14 } as const;
 
@@ -141,3 +150,17 @@ export const ANALYSIS_VERSION = 1;
 
 /** Analizele Python (py/analyze.py), căi relative la montage/; limba transcrierii; cât poate dura o analiză. */
 export const PY = { python: '.venv/bin/python', script: 'py/analyze.py', language: 'ro', timeoutMs: 180_000 } as const;
+
+/**
+ * Clipping din emisiuni (K1): momentele alese au între minS și maxS, cel mult maxMoments, fără suprapuneri.
+ * Reîncadrarea 9:16: un singur cadraj fix pe scenă (tăieturile de scenă găsite cu FFmpeg, prag sceneThreshold),
+ * centrat pe fața cea mai mare (mediana pe facesPerScene probe); fără față, pe centru. hookS: cât stă hook-ul pe ecran la început.
+ * transcribeTimeoutMs: transcrierea unui episod întreg (Whisper pe GPU face ~1 h de emisiune în câteva minute).
+ */
+export const CLIPPING = {
+  minS: 15, maxS: 60, minMoments: 5, maxMoments: 10, sceneThreshold: 0.3, minSceneS: 0.8, hookS: 3.5,
+  maxHeight: 1080, transcribeTimeoutMs: 20 * 60_000, maxPromptChars: 180_000, cutMaxrate: '5M',
+  label: 'Clip ales și montat cu AI',
+  styles: ['block', 'word', 'karaoke'] as const,
+} as const;
+export type SubtitleStyle = (typeof CLIPPING.styles)[number];

@@ -49,8 +49,11 @@ def transcribe(path, start, dur, lang='ro'):
         return {'text': '', 'segments': [], 'words': []}
     try:
         model = WhisperModel(WHISPER_MODEL, device='cuda', compute_type='float16', download_root=os.path.join(CACHE, 'whisper'))
+        device = 'cuda'
     except Exception:
         model = WhisperModel(WHISPER_MODEL, device='cpu', compute_type='int8', download_root=os.path.join(CACHE, 'whisper'))
+        device = 'cpu'
+    print(f'whisper pe {device}', file=sys.stderr)   # pe CPU un episod durează de zeci de ori mai mult: se vede în log
     segments, _ = model.transcribe(audio, language=lang, word_timestamps=True, vad_filter=True, beam_size=5,
                                    condition_on_previous_text=False)
     out_seg, out_words = [], []
@@ -58,7 +61,7 @@ def transcribe(path, start, dur, lang='ro'):
         words = [{'w': w.word.strip(), 's': round(start + w.start, 3), 'e': round(start + w.end, 3)} for w in (s.words or [])]
         out_words += words
         out_seg.append({'text': s.text.strip(), 's': round(start + s.start, 3), 'e': round(start + s.end, 3), 'words': words})
-    return {'text': ' '.join(x['text'] for x in out_seg).strip(), 'segments': out_seg, 'words': out_words}
+    return {'text': ' '.join(x['text'] for x in out_seg).strip(), 'segments': out_seg, 'words': out_words, 'device': device}
 
 
 def faces(path, start, dur):
