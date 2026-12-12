@@ -75,7 +75,22 @@ export default function Cifre() {
       ) : (
         <section className="card" style={{ padding: '24px 8px 8px' }}>
           <h2 style={{ padding: '0 16px 12px' }}>Pe postare</h2>
-          <div className="table-wrap">
+          <div className="show-mobile" style={{ flexDirection: 'column', padding: '0 16px 8px' }}>
+            {rows.map((p) => {
+              const m = latest.get(p.id)
+              const [l, t] = POST_STATUS[p.status]
+              return (
+                <Link key={p.id} to={`/clipuri/${p.clip_id}`} className="row-line" style={{ color: 'inherit', textDecoration: 'none' }}>
+                  <span style={{ flex: '1 1 0', minWidth: 0 }}>
+                    <span className="one-line" style={{ display: 'block', fontSize: 14, fontWeight: 600 }}>{(p.clips?.scripts?.storyboard?.title ?? 'Clip') + ' · ' + (p.clips?.variant ?? '')}</span>
+                    <span className="one-line muted" style={{ display: 'block', fontSize: 12 }}>{platformLabel(p.platform)} · {n(m?.views)} vizualizări · {n(clicks[p.id] ?? m?.clicks)} clicuri</span>
+                  </span>
+                  {p.status !== 'published' && <span className={`pill pill-${t}`}>{l}</span>}
+                </Link>
+              )
+            })}
+          </div>
+          <div className="table-wrap hide-mobile">
             <table className="table">
               <thead>
                 <tr>

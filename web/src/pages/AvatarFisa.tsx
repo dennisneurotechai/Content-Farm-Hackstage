@@ -143,10 +143,10 @@ export default function AvatarFisa() {
             </button>
           </section>
           {sheets.length > 0 && (
-            <div className="clip-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))' }}>
+            <div className="clip-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))', alignItems: 'start' }}>
               {sheets.map((s) => (
                 <div key={s.id} className="card" style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  <Img a={s} ratio={s.kind === 'sheet_detail' ? '3 / 4' : '16 / 9'} onOpen={(src, alt) => setBig({ src, alt })} />
+                  <Img a={s} ratio={s.kind === 'sheet_detail' ? '3 / 4' : s.kind === 'sheet_expressions' ? '3 / 2' : '16 / 9'} onOpen={(src, alt) => setBig({ src, alt })} />
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 4px' }}>
                     <span className="one-line" style={{ fontSize: 15, fontWeight: 600, flex: '1 1 0' }}>{SHEET_LABEL[s.kind] ?? s.kind}</span>
                     <span className={`pill pill-${s.status === 'approved' ? 'green' : s.status === 'rejected' ? 'red' : 'blue'}`}>{s.status === 'approved' ? 'Aprobată' : s.status === 'rejected' ? 'Respinsă' : 'De aprobat'}</span>
@@ -166,7 +166,7 @@ export default function AvatarFisa() {
 
       {tab === 'poze' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {next && (
+          {next && (sources.length === 0 || labeled.size > 0) && (
             <section className="card tight" style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
               <div style={{ flex: '1 1 0', minWidth: 0 }}>
                 <div className="muted small one-line">Următoarea cerere · {next.set}</div>

@@ -126,10 +126,11 @@ export default function Storyboard() {
       {brief && (
         <section className="card tight" style={{ marginBottom: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            {stage && <span className={`pill pill-${st === 'hold' ? 'amber' : stage[1]}`}>{st === 'hold' ? 'Oprit de om' : stage[0]}</span>}
-            <span className="pill pill-gray">{brief.goal === 'tickets' ? 'Vânzare de bilete' : 'Lansare de piesă'}</span>
-            {brief.theme && <span className="pill pill-gray">{brief.theme}</span>}
-            <span className="spacer" />
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'nowrap', overflow: 'hidden', flex: '1 1 260px', minWidth: 0 }}>
+              {stage && <span className={`pill pill-${st === 'hold' ? 'amber' : stage[1]}`}>{st === 'hold' ? 'Oprit de om' : stage[0]}</span>}
+              <span className="pill pill-gray">{brief.goal === 'tickets' ? 'Vânzare de bilete' : 'Lansare de piesă'}</span>
+              {brief.theme && <span className="pill pill-gray one-line" style={{ minWidth: 0 }}>{brief.theme}</span>}
+            </div>
             <span style={{ fontSize: 14, whiteSpace: 'nowrap' }}><span className="muted">Cost </span><b>{money(real)}</b><span className="muted"> din {money(est)} estimat</span></span>
           </div>
           <p className="one-line" style={{ fontSize: 15, color: 'var(--text-2)' }}>{brief.subject}</p>

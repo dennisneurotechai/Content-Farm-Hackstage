@@ -99,6 +99,9 @@ const JOB_TYPE: Record<string, string> = {
   'image.t2i': 'Imagine',
   'image.edit': 'Imagine, editare',
   'avatar.sheet': 'Planșa avatarului',
+  'avatar.sheet.pro': 'Planșa avatarului',
+  'sfx.generate': 'Efecte sonore',
+  'edit.apply': 'Modificare prin text',
   'video.generate': 'Video',
   'montage.render': 'Montaj',
   'montage.export_xml': 'Export Premiere',
@@ -111,6 +114,8 @@ export function jobLabel(j: Job): string {
   const base = JOB_TYPE[j.type] ?? j.type
   const shot = (j.input?.shot_index ?? j.input?.shot) as number | undefined
   const platform = j.input?.platform as string | undefined
+  const label = j.input?.label as string | undefined
+  if (j.type.startsWith('avatar.sheet') && label) return `${base}, ${label}`
   if (shot != null) return `${base}, cadrul ${shot}`
   if (platform) return `${base}, ${platform === 'instagram' ? 'Instagram' : platform === 'tiktok' ? 'TikTok' : platform}`
   return base
@@ -194,6 +199,7 @@ const MODEL: Record<string, string> = {
   'bytedance-seedance-v2.5': 'Seedance 2.5',
   'veo-3.1-generate-001': 'Veo 3.1',
   'veo-3.1-fast-generate-001': 'Veo 3.1 Fast',
+  'gemini-3-pro-image': 'Nano Banana Pro',
 }
 export const modelLabel = (m: string | null | undefined) => (m ? MODEL[m] ?? m : '–')
 

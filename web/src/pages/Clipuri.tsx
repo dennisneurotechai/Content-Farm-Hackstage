@@ -84,7 +84,7 @@ export default function Clipuri() {
                 <div style={{ padding: '0 4px 4px' }}>
                   <div className="clip-title">{title}</div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
-                    <span className="muted" style={{ fontSize: 13, flexGrow: 1 }}>Varianta {c.variant}</span>
+                    <span className="muted one-line" style={{ fontSize: 13, flex: '1 1 0' }}>Varianta {c.variant}</span>
                     <span className={`pill pill-${tone}`}>{label}</span>
                   </div>
                 </div>
