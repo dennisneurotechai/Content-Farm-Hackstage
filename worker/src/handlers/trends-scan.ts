@@ -8,7 +8,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { TREND_CLAUDE, TRENDS } from '../constants.js';
-import { risingSounds, scoreAccount, soundRow, trendRow, type ScoredVideo, type TikTokEntry } from '../trends.js';
+import { coverOf, risingSounds, scoreAccount, soundRow, trendRow, type ScoredVideo, type TikTokEntry } from '../trends.js';
 import type { TrendStore } from '../trend-store.js';
 import { apifySearch, parseQueries } from '../apify.js';
 import type { TrendClass, TrendClassifier } from '../trend-claude.js';
@@ -24,8 +24,17 @@ export async function listAccount(account: string): Promise<TikTokEntry[]> {
   return ((JSON.parse(stdout) as { entries?: TikTokEntry[] }).entries ?? []);
 }
 
+/** Coperta unui singur clip TikTok, cu yt-dlp (doar metadate); null dacă nu se poate citi. */
+export async function coverForUrl(url: string): Promise<string | null> {
+  try {
+    const { stdout } = await run(YTDLP, ['--js-runtimes', `node:${process.execPath}`, '-J', '--skip-download', '--', url], { timeout: TRENDS.coverTimeoutMs, maxBuffer: 16 * 1024 * 1024 });
+    return coverOf(JSON.parse(stdout) as TikTokEntry);
+  } catch { return null; }
+}
+
 export interface TrendScanDeps {
   store: TrendStore; list?: (a: string) => Promise<TikTokEntry[]>; now?: () => number;
+  cover?: (url: string) => Promise<string | null>;                       // testele dau coperta; implicit yt-dlp
   apify?: { token: string; search?: typeof apifySearch };                // hashtag-uri și căutări pe tot TikTok-ul
   classify?: TrendClassifier;                                            // personaj / format / trend pe primele clipuri
 }
@@ -67,8 +76,17 @@ export function trendsScan(d: TrendScanDeps): Handler {
       return row;
     });
     const w = await d.store.upsert([...rows, ...sounds.map((s) => soundRow(s, scannedAt))]);
+    // copertele lipsă din scanările vechi: din clipurile citite acum, altfel cu yt-dlp pe clip (anteprimele din Trenduri)
+    let covers = 0;
+    if (d.store.missingCovers && d.store.setCover) {
+      const known = new Map(videos.filter((v) => v.cover).map((v) => [v.url, v.cover!]));
+      for (const r of await d.store.missingCovers(TRENDS.coverBackfill)) {
+        const c = known.get(r.source_url) ?? await (d.cover ?? coverForUrl)(r.source_url);
+        if (c) { await d.store.setCover(r.id, r.structure, c); covers++; }
+      }
+    }
     return { output: { sources: perSource, videos: videos.length, classified: classes.size,
       top: top.map((v) => ({ url: v.url, score: v.score, potential: v.potential, class: classes.get(v.url)?.class ?? null })),
-      sounds: sounds.map((s) => s.sound), ...w, notes }, costUsd: cost };
+      sounds: sounds.map((s) => s.sound), ...w, covers_filled: covers, notes }, costUsd: cost };
   };
 }

@@ -4,7 +4,13 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { TRENDS } from './constants.js';
 
 export interface TrendRow { name: string; hook: string | null; sound_cue: string | null; source_url: string | null; structure: Record<string, unknown> }
-export interface TrendStore { accounts(): Promise<string[]>; setting(key: string): Promise<string>; upsert(rows: TrendRow[]): Promise<{ inserted: number; updated: number }> }
+export interface TrendStore {
+  accounts(): Promise<string[]>; setting(key: string): Promise<string>; upsert(rows: TrendRow[]): Promise<{ inserted: number; updated: number }>;
+  /** Clipurile din trends fără copertă (din scanările de dinainte de structure.cover), cel mult limit. */
+  missingCovers?(limit: number): Promise<{ id: string; source_url: string; structure: Record<string, unknown> }[]>;
+  /** Pune coperta în structure.cover, păstrând restul structurii. */
+  setCover?(id: string, structure: Record<string, unknown>, cover: string): Promise<void>;
+}
 
 export function supabaseTrendStore(db: SupabaseClient): TrendStore {
   return {
@@ -30,6 +36,16 @@ export function supabaseTrendStore(db: SupabaseClient): TrendStore {
         if (data?.length) updated++; else inserted++;
       }
       return { inserted, updated };
+    },
+    async missingCovers(limit) {
+      const { data, error } = await db.from('trends').select('id, source_url, structure').eq('structure->>type', 'video')
+        .is('structure->>cover', null).not('source_url', 'is', null).limit(limit);
+      if (error) throw new Error(`trends coperte: ${error.message}`);
+      return (data ?? []) as { id: string; source_url: string; structure: Record<string, unknown> }[];
+    },
+    async setCover(id, structure, cover) {
+      const { error } = await db.from('trends').update({ structure: { ...structure, cover } }).eq('id', id);
+      if (error) throw new Error(`trends copertă: ${error.message}`);
     },
   };
 }

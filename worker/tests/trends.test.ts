@@ -55,6 +55,18 @@ describe('trends.scan', () => {
     expect(written.map((w) => w.source_url)).toEqual(['https://www.tiktok.com/@a/video/1', 'https://www.tiktok.com/@a/video/2']);
     expect(r.costUsd).toBe(0);
   });
+
+  it('copertele lipsă din scanările vechi: din clipurile citite acum, altfel prin cover(url); fără copertă, rândul rămâne', async () => {
+    const set: Record<string, string> = {};
+    const store: TrendStore = { async accounts() { return ['a']; }, async setting() { return ''; }, async upsert(rows) { return { inserted: rows.length, updated: 0 }; },
+      async missingCovers() { return [{ id: 'r1', source_url: 'https://www.tiktok.com/@a/video/1', structure: { type: 'video', score: 5 } },
+        { id: 'r2', source_url: 'https://t/vechi', structure: { type: 'video' } }, { id: 'r3', source_url: 'https://t/sters', structure: { type: 'video' } }]; },
+      async setCover(id, structure, cover) { set[id] = cover; expect(structure.type).toBe('video'); } };
+    const list = async () => [e('1', 10, 300_000, { uploader: 'a', thumbnails: [{ id: 'cover', url: 'https://cdn/1.jpg' }] })];
+    const r = await trendsScan({ store, list, now: () => NOW * 1000, cover: async (u) => (u.endsWith('vechi') ? 'https://cdn/v.jpg' : null) })({ id: 'j', type: 'trends.scan', input: {} } as unknown as Job);
+    expect(set).toEqual({ r1: 'https://cdn/1.jpg', r2: 'https://cdn/v.jpg' });
+    expect(r.output.covers_filled).toBe(2);
+  });
 });
 
 import { fromApify, parseQueries } from '../src/apify.js';
