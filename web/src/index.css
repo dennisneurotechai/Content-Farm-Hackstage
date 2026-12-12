@@ -595,11 +595,10 @@ textarea.input { border-radius: var(--r-ctl); }
   :is(a.card, a.av-card, .moment):hover { transform: translateY(-2px); box-shadow: 0 0 0 1px rgba(7, 11, 30, 0.08), 0 10px 28px rgba(7, 11, 30, 0.1); }
 }
 
-/* Apariția paginilor: tranziție scurtă la schimbarea rutei (React <ViewTransition> în Shell) */
-::view-transition-old(root) { animation: vt-out 120ms var(--ease-out) both; }
-::view-transition-new(root) { animation: vt-in 220ms var(--ease-enter) both; }
-@keyframes vt-out { to { opacity: 0; } }
-@keyframes vt-in { from { opacity: 0; transform: translateY(6px); } }
+/* Apariția paginilor: la schimbarea rutei, doar conținutul (.route-in, în Shell) urcă 6 px și apare în 200 ms.
+   Barele de sus și de jos nu se mișcă (QA mobil 13 dec: cu ViewTransition meniul de jos dispărea și reapărea). */
+.route-in { animation: route-in 200ms var(--ease-enter) both; }
+@keyframes route-in { from { opacity: 0; transform: translateY(6px); } }
 
 /* Telefon: ținte de 44 px; meniul de jos rămâne cu icoane */
 @media (max-width: 720px) {
@@ -618,7 +617,7 @@ textarea.input { border-radius: var(--r-ctl); }
 /* Mișcare redusă: fără deplasări, doar schimbări de culoare */
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
-  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  .route-in { animation: none; }
 }
 .bf-cast-top > .bf-name-row { flex: 1 1 auto; }   /* numele cu bifa ocupă locul liber; alegerea „cât apare” rămâne în dreapta */
 

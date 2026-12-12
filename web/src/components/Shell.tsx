@@ -1,4 +1,4 @@
-import { ViewTransition, useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, Link, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBoundary, useScrolled } from './Safe'
 import Logo from './Logo'
@@ -48,6 +48,10 @@ export default function Shell() {
   const parent = segs.length > 1 ? '/' + segs.slice(0, segs[segs.length - 1] === 'detalii' ? -1 : 1).join('/') : null
   const goBack = () => { if ((window.history.state as { idx?: number } | null)?.idx) nav(-1); else if (parent) nav(parent) }
   const scrolled = useScrolled()
+  // QA mobil 13 dec: pe telefon se derulează `main.page`, nu fereastra, deci la fiecare pagină nouă derularea
+  // revine sus înainte de desenare (altfel pagina nouă se deschidea la jumătate, unde rămăsese cea veche)
+  const mainRef = useRef<HTMLElement>(null)
+  useLayoutEffect(() => { mainRef.current?.scrollTo(0, 0); window.scrollTo(0, 0) }, [loc.pathname])
   // Cifre apare în meniu doar când avem postări publicate (altfel e o pagină goală)
   const [hasPosts, setHasPosts] = useState(false)
   useEffect(() => {
@@ -143,10 +147,11 @@ export default function Shell() {
 
       {open && <div className="menu-back" onClick={() => { if (open === 'notes') markRead(); setOpen(null) }} />}
 
-      <main className="page fade-in">
+      <main className="page" ref={mainRef}>
         {parent && <button type="button" className="crumb" onClick={goBack}><Icon name="back" size={16} />{PARENT_LABEL[parent] ?? (parent.startsWith('/briefuri/') ? 'Brief-ul' : 'Înapoi')}</button>}
-        {/* Tranziția între pagini (React 19.3): pagina veche se stinge, cea nouă urcă 6 px; CSS în index.css, blocul v2 */}
-        <ViewTransition><ErrorBoundary key={loc.pathname}><Outlet /></ErrorBoundary></ViewTransition>
+        {/* Apariția paginii noi: doar conținutul, din CSS (.route-in), fără ViewTransition: pe telefon aceea stingea și
+            barele fixe și se bloca uneori („ViewTransition timed out”, QA mobil 13 dec) */}
+        <div className="route-in" key={loc.pathname}><ErrorBoundary><Outlet /></ErrorBoundary></div>
       </main>
 
       <div className="toasts" aria-live="polite">
@@ -163,7 +168,9 @@ export default function Shell() {
       </div>
 
       <nav className="tabbar" aria-label="Navigare">
-        {menu.map((n) => <NavLink key={n.to} to={n.to} className={() => (isOn(n, loc.pathname) ? 'active' : '')}><Icon name={n.icon} size={22} />{n.label}</NavLink>)}
+        {/* Fila pe care ești deja: te duce sus pe pagină (ca pe iPhone), în loc să nu facă nimic */}
+        {menu.map((n) => <NavLink key={n.to} to={n.to} className={() => (isOn(n, loc.pathname) ? 'active' : '')}
+          onClick={(e) => { if (loc.pathname === n.to) { e.preventDefault(); mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' }) } }}><Icon name={n.icon} size={22} />{n.label}</NavLink>)}
       </nav>
     </div>
   )
