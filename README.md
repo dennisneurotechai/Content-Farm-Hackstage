@@ -55,6 +55,8 @@ Tot drumul se vede în aplicație: **Brief-uri → „Evadarea spre Beach, Pleas
 | Coloana vertebrală | Supabase: date, fișiere și o coadă de joburi în care fiecare agent își ia munca (`supabase/`, `worker/`) |
 | Publicarea | TikTok și Instagram, prin Blotato (`publish/`) |
 
+Design system-ul (culori, tipografie, forme, slide-uri): `docs/design/design-system.md`.
+
 Fiecare piesă e independentă și comunică doar prin baza de date. Poți schimba modelul de video, vocea sau stilul de montaj fără să atingi restul.
 
 ## Responsabil, din prima zi

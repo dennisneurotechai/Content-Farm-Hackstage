@@ -27,6 +27,7 @@ Un sistem AI care duce un brief până la clipul publicat: avatar digital, trend
 | `docs/00-start.md` | Pornirea de sâmbătă, 08:00–10:15, pas cu pas, cum rămânem sincroni și promptul de start pentru Claude-ul fiecăruia |
 | `docs/14-editing-clipping.md` | **Editing, clipping, radarul viral:** regulile NeuroEdits, preseturile, fluxul de clipping din episoadele lui Selly, scorurile de viralitate (Cristian) |
 | `docs/13-predare.md` | **Predarea (20:00):** linkuri, acces juriu, tool-urile AI, ce parte e făcută cu AI, costul măsurat pe clip |
+| `docs/design/design-system.md` | **Design system-ul Neurotech și Content Farm:** culori, tipografie, forme, mișcare, rețeta pentru slide-uri |
 | `docs/STATUS.md` | Starea la zi: ce e gata, ce urmează, ce blochează. Se actualizează des |
 | `docs/DECISIONS.md` | Deciziile luate, cu ora și cine a decis |
 
