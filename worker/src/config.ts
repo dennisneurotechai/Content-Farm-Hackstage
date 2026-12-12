@@ -13,7 +13,7 @@ export interface Config {
   tmpDir: string;                               // fișierele temporare ale joburilor (worker/tmp/, în .gitignore)
   blotato?: {                                   // lipsă = workerul nu cere joburile de publicare (așteaptă în coadă)
     apiKey: string;
-    accounts: { instagram?: string; tiktok?: string };   // id-uri de cont Blotato; lipsă = primul conectat
+    accounts: { instagram?: string; tiktok?: string };   // id-urile de cont Blotato (obligatorii pentru platforma folosită)
     tiktokPrivacy?: string;                     // implicit PUBLIC_TO_EVERYONE (publish/src/constants.ts)
   };
 }

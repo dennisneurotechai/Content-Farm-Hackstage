@@ -1,5 +1,5 @@
 // Handlerele publicării (M3), contractul din docs/02-plan.md:
-// publish.post { clip_id, platform, caption? }: publică un clip APROBAT pe Instagram (Reel) sau TikTok prin Blotato,
+// publish.post { clip_id, platform, caption?, tiktok_privacy? }: publică un clip APROBAT pe Instagram (Reel) sau TikTok prin Blotato,
 //   cu eticheta AI și linkul urmărit spre bilet; scrie posts (+ links). Reluarea nu dublează postarea.
 // metrics.collect {}: termină postările rămase pending și scrie în metrics cifrele Blotato + clicurile noastre.
 // Pus în coadă de trigger-ul de aprobare (migrarea 4) și de pg_cron, din oră în oră.
@@ -15,7 +15,7 @@ export interface PublishDeps {
   store: PublishStore;
   blotato: Blotato;
   supabaseUrl: string;
-  accounts: Partial<Record<Platform, string>>;                       // id-uri Blotato fixate în .env; lipsă = primul cont conectat
+  accounts: Partial<Record<Platform, string>>;                       // id-urile Blotato din .env; obligatorii (în Blotato sunt și conturi personale)
   tiktokPrivacy?: string;
   sleep?: (ms: number) => Promise<void>;
   poll?: { intervalMs: number; maxMs: number };
@@ -50,9 +50,9 @@ export function publishPost(d: PublishDeps): Handler {
     if (post?.status === 'published') return { output: { post_id: post.id, platform, status: 'published', url: post.url, skipped: true } };
 
     if (!post?.external_id) {
-      // cont Blotato: fixat în .env sau primul conectat pe platformă
-      const accountId = d.accounts[platform] ?? (await d.blotato.accounts(platform))[0]?.id;
-      if (!accountId) throw new Error(`niciun cont ${platform} conectat în Blotato`);
+      // contul Blotato vine doar din .env: în același Blotato sunt și conturi personale, nu ghicim
+      const accountId = d.accounts[platform];
+      if (!accountId) throw new Error(`lipsește BLOTATO_ACCOUNT_${platform.toUpperCase()} în worker/.env`);
       if (!post) {
         // linkul urmărit, doar dacă scriptul are link de bilet
         const code = clip.ticket_url ? newCode() : null;
@@ -62,7 +62,9 @@ export function publishPost(d: PublishDeps): Handler {
       const media = await d.blotato.uploadMedia(d.store.publicUrl(clip.video_url));
       const text = caption({ custom: job.input.caption as string | undefined, title: clip.storyboard?.title,
         ctaText: clip.storyboard?.cta?.text, link: post.tracked_link ?? undefined });
-      const sub = await d.blotato.createPost(postBody(platform, accountId, text, media, d.tiktokPrivacy));
+      // confidențialitatea TikTok: din job (probe: SELF_ONLY), altfel din .env, altfel publică
+      const privacy = (job.input.tiktok_privacy as string | undefined) ?? d.tiktokPrivacy;
+      const sub = await d.blotato.createPost(postBody(platform, accountId, text, media, privacy));
       await d.store.updatePost(post.id, { external_id: sub });
       post = { ...post, external_id: sub };
     }

@@ -13,6 +13,7 @@ Format pentru jurnal: `- Sâm 11:42 · Cristian · ce s-a schimbat · ce înseam
 
 ## Jurnal
 
+- Sâm 14:00 · Cristian · cheia Blotato și conturile alese de Dennis (Instagram 81516 neurotech.group, TikTok 66123 user978791483) puse pe lab; contul nu se mai ghicește (în Blotato sunt și conturi personale); `tiktok_privacy` pe job pentru probe (`SELF_ONLY`) · urmează prima postare de probă pe TikTok, privată
 - Sâm 12:30 · Răzvan · design: 12 ecrane noi, desktop + mobil (360 px, verificate în Chrome): brief creativ de aprobat, clipul (variante, modificare prin text, export Premiere), biblioteca de avatare, avatar nou cu acord, documentare și trend, publicare, stări, notificări, pop-up-uri, dropdown-uri, tabele, setări; harta ecran → rută în `docs/design/README.md` · Dennis: aprobi ecranele noi; Cristian: vezi Publicare și Tabele (statusurile din `posts` și `jobs`)
 - Sâm 12:40 · Dennis · `docs/12-regie.md` (regulile de regie și montaj, cu surse) și regula luminii imperfecte în `docs/11-realism.md`; conturile de publicare alese (IG Neurotech 81516, TikTok 66123) · Cristian: tăieturile și tranzițiile din `docs/12-regie.md` §5 în `montage/`, publicarea pe aceste două conturi; Răzvan: câmpul de acord în ecranul de avatar
 - Sâm 12:25 · Dennis · `docs/11-realism.md` (rețeta în 9 blocuri) și `photo_finish` în `engine/app.py` (granulație, aberație cromatică, vinietare, JPEG; `input.finish` 0–1) · Răzvan: în Storyboard, promptul tehnic nu se arată omului; Cristian: Blotato e pe plan Starter activ, cheia API o generează Dennis

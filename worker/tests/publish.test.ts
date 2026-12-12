@@ -43,7 +43,7 @@ function fakeBlotato(statuses: PostStatus['status'][], extra: Partial<PostStatus
 const job = (input: Record<string, unknown>): Job => ({ id: 'j', type: 'publish.post', input, status: 'running', provider: 'blotato',
   model: null, attempts: 1, max_attempts: 3, script_id: null, clip_id: null, avatar_id: null });
 const deps = (store: PublishStore, blotato: Blotato, extra: Partial<PublishDeps> = {}): PublishDeps =>
-  ({ store, blotato, supabaseUrl: 'https://p.supabase.co', accounts: {}, sleep: async () => {}, poll: { intervalMs: 1, maxMs: 1000 }, ...extra });
+  ({ store, blotato, supabaseUrl: 'https://p.supabase.co', accounts: { instagram: 'acc-instagram', tiktok: 'acc-tiktok' }, sleep: async () => {}, poll: { intervalMs: 1, maxMs: 1000 }, ...extra });
 
 describe('publish.post', () => {
   it('clip neaprobat: refuz, niciun apel Blotato', async () => {
@@ -71,11 +71,19 @@ describe('publish.post', () => {
     expect(body.post.content.text).toMatch(/Conținut generat cu AI\.$/);
   });
 
-  it('contul din .env are prioritate, fără link când scriptul n-are bilet', async () => {
+  it('contul vine doar din .env (fără ghicit), fără link când scriptul n-are bilet', async () => {
     const { store, posts, links } = memStore({ ticket_url: null }); const { b, calls } = fakeBlotato(['published']);
     await publishPost(deps(store, b, { accounts: { instagram: 'ig-fix' } }))(job({ clip_id: 'c1', platform: 'instagram' }));
     expect(calls.some((c) => c.op === 'accounts')).toBe(false);
     expect(posts[0]).toMatchObject({ account: 'ig-fix', tracked_link: null }); expect(links).toEqual([]);
+    const m = memStore({});
+    await expect(publishPost(deps(m.store, b, { accounts: {} }))(job({ clip_id: 'c1', platform: 'tiktok' }))).rejects.toThrow(/BLOTATO_ACCOUNT_TIKTOK/);
+  });
+
+  it('confidențialitatea TikTok din job bate .env', async () => {
+    const { store } = memStore({}); const { b, calls } = fakeBlotato(['published']);
+    await publishPost(deps(store, b, { tiktokPrivacy: 'PUBLIC_TO_EVERYONE' }))(job({ clip_id: 'c1', platform: 'tiktok', tiktok_privacy: 'SELF_ONLY' }));
+    expect((calls.find((c) => c.op === 'create')!.arg as { post: { target: { privacyLevel: string } } }).post.target.privacyLevel).toBe('SELF_ONLY');
   });
 
   it('reluare cu postare deja trimisă: doar verifică starea, nu urcă și nu postează din nou', async () => {
