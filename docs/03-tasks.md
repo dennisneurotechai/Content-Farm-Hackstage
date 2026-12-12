@@ -1,0 +1,66 @@
+# Task-urile, pe oameni
+
+Fiecare task are un cod, un proprietar, ce trebuie să existe când e „gata” și de ce depinde. Când iei un task, scrie-l în `docs/STATUS.md`. Când e gata, bifează-l aici.
+
+## Vineri 11 decembrie: pregătirea (fără cod)
+
+- [x] **P2 (Dennis):** test Kling 3 Pro și Veo 3.1 cu două personaje care vorbesc românește. Rezultatele, costurile și capcanele sunt în `docs/06-descoperiri.md`. Concluzie: fără avatar consistent, calitatea nu ajunge.
+- [x] **Furnizor:** ElevenLabs API pentru imagine, video și voce. fal.ai iese din plan.
+- [ ] **P1 (Dennis, sâm 09:15):** cheie ElevenLabs cu permisiunea Image & Video, cheie Anthropic API, plafon de buget. Higgsfield doar ca rezervă.
+- [ ] **P3 (Dennis):** varianta hibridă cu Voice Changer: mutat în B2, se testează pe primul clip cu avatar.
+- [ ] **P4 (Cristian, sâm 09:15):** proiect Supabase gol, eu-central-1, toți patru invitați.
+- [ ] **P5 (Dennis):** cont de test TikTok și Instagram (profesional); Blotato reactivat. De confirmat cu organizatorii ce cont folosim.
+- [ ] **P6, P7, P8 (Iulian):** `docs/research/trends.md`, `briefs.md`, `numbers.md`. Dacă nu sunt gata, le termină sâmbătă dimineață, înainte de 10:00 (cercetarea e permisă).
+- [ ] **P9 (Dennis):** prompturile în cuvinte (`docs/research/prompts.md`). Dacă lipsesc, sâmbătă la 09:15.
+- [ ] **P11 (Dennis, Iulian, sâm 08:15):** întrebările către organizatori din `docs/06-descoperiri.md`, punctul 7, cu răspunsurile în `docs/DECISIONS.md`.
+
+## Sâmbătă 10:00–11:00: scheletul
+
+- [ ] **S1 (Cristian):** prima migrare cu toate tabelele din `docs/02-plan.md`, bucket-ul `media`, RLS deschis doar pentru echipă. Gata când: toți pot scrie și citi din tabele.
+- [ ] **S2 (Răzvan):** `web/` cu React + Vite + TypeScript, conectat la Supabase, online pe Cloudflare Pages, cu navigarea: Avatare, Brief-uri, Clipuri, Cifre. Gata când: linkul public se deschide.
+- [ ] **S3 (Dennis):** `pipeline/` cu câte un apel reușit la Claude, la ElevenLabs imagine (`flows/image`) și la ElevenLabs video (`flows/video`, cu `aspect_ratio` 9:16), fiecare scris în `jobs` cu costul în credite și în dolari. Gata când: trei rânduri în `jobs` cu status `done`.
+- [ ] **S5 (Dennis):** planșa primului personaj (fictiv, stilul evadare din `docs/04-hero-clip.md`), generată, aprobată și salvată în `avatars`. Gata când: `avatars.sheet_url` completat. Toate cadrele de azi pornesc de la ea. Prima versiune prin ElevenLabs (sigur), ca să nu blocheze poarta de la 14:00.
+- [ ] **S6 (Dennis):** `engine/` rescris după `docs/07-motor-imagini.md`: Z-Image Turbo pe Modal, ia joburile `type='image'`, `provider='engine'` din `jobs`, urcă în `media`, scrie costul; cron la un minut plus endpoint de pornire imediată. Gata când: un job de imagine pus din SQL iese `done` cu imaginea în `media`.
+- [ ] **S4 (Cristian):** `montage/` care primește două fișiere video și o piesă și scoate un MP4 vertical 1080×1920. Gata când: un fișier rezultat în `media/clips/`.
+
+## Sâmbătă 11:00–14:00: primul clip automat
+
+- [ ] **A1 (Dennis):** brief → scenariu: Claude scrie storyboard-ul în formatul din plan și îl salvează în `scripts`.
+- [ ] **A2 (Dennis):** scenariu → imagini → video, cadru cu cadru, în `assets`. Fiecare imagine cu personaj primește planșa ca referință; ciornele pe Veo 3.1 Fast, cadrul aprobat pe modelul ales în testul din prima oră (Kling 4, Seedance 2.5 sau Veo 3.1).
+- [ ] **A3 (Cristian):** coada de joburi: un worker ia joburile `queued`, le rulează, actualizează statusul și costul.
+- [ ] **A4 (Cristian):** asset-uri → clip montat în `clips`, cu `timeline` completat.
+- [ ] **A5 (Răzvan):** ecranul de brief (formular) și galeria de clipuri cu statusul fiecărui job.
+- **Poarta de la 14:00:** un clip pornit din formular și ieșit montat, fără intervenție de mână.
+
+## Sâmbătă 14:00–18:00: clipul bun
+
+- [ ] **B1 (Dennis):** avatarul ca flux în aplicație: poze sau descriere → planșa de personaj → fișa în `avatars` → voce (Voice Design pentru fictiv, clonare doar cu acord). Dacă organizatorii aprobă: avatarul lui Selly, cu acordul semnat.
+- [ ] **B1b (Dennis):** fișa de avatar pe motorul nostru: Qwen-Image-Edit-2511 în `engine/`, 1–5 poze → planșă. Testat pe personajul de azi, comparat cu planșa ElevenLabs. Dacă iese, devine calea principală.
+- [ ] **B2 (Dennis):** vocea: sunet nativ din model, apoi vocea separată și trecută prin Voice Changer, apoi pusă la loc.
+- [ ] **B3 (Cristian):** subtitrări din replici, muzica cu drop-ul pe cadrul ales, eticheta AI în colț.
+- [ ] **B4 (Dennis):** variantele: același clip cu alt hook, alt text sau alt sunet.
+- [ ] **B5 (Răzvan):** ecranele Avatare (planșa, fișa, vocea), Storyboard (cadrele, cu aprobare) și Aprobare clip (aprobă / respinge).
+- [ ] **B6 (Cristian):** modulul de publicare: Instagram prin API pe contul nostru, cu `is_ai_generated`; TikTok prin Blotato; link urmărit spre bilet.
+- **Poarta de la 18:00:** cel puțin 3 clipuri publicate pe contul de test.
+
+## Sâmbătă 18:00–22:00: publicare, cifre, documentare
+
+- [ ] **C1 (Cristian):** colectarea cifrelor la fiecare oră în `metrics`.
+- [ ] **C2 (Răzvan):** ecranul de cifre: vizualizări, utilizări ale sunetului, clicuri, cost pe clip.
+- [ ] **C3 (Dennis):** documentarea: tema → fișa de referințe cu surse → aprobare → intră în scenariu.
+- [ ] **C4 (Dennis):** bucla de învățare: cifrele clipurilor publicate intră în promptul următorului scenariu.
+- [ ] **C5 (Iulian):** lotul de demo: brief-urile rulate, clipurile verificate, cele bune aprobate.
+
+## Sâmbătă 22:00 – duminică 06:00
+
+- [ ] **D1 (Dennis, Răzvan):** editare prin prompt: un text de modificare reface doar pasul atins.
+- [ ] **D2 (Cristian):** export XML Final Cut Pro 7 din `timeline`, verificat că se deschide în Premiere.
+- [ ] **D3 (Dennis):** clipul-vedetă din `docs/04-hero-clip.md`, rulat prin sistem, cu storyboard-ul aprobat de noi. Nu l-am finalizat înainte: îl facem la eveniment, prin sistem, ceea ce e și dovada că sistemul merge.
+- [ ] **D4 (Iulian):** al doilea brief: campania de bilete, rulat cap-coadă.
+
+## Duminică 06:00–10:00
+
+- [ ] **E1 (Dennis):** pitch-ul repetat de cel puțin 3 ori, cronometrat sub 4 minute.
+- [ ] **E2 (Răzvan):** video demo înregistrat, de rezervă.
+- [ ] **E3 (Cristian):** repo cu acces de citire pentru juriu, link de prototip, lista tool-urilor AI și ce parte e făcută cu AI.
+- [ ] **E4 (Iulian):** răspunsuri pregătite la întrebările probabile ale juriului (drepturi, acord, cost, cine îl folosește luni).
