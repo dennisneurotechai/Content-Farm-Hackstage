@@ -34,6 +34,8 @@ describe('trends', () => {
     const row = trendRow(v, '2026-12-12T17:00:00Z');
     expect(row.name).toBe('Text'); expect(row.source_url).toBe('https://www.tiktok.com/@cont/video/9');
     expect(row.structure.type).toBe('video'); expect(row.structure.metrics.views).toBe(20_000);
+    expect(trendRow({ ...v, description: 'Need a ride?🤪 ❄️' }, 'x').name).toBe('Need a ride?');
+    expect(trendRow({ ...v, description: '🏃🏽‍♀️‍➡️' }, 'x').name).toBe('Clip @cont');
     expect(median([3, 1, 2, 10])).toBe(2.5); expect(hashtags('#Ăla #ăla #b_2')).toEqual(['ăla', 'b_2']);
   });
 });

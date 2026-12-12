@@ -72,11 +72,14 @@ export function risingSounds(videos: ScoredVideo[]): { sound: string; accounts: 
     .filter((s) => s.accounts.length >= 2).sort((a, b) => b.score - a.score);
 }
 
+/** Textul fără emoji (standardul interfeței: fără emoji), cu spațiile strânse. */
+export const noEmoji = (t: string) => t.replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{1F3FB}-\u{1F3FF}]/gu, '').replace(/\s+/g, ' ').trim();
+
 /** Rândul din trends pentru un clip (structure: câmpurile din docs/DECISIONS.md, citite de pagina Trenduri). */
 export function trendRow(v: ScoredVideo, scannedAt: string) {
   return {
-    name: (v.description.replace(/#[\p{L}\p{N}_]+/gu, '').trim() || `Clip @${v.account}`).slice(0, 120),
-    hook: v.description.split('\n')[0].slice(0, 200) || null,
+    name: (noEmoji(v.description.replace(/#[\p{L}\p{N}_]+/gu, '')) || `Clip @${v.account}`).slice(0, 120),
+    hook: noEmoji(v.description.split('\n')[0]).slice(0, 200) || null,
     sound_cue: v.sound, source_url: v.url,
     structure: { type: 'video', platform: 'TikTok', account: v.account, score: v.score, potential: v.potential, why: v.why, hashtags: v.hashtags,
       posted_at: v.posted_at, age_h: v.age_h, duration_s: v.duration_s, scanned_at: scannedAt,
