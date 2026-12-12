@@ -7,12 +7,13 @@ Format pentru jurnal: `- Sâm 11:42 · Cristian · ce s-a schimbat · ce înseam
 | Om | În lucru | Gata | Urmează | Blocat de |
 | --- | --- | --- | --- | --- |
 | Dennis | | P2, furnizorul ales | P1, P11, S1-S3, S5 | Cheile, la 09:15 |
-| Cristian | M1: schema Supabase (propunere în revizie), apoi workerul | | M2: montajul | |
+| Cristian | M1: aplicarea migrării, când vin credențialele Supabase | Migrarea 1 scrisă și testată; workerul (`worker/`) pe lab | M2: montajul | Credențialele Supabase (P4) |
 | Răzvan | | | M4: design în Claude Design; M5: proiect gol online | |
 | Iulian | Organizatori, materiale, juriu | | | |
 
 ## Jurnal
 
+- Sâm 10:40 · Cristian · migrarea 1 (12 tabele, coada `claim_job`/`finish_job`, RLS, bucket `media`) și workerul în `worker/`, testate pe Postgres local · se aplică pe Supabase când vin credențialele; pentru joburi: `insert into jobs (type, input)`, iar workerul ia doar `noop`/`montage.*`/`publish.*`/`metrics.collect`; detalii în `docs/DECISIONS.md` 10:35
 - Sâm 10:35 · Dennis · pasul 0 al creierului (idee liberă → brief creativ complet, aprobat de om) și decizia Supabase în organizația lui Cristian · Cristian: creezi proiectul la tine și ne inviți; workerul pe Mac-ul de acasă, doar prin interogare
 - Sâm 10:30 · Dennis · ghidul pas cu pas pentru avatar și referința de rol internă, în `docs/09-avatar.md` · Răzvan: ecranul Avatar nou devine un ghid (o cerere pe ecran, cameră, verificare, bară de consistență); Cristian: `briefs.cast` primește `role_reference`, `avatar_assets` primește `qc`
 - Sâm 10:30 · Cristian · iau M1: schema completă (12 tabele, inclusiv `avatar_assets` și `briefs.cast`), bucket-ul `media`, workerul · migrarea vine după revizie, cu decizia în `docs/DECISIONS.md`

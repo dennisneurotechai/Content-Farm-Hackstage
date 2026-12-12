@@ -1,0 +1,37 @@
+// Configurația workerului, citită o singură dată din mediu (worker/.env pe lab).
+// Singurul loc cu valorile implicite; restul codului primește obiectul Config.
+
+export interface Config {
+  supabaseUrl: string;
+  serviceRoleKey: string;                       // cheia service_role: trece peste RLS, stă doar în .env
+  workerId: string;                             // scris în jobs.worker_id
+  pollMs: number;                               // pauza când coada e goală
+  staleMinutes: number;                         // după cât timp un job running e considerat abandonat
+  retrySeconds: number;                         // amânarea reîncercării după eșec
+}
+
+/** Valorile implicite pentru câmpurile opționale. */
+export const DEFAULTS = { workerId: 'lab-1', pollMs: 2000, staleMinutes: 15, retrySeconds: 30 } as const;
+
+/** Citește un număr întreg pozitiv din mediu sau întoarce valoarea implicită. */
+function positiveInt(env: NodeJS.ProcessEnv, name: string, fallback: number): number {
+  const raw = env[name];
+  if (raw === undefined || raw === '') return fallback;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n <= 0) throw new Error(`${name} trebuie să fie un întreg pozitiv, nu „${raw}”`);
+  return n;
+}
+
+/** Construiește Config din variabilele de mediu; oprește pornirea dacă lipsesc credențialele. */
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  const missing = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY'].filter((k) => !env[k]);
+  if (missing.length) throw new Error(`Lipsesc din .env: ${missing.join(', ')}`);
+  return {
+    supabaseUrl: env.SUPABASE_URL!,
+    serviceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY!,
+    workerId: env.WORKER_ID || DEFAULTS.workerId,
+    pollMs: positiveInt(env, 'POLL_MS', DEFAULTS.pollMs),
+    staleMinutes: positiveInt(env, 'STALE_MINUTES', DEFAULTS.staleMinutes),
+    retrySeconds: positiveInt(env, 'RETRY_SECONDS', DEFAULTS.retrySeconds),
+  };
+}

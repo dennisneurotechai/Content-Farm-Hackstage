@@ -32,11 +32,11 @@ Toate părțile vorbesc prin aceste tabele. Le creează Cristian sâmbătă la 1
 | `trends` | id, name, structure (json), hook, sound_cue, source_url | Iulian, pipeline | pipeline |
 | `research_sheets` | id, theme, elements (json: element, use, avoid, source), status, approved_by | pipeline | web |
 | `scripts` | id, brief_id, trend_id, research_id, storyboard (json, mai jos), status | pipeline | web, pipeline |
-| `jobs` | id, type, input (json), output (json), status (queued / running / done / failed), provider, model, cost_usd, started_at, finished_at, error | toți | toți |
+| `jobs` | id, type, input (json), output (json), status (queued / running / done / failed), provider, model, cost_usd, cost_credits, script_id, clip_id, avatar_id, attempts, max_attempts, worker_id, run_after, created_at, started_at, finished_at, error. Se iau doar cu `claim_job(worker, tipuri[])`, se închid cu `finish_job` | toți | toți |
 | `assets` | id, script_id, shot_index, kind (image / video / voice / music / sfx), url, meta (json) | pipeline | montage |
 | `clips` | id, script_id, variant, video_url, timeline (json), status (draft / approved / rejected), ai_label, approved_by | montage | web, publish |
 | `edits` | id, clip_id, prompt, status, result_clip_id | web | pipeline, montage |
-| `posts` | id, clip_id, platform, account, external_id, url, tracked_link, posted_at | publish | web |
+| `posts` | id, clip_id, platform, account, external_id, url, tracked_link, posted_at, status (pending / published / failed), error | publish | web |
 | `metrics` | id, post_id, views, likes, shares, sound_uses, clicks, captured_at | publish | web, pipeline |
 
 Fișierele (poze, video, audio) stau în Supabase Storage, în bucket-ul `media`, pe căi `avatars/<id>/`, `scripts/<id>/shot-<n>/`, `clips/<id>/`.

@@ -1,0 +1,61 @@
+-- Verificările migrării 1 pe coadă și pe constrângeri. Orice abatere aruncă excepție,
+-- iar psql (ON_ERROR_STOP) iese cu cod nenul; rulat de tests/db.test.ts.
+do $$
+declare j jobs; n int;
+begin
+  -- 1. un job noop pus din SQL e luat de worker și ajunge done, cu costul scris
+  insert into jobs(type, input) values ('noop', '{"x":1}');
+  select * into j from claim_job('w1', array['noop']);
+  if j.status <> 'running' or j.worker_id <> 'w1' or j.attempts <> 1 then raise exception 'claim greșit: %', j; end if;
+  perform finish_job(j.id, '{"ok":true}', null, 0.0123);
+  select * into j from jobs where id = j.id;
+  if j.status <> 'done' or j.cost_usd <> 0.0123 or j.finished_at is null then raise exception 'finish greșit: %', j; end if;
+
+  -- 2. workerul nu ia tipuri pe care nu le-a cerut (joburile lui Dennis rămân ale lui)
+  insert into jobs(type, provider) values ('image.generate', 'engine');
+  select count(*) into n from claim_job('w1', array['noop']);
+  if n <> 0 then raise exception 'a luat un job străin'; end if;
+
+  -- 3. eroare: reîncercare cât mai are încercări, apoi failed
+  insert into jobs(type, max_attempts) values ('noop', 2) returning * into j;
+  perform claim_job('w1', array['noop']);
+  perform finish_job(j.id, null, 'e1', null, 0);
+  select * into j from jobs where id = j.id;
+  if j.status <> 'queued' or j.finished_at is not null then raise exception 'nu s-a reîncercat: %', j; end if;
+  perform claim_job('w1', array['noop']);
+  perform finish_job(j.id, null, 'e2', null, 0);
+  select * into j from jobs where id = j.id;
+  if j.status <> 'failed' or j.error <> 'e2' or j.attempts <> 2 then raise exception 'nu e failed: %', j; end if;
+
+  -- 4. un job rămas în running prea mult se readuce în coadă
+  insert into jobs(type, status, started_at) values ('noop', 'running', now() - interval '1 hour');
+  if requeue_stale_jobs(15) <> 1 then raise exception 'requeue_stale_jobs n-a readus jobul'; end if;
+  update jobs set status = 'done' where status = 'queued' and type = 'noop';
+
+  -- 5. amânarea: un job cu run_after în viitor nu se ia încă
+  insert into jobs(type, run_after) values ('noop', now() + interval '1 hour');
+  select count(*) into n from claim_job('w1', array['noop']);
+  if n <> 0 then raise exception 'a luat un job amânat'; end if;
+
+  -- 6. regula 9.2: avatar de artist fără acord e refuzat
+  begin
+    insert into avatars(name, kind) values ('a', 'artist');
+    raise exception 'avatar artist fără acord acceptat';
+  exception when check_violation then null;
+  end;
+
+  -- 7. cast trebuie să fie listă
+  begin
+    insert into briefs(subject, goal, "cast") values ('s', 'song', '{}');
+    raise exception 'cast non-listă acceptat';
+  exception when check_violation then null;
+  end;
+
+  -- 8. anon nu poate apela funcțiile cozii
+  if has_function_privilege('anon', 'claim_job(text, text[])', 'execute') then raise exception 'anon poate apela claim_job'; end if;
+
+  -- 9. RLS pornit pe toate cele 12 tabele
+  select count(*) into n from pg_tables where schemaname = 'public' and rowsecurity;
+  if n <> 12 then raise exception 'RLS pornit doar pe % tabele', n; end if;
+end $$;
+select 'ASSERTIONS_OK';

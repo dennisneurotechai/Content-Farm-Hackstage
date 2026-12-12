@@ -1,0 +1,40 @@
+// Punctul de intrare al workerului pe lab (pornit de systemd, vezi deploy/).
+// Bucla: rulează joburi cât există, doarme POLL_MS când coada e goală,
+// readuce joburile abandonate la fiecare STALE_MINUTES, se oprește curat la SIGTERM/SIGINT.
+import { loadConfig } from './config.js';
+import { supabaseQueue } from './queue.js';
+import { runOnce } from './runner.js';
+import { handlers } from './handlers/index.js';
+
+const cfg = loadConfig();
+const queue = supabaseQueue(cfg.supabaseUrl, cfg.serviceRoleKey);
+let stopping = false;
+
+// Oprire curată: termină jobul curent, apoi iese (systemd trimite SIGTERM)
+for (const sig of ['SIGTERM', 'SIGINT'] as const) process.on(sig, () => { stopping = true; });
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Readuce în coadă joburile blocate în running de un worker oprit brusc. */
+async function requeue(): Promise<void> {
+  try {
+    const n = await queue.requeueStale(cfg.staleMinutes);
+    if (n) console.log(`readus în coadă: ${n} joburi abandonate`);
+  } catch (e) { console.error(String(e)); }
+}
+
+console.log(`worker ${cfg.workerId} pornit; tipuri: ${Object.keys(handlers).join(', ')}`);
+await requeue();
+const timer = setInterval(requeue, cfg.staleMinutes * 60_000);
+
+while (!stopping) {
+  try {
+    const r = await runOnce(queue, handlers, cfg.workerId, cfg.retrySeconds);
+    if (r === 'idle') await sleep(cfg.pollMs);
+  } catch (e) {
+    console.error(`eroare de coadă: ${String(e)}`);              // ex. Supabase indisponibil: așteptăm și reîncercăm
+    await sleep(cfg.pollMs);
+  }
+}
+clearInterval(timer);
+console.log('worker oprit');
