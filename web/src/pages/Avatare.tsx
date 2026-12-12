@@ -1,5 +1,6 @@
 // Biblioteca de avatare (/avatare): antetul unic, bara de căutare și grila de carduri (portretul, numele, tipul, planșe și poze).
 // Citește tabelele avatars și avatar_assets; nu scrie nimic. Crearea e doar în „+ Creează → Avatar nou” (docs/17-interfata.md).
+import VerifiedBadge from '../components/VerifiedBadge'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -69,7 +70,11 @@ export default function Avatare() {
                     : <span className="av-card-initials" aria-hidden="true">{initialsOf(a.name)}</span>}
                 </div>
                 <div className="av-card-body">
-                  <span className="av-card-name one-line">{a.name}</span>
+                  <span className="av-card-name-row">
+                    <span className="av-card-name one-line">{a.name}</span>
+                    {/* bifa de verificat: artist real cu acord scris */}
+                    {a.kind === 'artist' && a.consent && <VerifiedBadge size={18} />}
+                  </span>
                   <span className="av-card-kind one-line">{kindLabel(a)}</span>
                 </div>
                 <div className="av-stats">

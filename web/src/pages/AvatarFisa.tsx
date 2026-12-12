@@ -11,6 +11,7 @@ import { CONSENT_LABEL, PRO_KINDS, SHEET_KINDS, SHEET_LABEL, SOURCE_REQUESTS, co
 import { Img as Pic } from '../components/Media'
 import { Lightbox } from '../components/Safe'
 import PageHeader from '../components/PageHeader'
+import VerifiedBadge from '../components/VerifiedBadge'
 import Icon from '../components/Icon'
 import '../styles/avatare.css'
 
@@ -201,6 +202,8 @@ export default function AvatarFisa() {
             {pic ? <Pic src={pic} alt="" className="av-title-pic" width={48} height={48} />
               : <span className="initials av-title-initials" aria-hidden="true">{initialsOf(avatar.name)}</span>}
             <span className="one-line">{avatar.name}</span>
+            {/* bifa de verificat: artist real cu acord scris */}
+            {avatar.kind === 'artist' && !blocked && <VerifiedBadge size={26} />}
           </span>
         }
         meta={<>
