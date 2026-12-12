@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 
 const PERMS: [string, string][] = [['chip', 'Chipul'], ['voce', 'Vocea'], ['publicare', 'Publicarea']]
@@ -45,7 +45,6 @@ export default function AvatarNou() {
 
   return (
     <form onSubmit={submit}>
-      <Link to="/avatare" className="crumb">Avatare</Link>
       <div className="title-row" style={{ marginTop: 8 }}>
         <div>
           <h1>Avatar nou</h1>

@@ -117,7 +117,6 @@ export default function Storyboard() {
   const s5: StepState = posts.some((p) => p.status === 'published') ? 'done' : posts.some((p) => p.status === 'failed') ? 'fail' : posts.length || clips.some((c) => c.status === 'approved') ? 'active' : 'todo'
   return (
     <>
-      <Link to="/briefuri" className="crumb">Brief-uri</Link>
       <div className="title-row" style={{ marginTop: 8 }}>
         <div><h1>{sb?.title || brief?.subject || 'Brief'}</h1></div>
         {st === 'draft' && <div className="title-actions"><button type="button" className="btn btn-primary" onClick={() => setConfirm(true)}>Aprobă</button></div>}

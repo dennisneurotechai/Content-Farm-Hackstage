@@ -32,7 +32,6 @@ h2 { margin: 0; font-size: 17px; font-weight: 600; }
 p { margin: 0; }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }
-.crumb { font-size: 14px; text-decoration: none; }
 
 /* Cadrul paginii */
 .shell { min-height: 100vh; min-height: 100dvh; }
@@ -364,7 +363,6 @@ textarea.input { border-radius: 20px; resize: vertical; line-height: 1.5; }
 .strip-item img.img-lazy:not(.loaded) { opacity: 0; }
 
 /* Back în bara fixă; rândul vechi cu pagina anterioară dispare */
-.crumb { display: none !important; }
 .back-btn { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; border: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; background: #fff; color: var(--text); box-shadow: 0 2px 10px rgba(7, 11, 30, 0.1); margin-right: -8px; }
 .back-btn:active { transform: scale(0.95); }
 @media (max-width: 720px) { .brand.with-back .brand-text { display: none; } }
@@ -462,4 +460,15 @@ textarea.input { border-radius: 20px; resize: vertical; line-height: 1.5; }
 @media (max-width: 720px) {
   .topbar { padding: 12px 0; }
   .topbar-inner { padding: 0 16px; gap: 10px; }
+}
+/* Rândul titlului: titlul nu se mai poate strânge până dispare; când are file (Trenduri | Documentare), pe telefon filele coboară sub titlu. */
+.title-row > div:first-child { min-width: min(100%, 220px); }
+.menu-cats { display: none; }
+@media (max-width: 720px) {
+  .title-row:has(.seg) { flex-wrap: wrap; }
+  .title-row:has(.seg) > div:first-child { flex-basis: 100%; }
+  .title-row:has(.seg) .title-actions { width: 100%; }
+  /* Trenduri pe telefon: o singură bară (Caută + Filtre); categoriile în meniul Filtre */
+  .cat-chips { display: none; }
+  .menu-cats { display: block; }
 }

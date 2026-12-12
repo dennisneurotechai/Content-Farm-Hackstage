@@ -111,7 +111,6 @@ export default function AvatarFisa() {
 
   return (
     <>
-      <Link to="/avatare" className="crumb">Avatare</Link>
       <div style={{ display: 'flex', alignItems: 'center', gap: 16, margin: '8px 0 20px' }}>
         {pic ? <Pic src={pic} alt={avatar.name} className="face" width={72} height={72} style={{ width: 72, height: 72, cursor: 'zoom-in' }} onClick={() => setBig({ src: pic, alt: avatar.name })} />
           : <span className="initials" style={{ width: 72, height: 72, fontSize: 22 }}>{initialsOf(avatar.name)}</span>}

@@ -54,7 +54,6 @@ export default function Job() {
 
   return (
     <>
-      <Link to="/joburi" className="crumb">Toate joburile</Link>
       <div className="title-row" style={{ marginTop: 8 }}>
         <div><h1 className="one-line">{describeJob(job).title}</h1><p style={{ display: 'block' }}>{describeJob(job).action}</p></div>
         <div className="title-actions">

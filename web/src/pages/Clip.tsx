@@ -98,7 +98,6 @@ export default function Clip() {
 
   return (
     <>
-      <Link to="/clipuri" className="crumb">Clipuri</Link>
       <div className={`title-row${clip.status === 'draft' && url ? ' multi' : ''}`} style={{ marginTop: 8 }}>
         <div><h1>{title}</h1></div>
         {clip.status === 'draft' && url && (

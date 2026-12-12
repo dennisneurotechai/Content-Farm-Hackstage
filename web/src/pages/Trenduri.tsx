@@ -123,7 +123,12 @@ export default function Trenduri() {
             {filtersOpen && (
               <>
                 <div className="menu-back" onClick={() => setFiltersOpen(false)} />
-                <div className="menu" role="menu" style={{ right: 0, width: 240 }}>
+                <div className="menu" role="menu" style={{ right: 0, width: 260 }}>
+                  {/* Pe telefon categoriile stau aici, nu pe rânduri de pastile */}
+                  <div className="menu-cats">
+                    <div className="menu-label">Categorii</div>
+                    {cats.map((c) => <button key={c.id} type="button" role="menuitemcheckbox" aria-checked={c.on} className={`menu-item${c.on ? ' on' : ''}`} onClick={() => toggleCat(c.id)}>{c.on && <Icon name="check" size={14} />} {c.label}</button>)}
+                  </div>
                   <div className="menu-label">Tipul</div>
                   {KINDS.map(([k, l]) => <button key={k} type="button" role="menuitemradio" aria-checked={kind === k} className={`menu-item${kind === k ? ' on' : ''}`} onClick={() => setKind(k)}>{l}{k !== 'all' ? ` · ${count(k)}` : ''}</button>)}
                   <div className="menu-label">Regiunea</div>

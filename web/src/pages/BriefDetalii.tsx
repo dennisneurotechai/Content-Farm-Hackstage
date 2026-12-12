@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { when, type Brief, type ScriptFull } from '../lib/data'
 
@@ -45,7 +45,6 @@ export default function BriefDetalii() {
 
   return (
     <>
-      <Link to={`/briefuri/${id}`} className="crumb">Înapoi la producție</Link>
       <div className="title-row" style={{ marginTop: 8 }}><div><h1>Detaliile brief-ului</h1></div></div>
       {!brief ? <div className="card"><div className="skeleton" style={{ height: 200 }} /></div> : (
         <div className="cols">
