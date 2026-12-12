@@ -9,6 +9,7 @@ Pachetul pentru juriu. Îl ține la zi Cristian; fiecare corectează rândul lui
 | Prototipul (link) | https://hackstage.neurotechagency.net | Răzvan | live |
 | Repo, acces de citire pentru juriu | github.com/dennisneurotechai/Content-Farm-Hackstage, cu README pentru mentori | Dennis | README gata; vizibilitatea o setează Dennis |
 | Prezentarea (PDF, 13 slide-uri) | **https://data.iosub.ro/neurotech-ai.pdf** (link scurt, pentru juriu; copie identică) · https://docfztvbvctrnqzhnsqt.supabase.co/storage/v1/object/public/media/prezentare/content-farm-neurotech-ai.pdf (sursa: `docs/prezentare/index.html`) | Cristian; Dennis (pitch), Răzvan (video de rezervă) | gata, 21:10 |
+| Video-ul demo (2:58, 1080p, cu narațiune) | **https://data.iosub.ro/neurotech-ai.mp4** · copie: https://docfztvbvctrnqzhnsqt.supabase.co/storage/v1/object/public/media/prezentare/content-farm-demo.mp4 (sursa: `docs/video-demo/`) | Cristian | gata, 22:08 |
 | Lista tool-urilor AI și ce parte e făcută cu AI | mai jos, în acest fișier | Cristian | gata, de verificat de Dennis |
 | Clipurile publicate | TikTok `user978791483` (privat, test); Instagram `neurotech.group` doar clipul aprobat de Dennis | Cristian | TikTok gata; Instagram după aprobare |
 

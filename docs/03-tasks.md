@@ -81,7 +81,7 @@ Fiecare task are un cod, un proprietar, ce trebuie să existe când e „gata”
 ## Duminică 06:00–10:00
 
 - [ ] **E1 (Dennis):** pitch-ul repetat de cel puțin 3 ori, cronometrat sub 4 minute.
-- [ ] **E2 (Răzvan):** video demo înregistrat, de rezervă.
+- [x] **E2 (Răzvan):** video demo înregistrat, de rezervă. Făcut de Cristian, sâm 22:08: https://data.iosub.ro/neurotech-ai.mp4 (2:58), sursa în `docs/video-demo/`.
 - [ ] **E3 (Cristian):** repo cu acces de citire pentru juriu, link de prototip, lista tool-urilor AI și ce parte e făcută cu AI.
 - [ ] **E4 (Iulian):** răspunsuri pregătite la întrebările probabile ale juriului (drepturi, acord, cost, cine îl folosește luni).
 

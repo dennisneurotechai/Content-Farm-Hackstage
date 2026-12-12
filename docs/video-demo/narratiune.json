@@ -1,0 +1,14 @@
+{
+  "_rol": "Textul narațiunii video-ului demo (3 min), pe scene, în ordinea montajului. Citit de docs/video-demo/voce.mjs (TTS) și de montaj.sh. Vocea e sintetică (ElevenLabs Voice Design), nu a unei persoane reale.",
+  "scene": [
+    { "id": "s1-brief", "text": "Content Farm duce o idee până la clipul gata de postat. Totul pornește de la un brief scris liber: ideea, scopul, piesă sau bilete, și cine joacă. Avatarele artiștilor intră în distribuție doar cu acordul lor." },
+    { "id": "s2-avatar", "text": "Fiecare avatar are planșele lui, făcute de sistem din câteva poze: corpul întreg și fața din mai multe unghiuri. Așa, artistul rămâne el însuși în fiecare cadru." },
+    { "id": "s3-storyboard", "text": "Pentru brieful „Evadarea spre Beach, Please!”, Claude a scris storyboardul pe opt cadre. Sistemul a făcut cadrele-cheie cu identitatea lui Selly, apoi fiecare cadru a devenit video vertical. Montajul pune vocea, muzica pe drop și efectele. Fiecare pas are starea și costul lui, măsurat." },
+    { "id": "s4-hero", "text": "" },
+    { "id": "s5-clip", "text": "Omul aprobă sau cere o schimbare în cuvinte simple, iar sistemul reface doar pasul atins. Când un editor vrea să pună mâna, primește proiectul pentru Premiere. La aprobare, clipul pleacă singur spre publicare, cu eticheta AI." },
+    { "id": "s6-clipping", "text": "Al doilea motor e clippingul. Dintr-o emisiune de cincizeci și trei de minute, sistemul transcrie totul în mai puțin de două minute, alege cele mai bune momente și le scrie titlul și trei hookuri. Cadrul stă pe cel care vorbește, după mișcarea gurii. Un clip ne costă în jur de patru cenți." },
+    { "id": "s7-trenduri", "text": "Radarul viral citește TikTok, în România și internațional. Fiecare clip în creștere primește un scor, o clasă și rețeta pe secunde. Cu un click, trendul intră în brief sau devine clipuri din emisiunea lui Selly." },
+    { "id": "s8-mobil", "text": "Tot fluxul merge și de pe telefon, de la brief până la aprobare." },
+    { "id": "s9-final", "text": "Content Farm. AI-ul face munca repetitivă, artistul rămâne artist și aprobă tot. Echipa Neurotech AI." }
+  ]
+}
