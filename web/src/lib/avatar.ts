@@ -11,6 +11,8 @@ export type AvatarRow = {
   sheet_url: string | null
   // Câmpurile reale (Dennis): cine, cum, data, ce_e_permis, pana_cand, regula; tipurile pot varia, interfața le citește tolerant.
   consent: Record<string, unknown> | null
+  // Stilul de editing învățat din reel-uri (docs/16, secțiunea 2); null = presetul implicit
+  edit_style?: Record<string, unknown> | null
   created_at: string
 }
 export type Asset = { id: string; avatar_id: string; kind: string; label: string | null; url: string; status: 'pending' | 'approved' | 'rejected'; created_at: string; qc?: unknown }

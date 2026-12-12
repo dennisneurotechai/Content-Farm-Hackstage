@@ -1,11 +1,18 @@
+// Ghidul de creare a unui avatar (/avatare/nou), pasul 1 (docs/design/ecrane/Avatar-start.dc.html): numele, pentru cine e,
+// cum arată și personalitatea, iar la oameni reali acordul (regula 9.2). Formularul în coloana principală, pașii ghidului în cea laterală.
+// Scrie un rând nou în tabela avatars, apoi duce la fișa lui. Un avatar `artist` fără `consent` e refuzat de bază (constrângerea artist_needs_consent).
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import PageHeader from '../components/PageHeader'
+import '../styles/avatare.css'
 
+// Ce poate permite acordul: cheia se scrie în consent.ce_e_permis, eticheta apare pe buton.
 const PERMS: [string, string][] = [['chip', 'Chipul'], ['voce', 'Vocea'], ['publicare', 'Publicarea']]
+// Pașii ghidului, afișați în coloana laterală; pagina asta e primul.
+const STEPS = ['Început și acord', 'Poze, cu verificare', 'Planșe, una câte una', 'Vocea', 'Gata de folosit']
 
-// Avatar nou, pasul 1 (docs/design/ecrane/Avatar-start.dc.html): numele, inventat sau real, acordul (regula 9.2).
-// Un avatar `artist` fără `consent` e refuzat de bază (constrângerea artist_needs_consent).
+// Formularul primului pas; „Continuă” salvează avatarul și deschide fișa, unde urmează pozele.
 export default function AvatarNou() {
   const nav = useNavigate()
   const [name, setName] = useState('')
@@ -18,6 +25,7 @@ export default function AvatarNou() {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
 
+  // Acordul e complet când are cine, până când și măcar chipul permis; la personaje inventate nu e nevoie de el.
   const consentOk = kind === 'fictional' || (cine.trim().length > 2 && pana && perms.chip)
   const ready = name.trim().length > 1 && consentOk && !busy
 
@@ -26,6 +34,7 @@ export default function AvatarNou() {
     if (!supabase || !ready) return
     setBusy(true)
     setErr(null)
+    // Singura scriere a paginii: rândul nou din avatars (neschimbată față de versiunea anterioară).
     const { data, error } = await supabase.from('avatars').insert({
       name: name.trim(),
       kind,
@@ -43,33 +52,34 @@ export default function AvatarNou() {
     else nav(`/avatare/${(data as { id: string }).id}`)
   }
 
+  // Antetul stă în <form>, ca „Continuă” din antet să trimită formularul.
   return (
     <form onSubmit={submit}>
-      <div className="title-row" style={{ marginTop: 8 }}>
-        <div>
-          <h1>Avatar nou</h1>
-          <p>Pasul 1 din 5. Numele, pentru cine e și, la oameni reali, acordul.</p>
-        </div>
-        <div className="title-actions"><button type="submit" className="btn btn-primary" disabled={!ready}>{consentOk ? 'Continuă' : 'Acordul'}</button></div>
-      </div>
-      {err && <div className="alert alert-error" style={{ marginBottom: 16 }}>{err}</div>}
+      <PageHeader
+        title="Avatar nou"
+        subtitle="Pasul 1 din 5: numele, pentru cine e și, la oameni reali, acordul."
+        meta={<span className="show-mobile">Pasul 1 din 5</span>}
+        actions={<button type="submit" className="btn btn-primary" disabled={!ready}>{busy ? 'Se salvează…' : consentOk ? 'Continuă' : 'Completează acordul'}</button>}
+      />
+      {err && <div className="alert alert-error av-alert" role="alert">{err}</div>}
 
-      <div className="cols">
-        <section className="card col-main" style={{ gap: 20 }}>
+      <div className="av-form">
+        <section className="card av-fields" aria-label="Datele avatarului">
           <div>
             <label className="label" htmlFor="nm">Numele avatarului</label>
-            <input id="nm" className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Deținutul 2" />
+            <input id="nm" className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Deținutul 2" autoComplete="off" />
           </div>
           <div>
-            <div className="label">Pentru cine e</div>
-            <div className="seg on-white" style={{ display: 'flex' }}>
-              <button type="button" style={{ flex: 1 }} className={kind === 'fictional' ? 'on' : ''} onClick={() => setKind('fictional')}>Personaj inventat</button>
-              <button type="button" style={{ flex: 1 }} className={kind === 'artist' ? 'on' : ''} onClick={() => setKind('artist')}>Persoană reală</button>
+            <div className="label" id="kind-label">Pentru cine e</div>
+            <div className="seg on-white av-seg-full" role="radiogroup" aria-labelledby="kind-label">
+              <button type="button" role="radio" aria-checked={kind === 'fictional'} className={kind === 'fictional' ? 'on' : ''} onClick={() => setKind('fictional')}>Personaj inventat</button>
+              <button type="button" role="radio" aria-checked={kind === 'artist'} className={kind === 'artist' ? 'on' : ''} onClick={() => setKind('artist')}>Persoană reală</button>
             </div>
           </div>
 
           {kind === 'fictional' ? (
-            <div className="fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+            // Personaj inventat: descrierea și personalitatea ajută scenariul și planșele.
+            <div className="fade-in av-fields">
               <div>
                 <label className="label" htmlFor="ds">Cum arată</label>
                 <textarea id="ds" className="input" rows={3} value={description} onChange={(e) => setDescription(e.target.value)}
@@ -81,8 +91,9 @@ export default function AvatarNou() {
               </div>
             </div>
           ) : (
-            <div className="fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-              <div className="alert" style={{ background: 'rgba(196,120,0,0.1)', color: '#8a5300' }}>Doar artiști Global Records, cu materialele organizatorilor. Fără acord scris, avatarul nu intră în producție.</div>
+            // Persoană reală: acordul scris e obligatoriu (cine, până când, ce e permis).
+            <div className="fade-in av-fields">
+              <div className="alert av-warn">Doar artiști Global Records, cu materialele organizatorilor. Fără acord scris, avatarul nu intră în producție.</div>
               <div>
                 <label className="label" htmlFor="cine">Cine își dă acordul</label>
                 <input id="cine" className="input" value={cine} onChange={(e) => setCine(e.target.value)} placeholder="Numele artistului și al reprezentantului" />
@@ -92,28 +103,31 @@ export default function AvatarNou() {
                 <input id="pana" className="input" type="date" value={pana} onChange={(e) => setPana(e.target.value)} />
               </div>
               <div>
-                <div className="label">Ce e permis</div>
-                <div style={{ display: 'flex', gap: 8 }}>
+                <div className="label" id="perms-label">Ce e permis</div>
+                <div className="av-perms" role="group" aria-labelledby="perms-label">
                   {PERMS.map(([k, l]) => (
-                    <button key={k} type="button" className={`btn btn-sm ${perms[k] ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setPerms({ ...perms, [k]: !perms[k] })}>{l}</button>
+                    <button key={k} type="button" aria-pressed={!!perms[k]} className={`btn btn-sm ${perms[k] ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setPerms({ ...perms, [k]: !perms[k] })}>{l}</button>
                   ))}
                 </div>
               </div>
               <div>
-                <label className="label" htmlFor="desc2">Cum arată <span className="muted" style={{ fontWeight: 400 }}>(opțional)</span></label>
+                <label className="label" htmlFor="desc2">Cum arată <span className="av-optional">(opțional)</span></label>
                 <input id="desc2" className="input" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Ajută scenariul; pozele rămân sursa principală." />
               </div>
             </div>
           )}
         </section>
 
-        <aside className="card tight col-side">
-          <h2 style={{ marginBottom: 6 }}>Pașii ghidului</h2>
-          {['Început și acord', 'Poze, cu verificare', 'Planșe, una câte una', 'Vocea', 'Gata de folosit'].map((s, i) => (
-            <div key={s} style={{ display: 'flex', gap: 12, alignItems: 'center', fontSize: 15 }}>
-              <span className={`pill ${i === 0 ? 'pill-blue' : 'pill-gray'}`} style={{ width: 26, height: 26, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{i + 1}</span>{s}
-            </div>
-          ))}
+        {/* Coloana laterală: pașii ghidului; pe telefon vine sub formular. */}
+        <aside className="card tight" aria-labelledby="steps-title">
+          <h2 id="steps-title">Pașii ghidului</h2>
+          <ol className="av-steps">
+            {STEPS.map((s, i) => (
+              <li key={s} className={i === 0 ? 'on' : ''} aria-current={i === 0 ? 'step' : undefined}>
+                <span className="av-step-num">{i + 1}</span>{s}
+              </li>
+            ))}
+          </ol>
         </aside>
       </div>
     </form>

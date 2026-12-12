@@ -350,8 +350,6 @@ textarea.input { border-radius: 20px; resize: vertical; line-height: 1.5; }
 .score { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; letter-spacing: -0.02em; background: rgba(7, 11, 30, 0.06); color: var(--text-2); }
 .score-green { background: rgba(31, 157, 85, 0.12); color: #17784a; }
 .score-blue { background: rgba(46, 68, 206, 0.1); color: var(--royal); }
-.trend-card { padding: 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.trend-name { font-size: 16px; font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .trend-stats { display: flex; gap: 8px; }
 .trend-stats span { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; padding: 8px 10px; border-radius: 14px; background: rgba(7, 11, 30, 0.04); font-size: 11px; color: var(--muted); }
 .trend-stats b { font-size: 15px; color: var(--text); letter-spacing: -0.01em; }
@@ -380,9 +378,6 @@ textarea.input { border-radius: 20px; resize: vertical; line-height: 1.5; }
 .range::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 4px solid var(--royal); cursor: pointer; }
 
 /* Trenduri: hero cu anteprimă și miniaturi (feedback 17:22, punctul 4) */
-.trend-hero { display: flex; gap: 22px; padding: 18px; margin-bottom: 16px; }
-.trend-hero-body { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
-.trend-hero-title { font-size: 22px; line-height: 1.25; letter-spacing: -0.02em; }
 .score.big { width: 64px; height: 64px; font-size: 26px; }
 .trend-thumb { position: relative; flex: 0 0 auto; width: 56px; aspect-ratio: 9 / 16; border-radius: 12px; overflow: hidden; border: 0; padding: 0; cursor: pointer; background: #0b1030; }
 .trend-thumb.big { width: 210px; border-radius: 20px; }
@@ -391,7 +386,7 @@ textarea.input { border-radius: 20px; resize: vertical; line-height: 1.5; }
 .play-dot { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.22); backdrop-filter: blur(8px); color: #fff; }
 .trend-thumb.big .play-dot { width: 56px; height: 56px; }
 .tiktok-embed { width: min(340px, 92vw); height: min(740px, 86vh); border: 0; border-radius: 18px; background: #000; }
-@media (max-width: 720px) { .trend-hero { flex-direction: column; } .trend-thumb.big { width: 100%; max-width: 260px; align-self: center; } }
+@media (max-width: 720px) { .trend-thumb.big { width: 100%; max-width: 260px; align-self: center; } }
 
 /* Mobil, după captura de pe iPhone (18:35): variantele pe un rând, derulabile */
 @media (max-width: 720px) {
@@ -429,23 +424,18 @@ textarea.input { border-radius: 20px; resize: vertical; line-height: 1.5; }
 /* Carduri egale: titlul are mereu loc de două rânduri, citatul un rând, variantele stau jos; în Trenduri rândul de jos e lipit de bază. */
 .moment-title { min-height: calc(2 * 1.3em); }
 .moment-hook-empty { visibility: hidden; }
-.trend-card > :last-child { margin-top: auto; }
 /* Pagina clipului pe telefon: player-ul încape cu tot cu butoanele lui deasupra barei de jos. */
 @media (max-width: 720px) { .player { width: min(100%, calc((100dvh - 330px) * 9 / 16)); margin-left: auto; margin-right: auto; } }
 /* Trenduri, o singură bară (Cristian, 12 dec 23:50): categoriile ca pastile de bifat, căutarea compactă și „Filtre” într-un meniu. */
 .title-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.trend-toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
-.cat-chips { display: flex; gap: 8px; flex-wrap: wrap; flex: 1 1 420px; }
 .cat-chip { display: inline-flex; align-items: center; gap: 6px; border: 0; cursor: pointer; padding: 8px 14px; border-radius: 999px; background: var(--surface); color: var(--text-2); font-size: 14px; box-shadow: 0 2px 8px rgba(7, 11, 30, 0.06); }
 .cat-chip.on { background: var(--navy); color: #fff; box-shadow: none; font-weight: 600; }
-.trend-tools { display: flex; gap: 8px; align-items: center; }
 .search.compact { margin: 0; padding: 0 14px; width: 220px; }
 .search.compact input { padding: 10px 0; font-size: 14px; }
 .filter-btn.active { background: rgba(46, 68, 206, 0.1); color: var(--royal); font-weight: 600; }
 .menu-label { padding: 10px 16px 4px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .menu-item.on { font-weight: 600; background: rgba(46, 68, 206, 0.07); }
 @media (max-width: 720px) {
-  .trend-tools { width: 100%; }
   .search.compact { flex: 1 1 0; width: auto; }
   .cat-chip { padding: 7px 12px; font-size: 13px; }
 }
@@ -469,7 +459,6 @@ textarea.input { border-radius: 20px; resize: vertical; line-height: 1.5; }
   .title-row:has(.seg) > div:first-child { flex-basis: 100%; }
   .title-row:has(.seg) .title-actions { width: 100%; }
   /* Trenduri pe telefon: o singură bară (Caută + Filtre); categoriile în meniul Filtre */
-  .cat-chips { display: none; }
   .menu-cats { display: block; }
 }
 
@@ -498,3 +487,6 @@ textarea.input { border-radius: 20px; resize: vertical; line-height: 1.5; }
   .toolbar .search.compact { flex: 1 1 0; }
   .toolbar-filters { margin-left: 0; flex-wrap: nowrap; }
 }
+
+/* Filele din antet (.seg cu legături) pe telefon: ținta de atingere de 44 px, ca la butoane. */
+@media (max-width: 720px) { .seg a { min-height: 44px; display: inline-flex; align-items: center; } }

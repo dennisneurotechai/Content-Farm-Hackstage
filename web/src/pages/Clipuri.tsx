@@ -1,48 +1,61 @@
+// Biblioteca de clipuri (ruta /clipuri, docs/17-interfata.md): momentele din emisiuni grupate pe emisiune, apoi clipurile generate cu AI.
+// Citește `clips` (cu storyboard-ul scenariului) și joburile `clip.extract` (titlul și starea emisiunii), live prin Realtime + la 15 s.
+// Nu scrie nimic. Antet: PageHeader; un singur rând de control: Toolbar (căutare + filtrul Toate / Din emisiuni / Generate cu AI).
+// Joburile nu mai apar aici (sunt pe pagina /joburi); la final rămâne doar o legătură discretă spre ele.
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { JOB_STATUS, duration, isClipping, mediaUrl, modelLabel, money, type Clip, type Job, type StoryMeta } from '../lib/data'
+import { isClipping, mediaUrl, type Clip, type Job, type StoryMeta } from '../lib/data'
 import MomentCard from '../components/MomentCard'
 import Icon from '../components/Icon'
 import { LazyVideo } from '../components/Media'
 import { STORY_COLS, storyOf, useSticky } from '../lib/cache'
-import { describeJob, useJobTitles } from '../lib/jobTitles'
 import FilterBar from '../components/FilterBar'
+import PageHeader from '../components/PageHeader'
+import Toolbar from '../components/Toolbar'
+import '../styles/clipuri.css'
 
 type Filter = 'all' | 'clipping' | 'ai'
+// Un moment (sau un clip generat) = un scenariu, cu variantele lui.
 type Group = { id: string; sb: StoryMeta | null; clips: Clip[]; at: string }
+// O emisiune = jobul clip.extract, cu momentele ei.
 type Project = { id: string; title: string; status: Job['status'] | null; at: string; moments: Group[] }
 
-// Clipuri (docs/design/ecrane/Clipuri.dc.html): galeria din `clips` și joburile din `jobs`, live prin Realtime.
+// Câte momente arată o emisiune înainte de „Vezi toate”.
+const PREVIEW = 4
+
+// Textul căutat se potrivește cu titlul sau citatul momentului (fără diacritice, fără majuscule).
+const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+const matches = (g: Group, q: string) => !q || norm(`${g.sb?.title ?? ''} ${g.sb?.shots?.[0]?.on_screen_text ?? ''}`).includes(q)
+
+// Componenta paginii: încarcă clipurile și emisiunile, le grupează și desenează biblioteca.
 export default function Clipuri() {
-  const [clips, setClips] = useSticky<Clip[] | null>('clipuri.clips', null)
-  const [jobs, setJobs] = useSticky<Job[]>('clipuri.jobs', [])
-  useJobTitles(jobs)
+  const [clips, setClips] = useSticky<Clip[] | null>('clipuri.clips', null)   // null = se încarcă prima dată
   const [err, setErr] = useState<string | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
-  const [episodes, setEpisodes] = useSticky<Job[]>('clipuri.episodes', [])
-  const [openAll, setOpenAll] = useState<Record<string, boolean>>({})
+  const [search, setSearch] = useState('')
+  const [episodes, setEpisodes] = useSticky<Job[]>('clipuri.episodes', [])   // joburile clip.extract (titlu, stare)
+  const [openAll, setOpenAll] = useState<Record<string, boolean>>({})        // emisiunile desfăcute complet
 
   useEffect(() => {
     const sb = supabase
     if (!sb) return
     let alive = true
+    // Citește clipurile (cu storyboard-ul) și joburile clip.extract (titlul și starea emisiunilor).
     async function load() {
       if (!sb) return
-      const [c, j, e] = await Promise.all([
+      const [c, e] = await Promise.all([
         sb.from('clips').select(`id, script_id, variant, video_url, status, ai_label, created_at, scripts(brief_id, ${STORY_COLS})`).order('created_at', { ascending: false }).limit(400),
-        sb.from('jobs').select('*').order('created_at', { ascending: false }).limit(25),
         sb.from('jobs').select('id, input, status, created_at').eq('type', 'clip.extract').order('created_at', { ascending: false }).limit(30),
       ])
       if (!alive) return
       if (c.error) { setErr(c.error.message); return }
       setErr(null)
       setClips(((c.data as unknown as (Clip & { scripts: Parameters<typeof storyOf>[0] & { brief_id?: string } })[]) ?? []).map((x) => ({ ...x, scripts: { brief_id: x.scripts?.brief_id, storyboard: storyOf(x.scripts) } })))
-      setJobs((j.data as Job[]) ?? [])
       setEpisodes((e.data as Job[]) ?? [])
     }
     load()
-    // Realtime pe jobs și clips (migrarea 1); interogarea la 15 s e plasa de siguranță.
+    // Realtime pe jobs (starea emisiunii) și clips (migrarea 1); interogarea la 15 s e plasa de siguranță.
     const ch = sb.channel('clipuri')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'jobs' }, () => load())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'clips' }, () => load())
@@ -51,7 +64,7 @@ export default function Clipuri() {
     return () => { alive = false; clearInterval(t); sb.removeChannel(ch) }
   }, [])
 
-  // CC1: un card pe moment (clipping, grupat pe episod) sau pe clip (pipeline), cu variantele în card; nicio dublură de titlu.
+  // CC1: un card pe moment (clipping, grupat pe emisiune) sau pe clip (pipeline), cu variantele în card; nicio dublură de titlu.
   const groups = new Map<string, Group>()
   for (const c of clips ?? []) {
     if (c.status === 'replaced') continue
@@ -72,65 +85,69 @@ export default function Clipuri() {
   }
   for (const p of projects.values()) p.moments.sort((a, b) => (a.sb?.source?.start_s ?? 0) - (b.sb?.source?.start_s ?? 0))
   const generated = all.filter((x) => !isClipping(x.sb))
-  const showClipping = filter !== 'ai' ? [...projects.values()] : []
-  const showGenerated = filter !== 'clipping' ? generated : []
+
+  // Ce se vede după filtru și căutare (doar afișare; datele rămân aceleași).
+  const q = norm(search.trim())
+  const showClipping = filter !== 'ai' ? [...projects.values()].map((p) => ({ ...p, hits: p.moments.filter((m) => matches(m, q)) })).filter((p) => p.hits.length > 0) : []
+  const showGenerated = filter !== 'clipping' ? generated.filter((g) => matches(g, q)) : []
   const empty = showClipping.length === 0 && showGenerated.length === 0
-  const total = jobs.reduce((s, j) => s + (j.cost_usd ?? 0), 0)
 
   return (
     <>
-      <div className="title-row">
-        <div>
-          <h1>Clipuri</h1>
-          <p>Clipurile montate, gata de aprobat, și fiecare job din spatele lor, cu costul măsurat.</p>
-        </div>
-      </div>
-      {err && <div className="alert alert-error" style={{ marginBottom: 16 }}>Nu se încarcă: {err}</div>}
+      <PageHeader title="Clipuri" subtitle="Momentele tăiate din emisiuni și clipurile generate, gata de aprobat." />
 
-      <FilterBar value={filter} onChange={setFilter} options={[['all', 'Toate'], ['clipping', `Din emisiuni · ${projects.size}`], ['ai', `Generate cu AI · ${generated.length}`]]} />
+      <Toolbar search={search} onSearch={setSearch} placeholder="Caută un moment">
+        <FilterBar value={filter} onChange={setFilter} options={[['all', 'Toate'], ['clipping', `Din emisiuni · ${projects.size}`], ['ai', `Generate cu AI · ${generated.length}`]]} />
+      </Toolbar>
+
+      {err && <div className="alert alert-error clip-alert">Clipurile nu se încarcă: {err}</div>}
 
       {clips === null ? (
-        <div className="moments" style={{ marginBottom: 40 }}>{[0, 1].map((i) => <div key={i} className="skeleton shimmer" style={{ height: 196 }} />)}</div>
+        // Prima încărcare: două carduri-schelet de înălțimea unui card real.
+        <div className="moments" aria-busy="true">{[0, 1].map((i) => <div key={i} className="skeleton shimmer clip-skel" />)}</div>
       ) : empty ? (
-        <section className="card empty" style={{ marginBottom: 40 }}>
+        <section className="card empty">
           <span className="bubble"><Icon name="clip" size={30} /></span>
-          <h2 style={{ fontSize: 20 }}>{clips.length ? 'Niciun clip cu filtrul ăsta' : 'Niciun clip încă'}</h2>
-          <p className="muted">Pornește din „+ Creează”: un clip dintr-o idee sau clipuri dintr-o emisiune. Apar aici după montaj.</p>
-          <Link to="/briefuri/nou" className="btn btn-primary">+ Brief</Link>
+          <h2>{clips.length ? 'Niciun clip nu se potrivește' : 'Niciun clip încă'}</h2>
+          <p className="muted">{clips.length ? 'Schimbă căutarea sau filtrul.' : 'Pornește din „+ Creează”: un clip dintr-o idee sau clipuri dintr-o emisiune. Apar aici după montaj.'}</p>
+          {!clips.length && <Link to="/briefuri/nou" className="btn btn-primary">Creează un brief</Link>}
         </section>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 28, marginBottom: 40 }}>
+        <div className="clip-lib">
           {showClipping.map((p) => {
+            // Rezumatul emisiunii: variante, de aprobat, aprobate, coperta și starea (pastila).
             const variants = p.moments.reduce((t, m) => t + m.clips.length, 0)
             const toApprove = p.moments.reduce((t, m) => t + m.clips.filter((c) => c.status === 'draft' && c.video_url).length, 0)
             const approved = p.moments.reduce((t, m) => t + m.clips.filter((c) => c.status === 'approved').length, 0)
             const cover = p.moments.flatMap((m) => m.clips).find((c) => c.video_url)
-            const many = p.moments.length > 4 && !openAll[p.id]
-            const shown = many ? p.moments.slice(0, 4) : p.moments
-            const [st, tone] = p.status === 'running' || p.status === 'queued' ? ['Se taie', 'blue'] : toApprove ? [`${toApprove} de aprobat`, 'blue'] : approved ? [`${approved} aprobate`, 'green'] : ['Gata', 'gray']
+            const [st, tone] = p.status === 'running' || p.status === 'queued' ? ['Se taie', 'blue'] : toApprove ? [`${toApprove} de aprobat`, 'amber'] : approved ? [`${approved} aprobate`, 'green'] : ['Gata', 'gray']
+            // Cu căutare activă se văd toate potrivirile; altfel primele PREVIEW, restul la cerere.
+            const collapsed = !q && p.hits.length > PREVIEW && !openAll[p.id]
+            const shown = collapsed ? p.hits.slice(0, PREVIEW) : p.hits
             return (
-              <section key={p.id}>
-                <div className="card project-head">
-                  <div className="project-cover">{cover?.video_url && <LazyVideo src={mediaUrl(cover.video_url)!} />}</div>
-                  <div style={{ flex: '1 1 0', minWidth: 0 }}>
-                    <div className="muted small" style={{ fontWeight: 600 }}>Clipping din emisiune</div>
-                    <h2 className="one-line" style={{ marginTop: 2 }}>{p.title}</h2>
-                    <div className="muted small one-line" style={{ marginTop: 4 }}>{p.moments.length} {p.moments.length === 1 ? 'moment' : 'momente'} · {variants} {variants === 1 ? 'variantă' : 'variante'}</div>
-                    <span className={`pill pill-${tone} show-mobile`} style={{ marginTop: 6, width: 'fit-content' }}>{st}</span>
-                  </div>
-                  <span className={`pill pill-${tone} hide-mobile`}>{st}</span>
-                  <Link to={`/clipping?ep=${p.id}`} className="btn btn-secondary btn-sm hide-mobile">Deschide</Link>
-                </div>
-                <div className="moments" style={{ marginTop: 12 }}>
+              <section key={p.id} className="clip-group" aria-label={p.title}>
+                <Link to={`/clipping?ep=${p.id}`} className="card clip-group-head">
+                  <span className="clip-group-cover"><Icon name="play" size={18} />{cover?.video_url && <LazyVideo src={mediaUrl(cover.video_url)!} />}</span>
+                  <span className="clip-group-info">
+                    <span className="clip-group-kicker">Din emisiune</span>
+                    <span className="clip-group-title one-line">{p.title}</span>
+                    <span className="clip-group-meta">
+                      <span>{p.moments.length} {p.moments.length === 1 ? 'moment' : 'momente'} · {variants} {variants === 1 ? 'variantă' : 'variante'}</span>
+                      <span className={`pill pill-${tone}`}>{st}</span>
+                    </span>
+                  </span>
+                  <span className="clip-group-open"><span className="clip-group-open-text">Deschide</span><Icon name="chev" size={16} /></span>
+                </Link>
+                <div className="moments">
                   {shown.map((m) => <MomentCard key={m.id} sb={m.sb} clips={m.clips} />)}
                 </div>
-                {many && <button type="button" className="btn btn-secondary btn-sm" style={{ marginTop: 12 }} onClick={() => setOpenAll({ ...openAll, [p.id]: true })}>Vezi toate cele {p.moments.length} momente</button>}
+                {collapsed && <button type="button" className="btn btn-secondary btn-sm clip-more" onClick={() => setOpenAll({ ...openAll, [p.id]: true })}>Vezi toate cele {p.hits.length} momente</button>}
               </section>
             )
           })}
           {showGenerated.length > 0 && (
-            <section>
-              {filter === 'all' && showClipping.length > 0 && <h2 style={{ margin: '0 4px 12px' }}>Generate cu AI</h2>}
+            <section className="clip-group" aria-label="Generate cu AI">
+              {showClipping.length > 0 && <h2 className="clip-section-title">Generate cu AI</h2>}
               <div className="moments">
                 {showGenerated.map((g) => <MomentCard key={g.id} sb={g.sb} clips={g.clips} />)}
               </div>
@@ -139,67 +156,8 @@ export default function Clipuri() {
         </div>
       )}
 
-      <section className="card" style={{ padding: '24px 8px 8px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '0 16px 12px' }}>
-          <div style={{ flexGrow: 1 }}>
-            <h2>Joburile</h2>
-            <div className="muted small" style={{ marginTop: 2 }}>Ultimele 25 · se actualizează singur · <Link to="/joburi">toate joburile</Link></div>
-          </div>
-          <span style={{ fontSize: 14 }} className="muted">Cost <b style={{ color: 'var(--text)' }}>{money(total)}</b></span>
-        </div>
-        {jobs.length === 0 ? (
-          <p className="muted" style={{ padding: '8px 16px 20px' }}>Niciun job încă.</p>
-        ) : (
-          <>
-          <div className="show-mobile" style={{ flexDirection: 'column', padding: '0 16px 8px' }}>
-            {jobs.map((j) => {
-              const [label, tone] = JOB_STATUS[j.status]
-              return (
-                <Link key={j.id} to={`/joburi/${j.id}`} className="row-line" style={{ color: 'inherit', textDecoration: 'none' }}>
-                  <span style={{ flexGrow: 1, minWidth: 0 }}>
-                    <span className="one-line" style={{ display: 'block', fontSize: 14, fontWeight: 600 }}>{describeJob(j).title}</span>
-                    <span className="one-line muted" style={{ display: 'block', fontSize: 12 }}>{describeJob(j).action} · {j.model ? modelLabel(j.model) : j.provider ?? '–'} · {money(j.cost_usd)}</span>
-                  </span>
-                  <span className={`pill pill-${tone}`}>{label}</span>
-                </Link>
-              )
-            })}
-          </div>
-          <div className="table-wrap hide-mobile">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th scope="col" style={{ width: '28%' }}>Pasul</th>
-                  <th scope="col" style={{ width: '20%' }}>Model</th>
-                  <th scope="col" style={{ width: '18%' }}>Status</th>
-                  <th scope="col" className="num" style={{ width: '10%' }}>Durată</th>
-                  <th scope="col" className="num" style={{ width: '12%' }}>Cost</th>
-                  <th scope="col" className="num hide-mobile" style={{ width: '12%' }}>Credite</th>
-                </tr>
-              </thead>
-              <tbody>
-                {jobs.map((j) => {
-                  const [label, tone] = JOB_STATUS[j.status]
-                  return (
-                    <tr key={j.id}>
-                      <th scope="row"><Link to={`/joburi/${j.id}`} style={{ color: 'inherit', textDecoration: 'none' }}><span className="one-line" style={{ display: 'block', maxWidth: 300 }}>{describeJob(j).title}</span><span className="muted one-line" style={{ display: 'block', fontSize: 12, fontWeight: 400, maxWidth: 300 }}>{describeJob(j).action}</span></Link></th>
-                      <td className="muted">{j.model ? modelLabel(j.model) : j.provider ?? '–'}</td>
-                      <td>
-                        <span className={`pill pill-${tone}`} title={j.error ?? undefined}>{label}{j.status === 'failed' || j.attempts > 1 ? ` · ${j.attempts}/${j.max_attempts}` : ''}</span>
-                      </td>
-                      <td className="num">{duration(j.started_at, j.finished_at)}</td>
-                      <td className="num">{money(j.cost_usd)}</td>
-                      <td className="num hide-mobile muted">{j.cost_credits?.toLocaleString('ro-RO') ?? '–'}</td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-          </>
-        )}
-      </section>
-      <p className="muted" style={{ fontSize: 12, margin: '16px 8px 0' }}>Costurile sunt cele măsurate la fiecare pas, nu estimări.</p>
+      {/* Pașii de producție și costurile lor stau pe pagina Joburi. */}
+      <p className="clip-foot">Pașii de producție și costul fiecăruia: <Link to="/joburi">Joburi<Icon name="chev" size={14} /></Link></p>
     </>
   )
 }

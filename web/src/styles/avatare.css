@@ -1,0 +1,128 @@
+/* Stilurile grupului „Avatare” (docs/17-interfata.md, regula 6): biblioteca (/avatare), fișa unui avatar (/avatare/:id)
+   și ghidul de creare (/avatare/nou). Importat din pages/Avatare.tsx, AvatarFisa.tsx și AvatarNou.tsx.
+   Toate clasele au prefixul `av-`, ca să nu se lovească de stilurile celorlalte grupuri; pragul de telefon e 720 px, ca în index.css. */
+
+/* ───── Biblioteca: grila de carduri ───── */
+/* Cardurile au lățime maximă (auto-fill), deci două avatare nu se umflă pe toată pagina; toate au aceeași înălțime pe rând. */
+.av-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; align-items: stretch; }
+.av-card { display: flex; flex-direction: column; gap: 12px; padding: 12px; min-width: 0; background: var(--surface); border-radius: 24px; box-shadow: var(--shadow); color: var(--text); text-decoration: none; transition: box-shadow 0.2s, transform 0.2s; }
+@media (hover: hover) { .av-card:hover { box-shadow: var(--shadow-up); transform: translateY(-2px); } }
+/* Portretul: cadru fix 4:5, decupat larg, ca fața să nu fie tăiată strâns. */
+.av-card-pic { position: relative; aspect-ratio: 4 / 5; border-radius: 18px; overflow: hidden; background: #e9ebf2; }
+.av-card-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; display: block; }
+.av-card-initials { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 600; color: #fff; background: var(--navy); }
+.av-card-body { display: flex; flex-direction: column; gap: 2px; padding: 0 4px; min-width: 0; }
+.av-card-name { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
+.av-card-kind { font-size: 13px; color: var(--muted); }
+/* Cele două cifre (planșe, poze), lipite de baza cardului. */
+.av-stats { display: flex; gap: 8px; margin-top: auto; }
+.av-stat { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; padding: 8px 12px; border-radius: 14px; background: var(--bg); font-size: 12px; color: var(--muted); }
+.av-stat b { font-size: 16px; font-weight: 600; color: var(--text); letter-spacing: -0.01em; }
+.av-stat.warn b { color: #b3361f; }
+.av-skeleton { aspect-ratio: 4 / 6.2; border-radius: 24px; }
+.av-empty-title { font-size: 20px; }
+
+/* ───── Fișa: antetul și filele ───── */
+/* Portretul mic lângă nume, în titlu (decorativ; numele rămâne textul h1). */
+.av-title { display: inline-flex; align-items: center; gap: 14px; min-width: 0; }
+.av-title-pic { width: 48px; height: 48px; flex-shrink: 0; border-radius: 50%; object-fit: cover; background: #e9ebf2; }
+.av-title-initials { width: 48px; height: 48px; font-size: 17px; }
+/* Filele interne: un singur .seg sub antet; pe telefon ocupă rândul, fiecare filă cu lățime egală. */
+.av-tabs { display: flex; margin-bottom: 20px; }
+.av-tabs .seg { max-width: 100%; }
+.av-tabs .seg button b { font-weight: inherit; color: var(--muted); margin-left: 4px; }
+.av-alert { margin-bottom: 16px; }
+.av-stack { display: flex; flex-direction: column; gap: 16px; }
+
+/* Rândul de acțiune (pachetul de planșe, următoarea poză): textul în stânga, butonul în dreapta. */
+.av-action { display: flex; align-items: center; gap: 16px; }
+.av-action-text { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.av-action-ask { font-size: 20px; }
+
+/* ───── Planșele: grilă regulată ───── */
+/* Pe desktop: rânduri de aceeași înălțime; portretul e piesa mare, pe două rânduri; expresiile (planșă lată) pe două coloane.
+   Imaginile stau în același cadru cu `contain` pe fond neutru, ca planșele de referință să nu fie tăiate. */
+.av-sheets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 300px; grid-auto-flow: row dense; gap: 16px; }
+.av-sheet { display: flex; flex-direction: column; gap: 10px; padding: 12px; min-width: 0; min-height: 0; background: var(--surface); border-radius: 24px; box-shadow: var(--shadow); }
+.av-sheet.is-portrait { grid-row: span 2; }
+.av-sheet.is-wide { grid-column: span 2; }
+.av-sheet-media { position: relative; flex: 1 1 0; min-height: 0; width: 100%; border: 0; padding: 0; cursor: zoom-in; border-radius: 18px; overflow: hidden; background: #eceef2; }
+.av-sheet-media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
+.av-sheet.is-portrait .av-sheet-media img { object-fit: cover; object-position: 50% 30%; }
+.av-sheet-caption { display: flex; align-items: center; gap: 8px; padding: 0 4px; min-height: 26px; }
+.av-sheet-caption span:first-child { flex: 1 1 0; font-size: 15px; font-weight: 600; }
+.av-sheet-review { display: flex; gap: 8px; }
+.av-sheet-review .btn { flex: 1 1 0; }
+
+/* ───── Pozele sursă ───── */
+.av-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+.av-photo { position: relative; aspect-ratio: 3 / 4; width: 100%; border: 0; padding: 0; cursor: zoom-in; border-radius: 18px; overflow: hidden; background: #e9ebf2; }
+.av-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* ───── Vocea, stilul de editing, acordul: coloana principală + coloana laterală de 320 px ───── */
+.av-split { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+.av-card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.av-card-head h2 { flex: 1 1 0; min-width: 0; }
+.av-card-lead { font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+.av-row-label { flex: 1 1 0; min-width: 0; font-size: 15px; }
+.av-row-sub { display: block; font-size: 13px; color: var(--muted); }
+.av-audio { height: 36px; width: 300px; max-width: 60%; flex-shrink: 0; }
+/* Rânduri etichetă-valoare (acordul, stilul de editing). */
+.av-kv { display: flex; align-items: flex-start; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); }
+.av-kv:first-of-type { border-top: 0; }
+.av-kv dt { flex: 0 0 120px; font-size: 14px; color: var(--muted); }
+.av-kv dd { flex: 1 1 0; min-width: 0; margin: 0; font-size: 15px; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+/* Titlul unui card cu conținut direct sub el (stilul de editing, acordul). */
+.av-h2 { margin-bottom: 12px; }
+.av-dl { margin: 0; }
+.av-style-empty { display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 16px; background: var(--bg); }
+.av-style-empty b { font-size: 15px; }
+.av-style-empty span { font-size: 14px; color: var(--muted); }
+
+/* ───── Ghidul de creare ───── */
+/* Formularul în coloana principală, pașii în coloana laterală de 320 px; pe telefon pașii vin sub formular (ordinea din DOM). */
+.av-form { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+.av-fields { display: flex; flex-direction: column; gap: 20px; }
+.av-seg-full { display: flex; }
+.av-seg-full button { flex: 1 1 0; }
+.av-optional { font-weight: 400; color: var(--muted); }
+.av-perms { display: flex; gap: 8px; flex-wrap: wrap; }
+.av-warn { background: rgba(196, 120, 0, 0.1); color: #8a5300; }
+.av-steps { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.av-steps li { display: flex; align-items: center; gap: 12px; padding: 8px 0; font-size: 15px; color: var(--text-2); }
+.av-steps li.on { color: var(--text); font-weight: 600; }
+.av-step-num { flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; background: rgba(7, 11, 30, 0.06); color: var(--muted); }
+.av-steps li.on .av-step-num { background: var(--royal); color: #fff; }
+
+/* ───── Lățimi intermediare ───── */
+@media (max-width: 1000px) {
+  .av-sheets { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 260px; }
+  .av-split, .av-form { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ───── Telefon ───── */
+@media (max-width: 720px) {
+  .av-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .av-card { padding: 8px; gap: 10px; border-radius: 22px; }
+  .av-card-name { font-size: 16px; }
+  .av-stat { padding: 6px 8px; font-size: 11px; }
+  .av-stat b { font-size: 15px; }
+  .av-title { gap: 10px; }
+  .av-title-pic, .av-title-initials { width: 40px; height: 40px; }
+  .av-tabs .seg { display: flex; width: 100%; }
+  .av-tabs .seg button { flex: 1 1 0; padding: 8px 6px; font-size: 13px; }
+  .av-tabs .seg button b { margin-left: 2px; }
+  .av-action-ask { font-size: 17px; }
+  /* Planșele pe o coloană, fiecare cu proporția ei, fără rânduri fixe. */
+  .av-sheets { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; }
+  .av-sheet.is-portrait { grid-row: auto; }
+  .av-sheet.is-wide { grid-column: auto; }
+  .av-sheet-media { flex: none; aspect-ratio: 16 / 9; }
+  .av-sheet.is-wide .av-sheet-media { aspect-ratio: 3 / 2; }
+  .av-sheet.is-portrait .av-sheet-media { aspect-ratio: 4 / 5; }
+  .av-photos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .av-audio { width: 180px; max-width: 55%; }
+  .av-kv dt { flex-basis: 96px; }
+}
+/* Scheletul fișei, cât se încarcă avatarul. */
+.av-skeleton-fisa { height: 260px; }

@@ -1,3 +1,8 @@
+// Pagina unui clip (ruta /clipuri/:id, docs/17-interfata.md): antetul cu titlul, starea, varianta, durata și acțiunile Respinge / Aprobă;
+// player-ul vertical cu filele variantelor în stânga, panoul în dreapta (cere o modificare, descarcă, publicare, producția).
+// Citește clips (clipul și variantele lui), edits, posts, jobs și script_costs, live prin Realtime + la 15 s.
+// Scrie: clips.status (aprobă / respinge; aprobarea pune publish.post pe Instagram și TikTok prin trigger, migrarea 4),
+// edits (o modificare cerută în text) și jobs (exportul pentru Premiere, montage.export_xml). Stilurile: styles/clipuri.css.
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -5,11 +10,14 @@ import { useAuth } from '../lib/auth'
 import { CLIP_STATUS, EDIT_STATUS, JOB_STATUS, POST_STATUS, aiTag, mediaUrl, money, platformLabel, variantName, when, type Clip as ClipRow, type Edit, type Job, type Post } from '../lib/data'
 import { describeJob } from '../lib/jobTitles'
 import Modal from '../components/Modal'
+import Icon from '../components/Icon'
+import PageHeader from '../components/PageHeader'
+import '../styles/clipuri.css'
 
+// O variantă a clipului, cu lista de piste (timeline) a montajului.
 type Sibling = ClipRow & { timeline: unknown }
 
-// Clipul (docs/design/ecrane/Clip.dc.html + Aprobare-mobil): variante, aprobă / respinge, modificare prin text, export Premiere, postări.
-// Aprobarea = clips.status 'approved' → trigger-ul pune publish.post pe Instagram și TikTok (migrarea 4).
+// Componenta paginii: încarcă clipul și tot ce ține de el, apoi desenează antetul, player-ul și panoul.
 export default function Clip() {
   const { id } = useParams()
   const nav = useNavigate()
@@ -24,7 +32,9 @@ export default function Clip() {
   const [modal, setModal] = useState<'approve' | 'reject' | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [videoDur, setVideoDur] = useState<number | null>(null)   // durata citită din video, când momentul nu are interval
 
+  // Încarcă clipul, apoi în paralel variantele, modificările, postările, pașii și costul scenariului.
   const load = useCallback(async () => {
     if (!supabase || !id) return
     const c = await supabase.from('clips').select('id, script_id, variant, video_url, status, ai_label, created_at, timeline, scripts(storyboard)').eq('id', id).maybeSingle()
@@ -45,6 +55,10 @@ export default function Clip() {
     setScriptCost((k.data as { cost_usd: number | null } | null)?.cost_usd ?? null)
   }, [id])
 
+  // Durata citită din video ține de varianta afișată: se golește la schimbarea variantei.
+  useEffect(() => { setVideoDur(null) }, [id])
+
+  // Realtime pe clips, edits, jobs, posts; interogarea la 15 s e plasa de siguranță.
   useEffect(() => {
     const sb = supabase
     if (!sb) return
@@ -56,6 +70,7 @@ export default function Clip() {
     return () => { clearInterval(t); sb.removeChannel(ch) }
   }, [id, load])
 
+  // Aprobă sau respinge clipul (clips.status); aprobarea pornește publicarea prin trigger.
   async function setStatus(status: 'approved' | 'rejected') {
     if (!supabase || !clip) return
     setModal(null)
@@ -67,6 +82,7 @@ export default function Clip() {
     else load()
   }
 
+  // Trimite o modificare cerută în text (edits); iese ca variantă nouă.
   async function sendEdit(e: FormEvent) {
     e.preventDefault()
     if (!supabase || !clip || !prompt.trim()) return
@@ -77,6 +93,7 @@ export default function Clip() {
     else { setPrompt(''); load() }
   }
 
+  // Pornește exportul pentru Premiere (job montage.export_xml).
   async function exportPremiere() {
     if (!supabase || !clip) return
     setBusy(true)
@@ -86,113 +103,115 @@ export default function Clip() {
     else load()
   }
 
-  if (clip === undefined) return <div className="card"><div className="skeleton" style={{ height: 320 }} /></div>
-  if (clip === null) return <section className="card empty"><h2>Clipul nu există</h2><Link to="/clipuri" className="btn btn-secondary">Înapoi la Clipuri</Link></section>
+  // Stările de încărcare și de clip inexistent.
+  if (clip === undefined) return <div className="clip-detail" aria-busy="true"><div className="skeleton shimmer clip-skel-player" /><div className="skeleton shimmer clip-skel-panel" /></div>
+  if (clip === null) return <section className="card empty"><span className="bubble"><Icon name="clip" size={30} /></span><h2>Clipul nu există</h2><p className="muted">A fost șters sau legătura e greșită.</p><Link to="/clipuri" className="btn btn-secondary">Înapoi la Clipuri</Link></section>
 
   const url = mediaUrl(clip.video_url)
   const [label, tone] = CLIP_STATUS[clip.status]
-  const title = clip.scripts?.storyboard?.title ?? 'Clip'
+  const sb = clip.scripts?.storyboard
+  const title = sb?.title ?? 'Clip'
+  const tag = aiTag(clip, sb)
+  // Durata: din intervalul momentului în emisiune; altfel din video, după ce i se încarcă metadatele.
+  const src = sb?.source
+  const dur = src?.end_s != null && src?.start_s != null ? Math.round(src.end_s - src.start_s) : videoDur
   const exportJob = jobs.find((j) => j.type === 'montage.export_xml')
+  const exporting = exportJob?.status === 'queued' || exportJob?.status === 'running'
   const zip = exportJob?.status === 'done' ? mediaUrl(((exportJob as unknown as { output?: { zip_url?: string; path?: string } }).output?.zip_url) ?? null) : null
   const cost = (scriptCost ?? 0) + jobs.filter((j) => !j.script_id).reduce((t, j) => t + (j.cost_usd ?? 0), 0)
+  // Cifrele de cost și de pași apar doar când au ce spune (pe clipurile din emisiuni sunt de obicei zero).
+  const showCost = cost > 0
+  const showStats = showCost || jobs.length > 0
 
   return (
-    <>
-      <div className={`title-row${clip.status === 'draft' && url ? ' multi' : ''}`} style={{ marginTop: 8 }}>
-        <div><h1>{title}</h1></div>
-        {clip.status === 'draft' && url && (
-          <div className="title-actions">
-            <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => setModal('reject')}>Respinge</button>
-            <button type="button" className="btn btn-primary" disabled={busy} onClick={() => setModal('approve')}>Aprobă</button>
-          </div>
-        )}
-      </div>
-      {err && <div className="alert alert-error" style={{ marginBottom: 16 }}>{err}</div>}
+    <div className="clip-page">
+      <PageHeader
+        title={title}
+        meta={<>
+          <span className={`pill pill-${tone}`}>{label}</span>
+          <span>{[variantName(clip.variant, sb), dur != null ? `${dur} s` : null, when(clip.created_at)].filter(Boolean).join(' · ')}</span>
+        </>}
+        actions={clip.status === 'draft' && url ? <>
+          <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => setModal('reject')}>Respinge</button>
+          <button type="button" className="btn btn-primary" disabled={busy} onClick={() => setModal('approve')}>Aprobă</button>
+        </> : undefined}
+      />
+      {err && <div className="alert alert-error clip-alert" role="alert">{err}</div>}
 
-      <div style={{ display: 'flex', gap: 32, flexWrap: 'wrap', alignItems: 'flex-start' }}>
-        <div style={{ flex: '0 1 360px', display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0, width: '100%' }}>
+      <div className="clip-detail">
+        {/* Stânga: player-ul vertical și, sub el, filele variantelor ca un singur .seg. */}
+        <div className="clip-stage">
           <div className="player">
-            {url ? <video src={url} controls playsInline preload="metadata" /> : (
-              <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,0.85)' }}>Se montează…</div>
+            {url ? <video src={url} controls playsInline preload="metadata" onLoadedMetadata={(e) => setVideoDur(Number.isFinite(e.currentTarget.duration) ? Math.round(e.currentTarget.duration) : null)} /> : (
+              <div className="clip-player-empty"><span className="moment-ph-ic"><Icon name="clip" size={24} /></span>Se montează</div>
             )}
-            {aiTag(clip, clip.scripts?.storyboard) && <span className="glass-tag" style={{ top: 14, left: 14 }}>{aiTag(clip, clip.scripts?.storyboard)}</span>}
+            {tag && <span className="glass-tag">{tag}</span>}
           </div>
           {siblings.length > 1 && (
-            <div className="seg" style={{ display: 'flex' }}>
+            <div className="seg clip-variants" aria-label="Variantele clipului">
               {siblings.map((s) => (
-                <button key={s.id} type="button" style={{ flex: 1 }} className={s.id === clip.id ? 'on' : ''} onClick={() => nav(`/clipuri/${s.id}`)}>{siblings.length > 3 ? variantName(s.variant, clip.scripts?.storyboard).replace('Varianta ', '') : variantName(s.variant, clip.scripts?.storyboard)}</button>
+                <button key={s.id} type="button" aria-current={s.id === clip.id ? 'page' : undefined} className={s.id === clip.id ? 'on' : ''} onClick={() => nav(`/clipuri/${s.id}`)}>{siblings.length > 3 ? variantName(s.variant, sb).replace('Varianta ', '') : variantName(s.variant, sb)}</button>
               ))}
             </div>
           )}
         </div>
 
-        <div style={{ flex: '1 1 440px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <section className="card tight">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-              <span className="muted small one-line" style={{ flex: '1 1 0', fontWeight: 600 }}>{variantName(clip.variant, clip.scripts?.storyboard)} · {when(clip.created_at)}</span>
-              <span className={`pill pill-${tone}`}>{label}</span>
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
-              <div className="soft" style={{ padding: '14px 16px' }}><div className="muted one-line" style={{ fontSize: 12 }}>Cost măsurat</div><div style={{ fontSize: 20, fontWeight: 600, marginTop: 2 }}>{money(cost)}</div></div>
-              <div className="soft" style={{ padding: '14px 16px' }}><div className="muted" style={{ fontSize: 12 }}>Joburi</div><div style={{ fontSize: 20, fontWeight: 600, marginTop: 2 }}>{jobs.length}</div></div>
-            </div>
-          </section>
-
+        {/* Dreapta: modificarea, descărcarea, publicarea, apoi costul și pașii (doar dacă există). */}
+        <div className="clip-panel">
           <section className="card tight">
             <form onSubmit={sendEdit}>
               <label className="label" htmlFor="ed">Cere o modificare</label>
-              <div style={{ display: 'flex', gap: 8 }}>
+              <div className="clip-edit-row">
                 <input id="ed" className="input" value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="De exemplu: taie secundele 3–5" />
-                <button type="submit" className="btn btn-tint" style={{ flexShrink: 0 }} disabled={busy || !prompt.trim()}>Trimite</button>
+                <button type="submit" className="btn btn-tint" disabled={busy || !prompt.trim()}>Cere modificarea</button>
               </div>
-              <div style={{ display: 'flex', gap: 6, marginTop: 12, flexWrap: 'wrap' }}>
+              <div className="clip-chips">
                 {['Alt hook', 'Fără muzică', 'Subtitrări mai mari'].map((x) => (
                   <button key={x} type="button" className="pill pill-gray chip-btn" onClick={() => setPrompt(x)}>{x}</button>
                 ))}
               </div>
             </form>
             {edits.length > 0 && (
-              <div style={{ marginTop: 16 }}>
-                <div className="muted small" style={{ fontWeight: 600, marginBottom: 2 }}>Istoric</div>
+              <div className="clip-history">
+                <div className="clip-history-label">Istoric</div>
                 {edits.map((e) => {
                   const [l, t] = EDIT_STATUS[e.status] ?? [e.status, 'gray']
                   return (
-                    <div key={e.id} className="row-line" style={{ flexWrap: 'wrap' }}>
-                      <span className="one-line" style={{ flex: '1 1 0', fontSize: 15 }}>„{e.prompt}”</span>
+                    <div key={e.id} className="row-line clip-row-wrap">
+                      <span className="one-line clip-row-text">„{e.prompt}”</span>
                       {e.result_clip_id && <Link to={`/clipuri/${e.result_clip_id}`} className="small">Vezi varianta</Link>}
                       <span className={`pill pill-${t}`}>{l}</span>
-                      {(e.note || e.error) && <div className="muted" style={{ width: '100%', fontSize: 13 }}>{e.error ?? e.note}</div>}
+                      {(e.note || e.error) && <div className="clip-row-sub">{e.error ?? e.note}</div>}
                     </div>
                   )
                 })}
               </div>
             )}
-            <p className="muted small" style={{ marginTop: 10 }}>Se reface doar pasul atins; modificarea iese ca variantă nouă, originalul rămâne.</p>
-          </section>
-
-          <section className="card tight export-row">
-            {(() => {
-              const working = exportJob?.status === 'queued' || exportJob?.status === 'running'
-              return (
-                <button type="button" className={`pr-pill${working ? ' working' : ''}`} disabled={busy || working} onClick={exportPremiere} aria-label="Export pentru Premiere" title={working ? 'Se pregătește exportul pentru Premiere' : 'Export pentru Premiere (proiect XML + fișiere)'}>
-                  <svg viewBox="0 0 40 40" width="28" height="28" aria-hidden="true"><rect width="40" height="40" rx="9" fill="#00005B" /><text x="20" y="27" textAnchor="middle" fontFamily="-apple-system, 'SF Pro Display', sans-serif" fontWeight="700" fontSize="19" fill="#9999FF">Pr</text></svg>
-                </button>
-              )
-            })()}
-            {zip && <a href={zip} className="btn btn-tint btn-sm" download>Pachetul Premiere</a>}
-            {url && <a href={url} className="btn btn-secondary btn-sm" download>MP4</a>}
-            {exportJob?.status === 'failed' && <span className="pill pill-red" title={exportJob.error ?? undefined}>Exportul a eșuat</span>}
+            <p className="clip-note">Se reface doar pasul atins; modificarea iese ca variantă nouă, originalul rămâne.</p>
           </section>
 
           <section className="card tight">
-            <h2 style={{ marginBottom: 4 }}>Publicare</h2>
+            <h2>Descarcă</h2>
+            <div className="export-row">
+              <button type="button" className={`pr-pill${exporting ? ' working' : ''}`} disabled={busy || exporting} onClick={exportPremiere} aria-label="Pregătește exportul pentru Premiere" title={exporting ? 'Se pregătește exportul pentru Premiere' : 'Export pentru Premiere (proiect XML + fișiere)'}>
+                <svg viewBox="0 0 40 40" width="28" height="28" aria-hidden="true"><rect width="40" height="40" rx="9" fill="#00005B" /><text x="20" y="27" textAnchor="middle" fontFamily="-apple-system, 'SF Pro Display', sans-serif" fontWeight="700" fontSize="19" fill="#9999FF">Pr</text></svg>
+              </button>
+              {zip && <a href={zip} className="btn btn-tint btn-sm" download>Pachetul Premiere</a>}
+              {url && <a href={url} className="btn btn-secondary btn-sm" download>Video MP4</a>}
+              {exporting && <span className="pill pill-blue">Se pregătește</span>}
+              {exportJob?.status === 'failed' && <span className="pill pill-red" title={exportJob.error ?? undefined}>Exportul a eșuat</span>}
+            </div>
+          </section>
+
+          <section className="card tight">
+            <h2>Publicare</h2>
             {posts.length === 0 ? (
-              <p className="muted small" style={{ marginTop: 6 }}>{clip.status === 'approved' ? 'Postările pornesc acum: Instagram și TikTok, prin Blotato.' : 'Pornește singură după aprobare: Instagram și TikTok, prin Blotato, cu eticheta AI.'}</p>
+              <p className="muted small">{clip.status === 'approved' ? 'Postările pornesc acum, pe Instagram și TikTok.' : 'Pornește singură după aprobare: Instagram și TikTok, cu eticheta AI.'}</p>
             ) : posts.map((p) => {
               const [l, t] = POST_STATUS[p.status]
               return (
                 <div key={p.id} className="row-line">
-                  <span className="one-line" style={{ flex: '1 1 0' }}>{platformLabel(p.platform)}<span className="muted small"> · {when(p.posted_at ?? p.created_at)}</span></span>
+                  <span className="one-line clip-row-text">{platformLabel(p.platform)}<span className="muted small"> · {when(p.posted_at ?? p.created_at)}</span></span>
                   {p.url && <a href={p.url} target="_blank" rel="noreferrer" className="small">Vezi postarea</a>}
                   <span className={`pill pill-${t}`} title={p.error ?? undefined}>{l}</span>
                 </div>
@@ -200,14 +219,18 @@ export default function Clip() {
             })}
           </section>
 
-          {jobs.length > 0 && (
+          {showStats && (
             <section className="card tight">
-              <h2 style={{ marginBottom: 4 }}>Joburile clipului</h2>
+              <div className="clip-panel-head"><h2>Producția</h2><Link to="/joburi" className="small">Toți pașii</Link></div>
+              <div className={`clip-stats${showCost && jobs.length > 0 ? '' : ' single'}`}>
+                {showCost && <div className="soft clip-stat"><span>Cost măsurat</span><b>{money(cost)}</b></div>}
+                {jobs.length > 0 && <div className="soft clip-stat"><span>Pași</span><b>{jobs.length}</b></div>}
+              </div>
               {jobs.slice(0, 8).map((j) => {
                 const [l, t] = JOB_STATUS[j.status]
                 return (
                   <div key={j.id} className="row-line">
-                    <span className="one-line" style={{ flex: '1 1 0', fontSize: 14 }}>{describeJob(j).action}</span>
+                    <span className="one-line clip-row-text">{describeJob(j).action}</span>
                     <span className="muted small">{money(j.cost_usd)}</span>
                     <span className={`pill pill-${t}`} title={j.error ?? undefined}>{l}</span>
                   </div>
@@ -219,16 +242,16 @@ export default function Clip() {
       </div>
 
       {modal === 'approve' && (
-        <Modal title={`Aprobi varianta ${clip.variant}?`}
+        <Modal title={`Aprobi clipul (${variantName(clip.variant, sb)})?`}
           text="Aprobarea publică singură clipul: pe Instagram (neurotech.group) postarea e publică; pe TikTok rămâne privată cât durează probele. Aprobă doar un clip care poate rămâne public."
           onClose={() => setModal(null)}
           actions={<><button type="button" className="btn btn-secondary" onClick={() => setModal(null)}>Înapoi</button><button type="button" className="btn btn-primary" onClick={() => setStatus('approved')}>Aprobă și publică</button></>} />
       )}
       {modal === 'reject' && (
-        <Modal title={`Respingi varianta ${clip.variant}?`} text="Clipul nu se publică. Poți cere oricând o modificare care face o variantă nouă."
+        <Modal title={`Respingi clipul (${variantName(clip.variant, sb)})?`} text="Clipul nu se publică. Poți cere oricând o modificare care face o variantă nouă."
           onClose={() => setModal(null)}
-          actions={<><button type="button" className="btn btn-secondary" onClick={() => setModal(null)}>Anulează</button><button type="button" className="btn btn-danger" onClick={() => setStatus('rejected')}>Respinge</button></>} />
+          actions={<><button type="button" className="btn btn-secondary" onClick={() => setModal(null)}>Anulează</button><button type="button" className="btn btn-danger" onClick={() => setStatus('rejected')}>Respinge clipul</button></>} />
       )}
-    </>
+    </div>
   )
 }

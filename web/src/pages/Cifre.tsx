@@ -1,14 +1,23 @@
+// Pagina Cifre (ruta /cifre; docs/17-interfata.md, docs/design/ecrane/Cifre.dc.html): rezultatele clipurilor publicate.
+// Citește ultimele cifre pe postare din `metrics`, clicurile din `post_clicks` și costul din `script_costs` (la fiecare minut); nu scrie nimic.
+// Așezarea: PageHeader (titlu, ora ultimei colectări), rândul de 4 cifre-cheie în carduri egale, apoi tabelul pe postare
+// (rânduri compacte pe telefon) sau ecranul gol. Stilurile grupului: web/src/styles/trenduri.css.
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { POST_STATUS, money, platformLabel, when, type Metric, type Post } from '../lib/data'
 import { useSticky } from '../lib/cache'
-import Icon from '../components/Icon'
+import Icon, { type IconName } from '../components/Icon'
+import PageHeader from '../components/PageHeader'
+import '../styles/trenduri.css'
 
 type PostRow = Post & { clips: { variant: string; script_id: string; scripts: { storyboard: { title?: string } | null } | null } | null }
 type Cost = { script_id: string; cost_usd: number | null }
 
 const n = (v: number | null | undefined) => (v == null ? '–' : v.toLocaleString('ro-RO'))
+const REFRESH_MS = 60000       // cât de des reîncărcăm cifrele
+// Titlul clipului unei postări, cu varianta
+const title = (p: PostRow) => (p.clips?.scripts?.storyboard?.title ?? 'Clip') + ' · ' + (p.clips?.variant ?? '')
 
 // Cifre (docs/design/ecrane/Cifre.dc.html): ultimele cifre pe postare din `metrics`, clicurile din `post_clicks`, costul din `script_costs`.
 export default function Cifre() {
@@ -33,7 +42,7 @@ export default function Cifre() {
       setCosts((k.data as Cost[]) ?? [])
     }
     load()
-    const t = setInterval(load, 60000)
+    const t = setInterval(load, REFRESH_MS)
     return () => clearInterval(t)
   }, [])
 
@@ -48,61 +57,74 @@ export default function Cifre() {
   const lastAt = metrics[0]?.captured_at
   const cost = (p: PostRow) => costs.find((c) => c.script_id === p.clips?.script_id)?.cost_usd ?? null
 
+  // Cele 4 cifre-cheie: eticheta, valoarea (liniuță cât nu e nicio postare), iconița și o lămurire scurtă
+  const none = rows.length === 0
+  const kpis: [string, string, IconName, string][] = [
+    ['Vizualizări', none ? '–' : n(sum((m) => m.views)), 'play', 'TikTok și Instagram'],
+    ['Utilizări ale sunetului', none ? '–' : n(sum((m) => m.sound_uses)), 'bars', 'clipuri pe sunetul nostru'],
+    ['Clicuri spre bilet', none ? '–' : n(totalClicks), 'trend', 'din linkul urmărit'],
+    ['Cost mediu pe clip', money(avgCost), 'clip', 'măsurat la fiecare pas'],
+  ]
+
   return (
     <>
-      <div className="title-row">
-        <div>
-          <h1>Cifre</h1>
-          <p>Ce a prins din clipurile publicate. Se colectează la fiecare oră și intră în următorul scenariu.</p>
-        </div>
-        <span className="chip-live hide-mobile" style={{ display: 'flex', flexShrink: 0 }}>{lastAt ? `Ultima colectare: ${when(lastAt)}` : 'Nicio colectare încă'}</span>
-      </div>
+      <PageHeader
+        title="Cifre"
+        subtitle="Ce a prins din clipurile publicate. Se colectează la fiecare oră și intră în următorul scenariu."
+        meta={<span className="tr-live"><span className={`dot${lastAt ? ' on' : ''}`} />{lastAt ? `Ultima colectare: ${when(lastAt)}` : 'Nicio colectare încă'}</span>}
+      />
 
-      <div className="clip-grid" style={{ marginBottom: 24 }}>
-        {[['Vizualizări', n(sum((m) => m.views))], ['Utilizări ale sunetului', n(sum((m) => m.sound_uses))], ['Clicuri spre bilet', n(totalClicks)], ['Cost mediu pe clip', money(avgCost)]].map(([l, v]) => (
-          <div key={l} className="card tight"><div className="muted small">{l}</div><div style={{ fontSize: 32, fontWeight: 600, marginTop: 6, letterSpacing: '-0.02em' }}>{v}</div></div>
+      <div className="tr-kpis">
+        {kpis.map(([l, v, ic, h]) => (
+          <div key={l} className="card tr-kpi">
+            <div className="tr-kpi-top"><span className="tr-kpi-ic"><Icon name={ic} size={18} /></span><span className="tr-kpi-label">{l}</span></div>
+            <div className="tr-kpi-value">{v}</div>
+            <div className="tr-kpi-hint one-line">{h}</div>
+          </div>
         ))}
       </div>
 
       {posts === null ? (
-        <div className="card"><div className="skeleton" style={{ height: 160 }} /></div>
+        <div className="card"><div className="skeleton shimmer tr-skeleton-sm" /></div>
       ) : rows.length === 0 ? (
         <section className="card empty">
           <span className="bubble"><Icon name="bars" size={30} /></span>
-          <h2 style={{ fontSize: 20 }}>Nicio postare încă</h2>
-          <p className="muted">Cifrele apar după ce aprobi un clip și se publică.</p>
-          <Link to="/clipuri" className="btn btn-primary">Vezi clipurile</Link>
+          <h2 className="tr-empty-title">Nicio postare încă</h2>
+          <p className="muted">Cifrele apar aici după ce aprobi un clip și se publică.</p>
+          <Link to="/clipuri" className="btn btn-primary btn-sm">Vezi clipurile</Link>
         </section>
       ) : (
-        <section className="card" style={{ padding: '24px 8px 8px' }}>
-          <h2 style={{ padding: '0 16px 12px' }}>Pe postare</h2>
-          <div className="show-mobile" style={{ flexDirection: 'column', padding: '0 16px 8px' }}>
+        <section className="card tr-posts" aria-labelledby="tr-posts-title">
+          <h2 id="tr-posts-title">Pe postare</h2>
+          {/* Telefon: un rând compact pe postare */}
+          <div className="tr-posts-mobile">
             {rows.map((p) => {
               const m = latest.get(p.id)
               const [l, t] = POST_STATUS[p.status]
               return (
-                <Link key={p.id} to={`/clipuri/${p.clip_id}`} className="row-line" style={{ color: 'inherit', textDecoration: 'none' }}>
-                  <span style={{ flex: '1 1 0', minWidth: 0 }}>
-                    <span className="one-line" style={{ display: 'block', fontSize: 14, fontWeight: 600 }}>{(p.clips?.scripts?.storyboard?.title ?? 'Clip') + ' · ' + (p.clips?.variant ?? '')}</span>
-                    <span className="one-line muted" style={{ display: 'block', fontSize: 12 }}>{platformLabel(p.platform)} · {n(m?.views)} vizualizări · {n(clicks[p.id] ?? m?.clicks)} clicuri</span>
+                <Link key={p.id} to={`/clipuri/${p.clip_id}`} className="row-line tr-post-line">
+                  <span className="tr-post-body">
+                    <span className="one-line tr-post-title">{title(p)}</span>
+                    <span className="one-line tr-post-meta">{platformLabel(p.platform)} · {n(m?.views)} vizualizări · {n(clicks[p.id] ?? m?.clicks)} clicuri</span>
                   </span>
                   {p.status !== 'published' && <span className={`pill pill-${t}`}>{l}</span>}
                 </Link>
               )
             })}
           </div>
-          <div className="table-wrap hide-mobile">
+          {/* Desktop: tabelul complet */}
+          <div className="table-wrap">
             <table className="table">
               <thead>
                 <tr>
                   <th scope="col" style={{ width: '30%' }}>Clipul</th>
                   <th scope="col" style={{ width: '14%' }}>Platforma</th>
                   <th scope="col" className="num">Vizualizări</th>
-                  <th scope="col" className="num hide-mobile">Aprecieri</th>
-                  <th scope="col" className="num hide-mobile">Distribuiri</th>
+                  <th scope="col" className="num">Aprecieri</th>
+                  <th scope="col" className="num">Distribuiri</th>
                   <th scope="col" className="num">Sunet</th>
                   <th scope="col" className="num">Clicuri</th>
-                  <th scope="col" className="num hide-mobile">Cost</th>
+                  <th scope="col" className="num">Cost</th>
                 </tr>
               </thead>
               <tbody>
@@ -111,18 +133,14 @@ export default function Cifre() {
                   const [l, t] = POST_STATUS[p.status]
                   return (
                     <tr key={p.id}>
-                      <th scope="row">
-                        <Link to={`/clipuri/${p.clip_id}`} className="ellipsis" style={{ display: 'block', color: 'inherit', textDecoration: 'none', maxWidth: 300 }}>
-                          {(p.clips?.scripts?.storyboard?.title ?? 'Clip') + ' · ' + (p.clips?.variant ?? '')}
-                        </Link>
-                      </th>
-                      <td><span style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}><span>{platformLabel(p.platform)}</span>{p.status !== 'published' && <span className={`pill pill-${t}`}>{l}</span>}</span></td>
+                      <th scope="row"><Link to={`/clipuri/${p.clip_id}`} className="ellipsis tr-post-link">{title(p)}</Link></th>
+                      <td><span className="tr-post-platform"><span>{platformLabel(p.platform)}</span>{p.status !== 'published' && <span className={`pill pill-${t}`}>{l}</span>}</span></td>
                       <td className="num">{n(m?.views)}</td>
-                      <td className="num hide-mobile">{n(m?.likes)}</td>
-                      <td className="num hide-mobile">{n(m?.shares)}</td>
+                      <td className="num">{n(m?.likes)}</td>
+                      <td className="num">{n(m?.shares)}</td>
                       <td className="num">{n(m?.sound_uses)}</td>
                       <td className="num">{n(clicks[p.id] ?? m?.clicks)}</td>
-                      <td className="num hide-mobile">{money(cost(p))}</td>
+                      <td className="num">{money(cost(p))}</td>
                     </tr>
                   )
                 })}
@@ -131,7 +149,7 @@ export default function Cifre() {
           </div>
         </section>
       )}
-      <p className="muted" style={{ fontSize: 12, margin: '16px 8px 0' }}>Cifrele vin de pe TikTok și Instagram, iar clicurile din linkul urmărit; costul e cel măsurat la fiecare pas al clipului.</p>
+      <p className="tr-footnote">Cifrele vin de pe TikTok și Instagram, iar clicurile din linkul urmărit; costul e cel măsurat la fiecare pas al clipului.</p>
     </>
   )
 }

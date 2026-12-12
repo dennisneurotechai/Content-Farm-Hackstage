@@ -1,29 +1,92 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+// Fișa unui avatar (/avatare/:id), feedback Dennis 11–12: antetul cu numele și portretul mic, „Folosește în brief”,
+// apoi filele Planșe, Poze, Vocea, Acordul. Planșele într-o grilă regulată (portretul mare), pozele sursă cu cererea următoare,
+// vocea și stilul de editing (avatars.edit_style, docs/16 secțiunea 2), acordul câmp cu câmp.
+// Citește avatars, avatar_assets și jobs (cu abonare la schimbări); scrie doar prin acțiunile existente:
+// urcarea pozelor și a înregistrărilor, „Refă pachetul” (joburi avatar.sheet.pro), aprobarea sau respingerea unei planșe.
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { initialsOf, mediaUrl, type Job } from '../lib/data'
 import { CONSENT_LABEL, PRO_KINDS, SHEET_KINDS, SHEET_LABEL, SOURCE_REQUESTS, consentText, requestProPack, uploadAsset, type Asset, type AvatarRow } from '../lib/avatar'
-import FilterBar from '../components/FilterBar'
 import { Img as Pic } from '../components/Media'
 import { Lightbox } from '../components/Safe'
+import PageHeader from '../components/PageHeader'
+import Icon from '../components/Icon'
+import '../styles/avatare.css'
 
 type Tab = 'planse' | 'poze' | 'voce' | 'acord'
+// Coloana avatars.edit_style (jsonb, null = presetul implicit) vine prin select('*'); tipul comun AvatarRow încă nu o are.
+type AvatarFull = AvatarRow & { edit_style?: Record<string, unknown> | null }
+type Open = (src: string, alt: string) => void
 
-function Img({ a, ratio, onOpen }: { a: Asset; ratio: string; onOpen: (src: string, alt: string) => void }) {
+// Starea unei planșe: verde aprobată, roșu respinsă, chihlimbar de aprobat (docs/17, culorile pastilelor).
+const REVIEW: Record<Asset['status'], [string, string]> = { approved: ['green', 'Aprobată'], rejected: ['red', 'Respinsă'], pending: ['amber', 'De aprobat'] }
+
+// Formatul românesc al numerelor din stilul de editing (virgulă zecimală).
+const fmt = (n: number, d = 1) => n.toLocaleString('ro-RO', { maximumFractionDigits: d })
+const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+const obj = (v: unknown): Record<string, unknown> | null => (v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : null)
+
+// Numele omenești pentru valorile din edit_style; ce nu e aici se afișează cu „_” înlocuit de spațiu.
+const WORDS: Record<string, string> = {
+  cut: 'tăietură simplă', whip: 'trecere rapidă', zoom_in: 'zoom', zoom_out: 'zoom înapoi', flash: 'flash',
+  word_by_word: 'cuvânt cu cuvânt', lower_third: 'în treimea de jos', center: 'la mijloc', upper: 'majuscule', lower: 'litere mici',
+  warm: 'cald', cold: 'rece', neutral: 'neutru',
+}
+const word = (v: unknown) => (typeof v === 'string' ? WORDS[v] ?? v.replace(/_/g, ' ') : '')
+
+// Rezumatul stilului de editing: 3–5 rânduri citite tolerant (orice câmp poate lipsi), fără chei interne pe ecran.
+function styleRows(st: Record<string, unknown>): [string, string][] {
+  const rows: [string, string][] = []
+  const cut = num(st.cut_avg_s)
+  if (cut != null) rows.push(['Ritmul', `o tăietură la ${fmt(cut)} s`])
+  const beat = num(st.cuts_on_beat)
+  if (beat != null) rows.push(['Pe muzică', `${fmt(beat <= 1 ? beat * 100 : beat, 0)}% din tăieturi`])
+  const tr = obj(st.transitions)
+  if (tr) {
+    const top = Object.entries(tr).filter(([, v]) => num(v) != null).sort((a, b) => (b[1] as number) - (a[1] as number)).slice(0, 2)
+    if (top.length) rows.push(['Tranziții', top.map(([k, v]) => `${word(k)} ${fmt((v as number) <= 1 ? (v as number) * 100 : (v as number), 0)}%`).join(', ')])
+  }
+  const cap = obj(st.captions)
+  if (cap) {
+    const parts = [word(cap.style), word(cap.position), word(cap.case)].filter(Boolean)
+    if (parts.length) rows.push(['Subtitrări', parts.join(', ')])
+  }
+  if (typeof st.hook === 'string' && st.hook) rows.push(['Începutul', st.hook])
+  if (typeof st.ending === 'string' && st.ending) rows.push(['Finalul', st.ending])
+  return rows
+}
+
+// O planșă din grilă: imaginea în cadrul comun (deschidere pe tot ecranul), legenda, starea și, dacă e nouă, aprobarea.
+function SheetCard({ a, onOpen, onReview }: { a: Asset; onOpen: Open; onReview: (a: Asset, s: 'approved' | 'rejected') => void }) {
   const src = mediaUrl(a.url) ?? ''
-  const alt = SHEET_LABEL[a.kind] ?? a.label ?? 'Poza'
+  const label = SHEET_LABEL[a.kind] ?? 'Planșă'
+  const [tone, text] = REVIEW[a.status] ?? REVIEW.pending
+  const cls = a.kind === 'sheet_detail' ? ' is-portrait' : a.kind === 'sheet_expressions' ? ' is-wide' : ''
   return (
-    <button type="button" className="thumb-btn" onClick={() => onOpen(src, alt)} aria-label={`${alt}, pe tot ecranul`}>
-      <Pic src={src} alt={alt} style={{ width: '100%', aspectRatio: ratio, objectFit: 'cover', borderRadius: 18, display: 'block' }} />
-    </button>
+    <article className={`av-sheet${cls}`}>
+      <button type="button" className="av-sheet-media" onClick={() => onOpen(src, label)} aria-label={`${label}, pe tot ecranul`}>
+        {/* Portretul e piesa mare: originalul, nu miniatura, ca să nu fie neclar. */}
+        <Pic src={src} alt={label} thumb={a.kind !== 'sheet_detail'} />
+      </button>
+      <div className="av-sheet-caption">
+        <span className="one-line">{label}</span>
+        <span className={`pill pill-${tone}`}>{text}</span>
+      </div>
+      {a.status === 'pending' && (
+        <div className="av-sheet-review">
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => onReview(a, 'rejected')}>Respinge</button>
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => onReview(a, 'approved')}>Aprobă</button>
+        </div>
+      )}
+    </article>
   )
 }
 
-// Pagina avatarului (feedback Dennis 11–12): pozele sursă și toate planșele, mari, cu deschidere pe tot ecranul;
-// acordul afișat câmp cu câmp (cine, cum, data, ce_e_permis, pana_cand, regula); pachetul pe `avatar.sheet.pro`.
+// Pagina fișei: încarcă avatarul, materialele și joburile lui, apoi le reîncarcă la orice schimbare din bază.
 export default function AvatarFisa() {
   const { id } = useParams()
-  const [avatar, setAvatar] = useState<AvatarRow | null | undefined>(undefined)
+  const [avatar, setAvatar] = useState<AvatarFull | null | undefined>(undefined)
   const [assets, setAssets] = useState<Asset[]>([])
   const [jobs, setJobs] = useState<Job[]>([])
   const [tab, setTab] = useState<Tab>('planse')
@@ -34,6 +97,7 @@ export default function AvatarFisa() {
   const voiceRef = useRef<HTMLInputElement>(null)
   const [target, setTarget] = useState<string | null>(null)
 
+  // Interogările neschimbate: select('*') pe avatars aduce și edit_style.
   const load = useCallback(async () => {
     if (!supabase || !id) return
     const [a, s, j] = await Promise.all([
@@ -41,11 +105,12 @@ export default function AvatarFisa() {
       supabase.from('avatar_assets').select('*').eq('avatar_id', id).order('created_at', { ascending: false }),
       supabase.from('jobs').select('*').eq('avatar_id', id).order('created_at', { ascending: false }).limit(30),
     ])
-    setAvatar((a.data as AvatarRow) ?? null)
+    setAvatar((a.data as AvatarFull) ?? null)
     setAssets((s.data as Asset[]) ?? [])
     setJobs((j.data as Job[]) ?? [])
   }, [id])
 
+  // Abonarea la avatar_assets și jobs: planșele noi și stările joburilor apar fără reîncărcarea paginii.
   useEffect(() => {
     const sb = supabase
     if (!sb) return
@@ -57,9 +122,17 @@ export default function AvatarFisa() {
     return () => { sb.removeChannel(ch) }
   }, [id, load])
 
-  if (avatar === undefined) return <div className="card"><div className="skeleton" style={{ height: 260 }} /></div>
-  if (avatar === null) return <section className="card empty"><h2>Avatarul nu există</h2><Link to="/avatare" className="btn btn-secondary">Înapoi</Link></section>
+  if (avatar === undefined) return <div className="card" aria-busy="true"><div className="skeleton av-skeleton-fisa" /></div>
+  if (avatar === null) return (
+    <section className="card empty">
+      <span className="bubble"><Icon name="user" size={30} /></span>
+      <h2>Avatarul nu există</h2>
+      <p className="muted">Poate a fost șters sau adresa e greșită.</p>
+      <Link to="/avatare" className="btn btn-secondary">Înapoi la avatare</Link>
+    </section>
+  )
 
+  // Materialele, pe grupe: pozele sursă bune (cu eticheta cererii), planșele în ordinea pachetului, vocea.
   const sources = assets.filter((x) => x.kind === 'source_photo' && x.status !== 'rejected')
   const labeled = new Map<string, Asset>()
   for (const x of sources) if (x.label && !labeled.has(x.label)) labeled.set(x.label, x)
@@ -68,15 +141,21 @@ export default function AvatarFisa() {
   const sheets = assets.filter((x) => (SHEET_KINDS as readonly string[]).includes(x.kind)).sort((a, b) => order(a.kind) - order(b.kind))
   const voices = assets.filter((x) => x.kind === 'voice_source')
   const sample = assets.find((x) => x.kind === 'voice_sample')
+  // Joburile pachetului: câte rulează acum și câte au eșuat (mesajul din cardul pachetului).
   const running = jobs.filter((j) => (j.type === 'avatar.sheet' || j.type === 'avatar.sheet.pro') && (j.status === 'queued' || j.status === 'running')).length
   const failed = jobs.filter((j) => j.type.startsWith('avatar.sheet') && j.status === 'failed').length
   const blocked = avatar.kind === 'artist' && !avatar.consent
   const pic = mediaUrl(avatar.sheet_url)
   const consent = avatar.consent && typeof avatar.consent === 'object' ? avatar.consent : null
+  const style = obj(avatar.edit_style)
+  const styleList = style ? styleRows(style) : []
+  const reels = style ? num(style.source_reels) : null
+  const open: Open = (src, alt) => setBig({ src, alt })
 
   function pick(label: string) { setTarget(label); fileRef.current?.click() }
 
-  async function onFile(e: React.ChangeEvent<HTMLInputElement>, kind: 'source_photo' | 'voice_source') {
+  // Urcarea unei poze sau a unei înregistrări de voce (neschimbată).
+  async function onFile(e: ChangeEvent<HTMLInputElement>, kind: 'source_photo' | 'voice_source') {
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file || !avatar) return
@@ -90,6 +169,7 @@ export default function AvatarFisa() {
     setBusy(false)
   }
 
+  // „Refă pachetul” / „Generează”: pune joburile avatar.sheet.pro pe coadă, cu pozele sursă ca referințe (costă bani).
   async function generate() {
     if (!avatar) return
     setBusy(true)
@@ -102,6 +182,7 @@ export default function AvatarFisa() {
     setBusy(false)
   }
 
+  // Aprobarea sau respingerea unei planșe; portretul aprobat devine poza avatarului (avatars.sheet_url).
   async function review(a: Asset, status: 'approved' | 'rejected') {
     if (!supabase || !avatar) return
     await supabase.from('avatar_assets').update({ status }).eq('id', a.id)
@@ -109,107 +190,167 @@ export default function AvatarFisa() {
     load()
   }
 
+  const tabs: [Tab, string, number | null][] = [['planse', 'Planșe', sheets.length], ['poze', 'Poze', sources.length], ['voce', 'Vocea', null], ['acord', 'Acordul', null]]
+
   return (
     <>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 16, margin: '8px 0 20px' }}>
-        {pic ? <Pic src={pic} alt={avatar.name} className="face" width={72} height={72} style={{ width: 72, height: 72, cursor: 'zoom-in' }} onClick={() => setBig({ src: pic, alt: avatar.name })} />
-          : <span className="initials" style={{ width: 72, height: 72, fontSize: 22 }}>{initialsOf(avatar.name)}</span>}
-        <div style={{ flex: '1 1 0', minWidth: 0 }}>
-          <h1 className="one-line" style={{ margin: 0 }}>{avatar.name}</h1>
-          <div className="one-line muted" style={{ fontSize: 14, marginTop: 4 }}>{avatar.kind === 'artist' ? 'Artist, cu acord' : 'Personaj inventat'} · {sheets.length} planșe · {sources.length} poze</div>
+      <PageHeader
+        title={
+          <span className="av-title">
+            {/* Portretul e decorativ aici (alt gol): numele e textul titlului. */}
+            {pic ? <Pic src={pic} alt="" className="av-title-pic" width={48} height={48} />
+              : <span className="initials av-title-initials" aria-hidden="true">{initialsOf(avatar.name)}</span>}
+            <span className="one-line">{avatar.name}</span>
+          </span>
+        }
+        meta={<>
+          <span className="pill pill-gray">{avatar.kind === 'artist' ? 'Artist' : 'Personaj inventat'}</span>
+          {avatar.kind === 'artist' && <span className={`pill pill-${blocked ? 'red' : 'green'}`}>{blocked ? 'Fără acord' : 'Cu acord scris'}</span>}
+          <span>{sheets.length} {sheets.length === 1 ? 'planșă' : 'planșe'} · {sources.length} {sources.length === 1 ? 'poză' : 'poze'}</span>
+        </>}
+        actions={<Link to="/briefuri/nou" className="btn btn-primary">Folosește în brief</Link>}
+      />
+
+      {/* Filele interne: un singur rând de control sub antet. */}
+      <div className="av-tabs">
+        <div className="seg" role="tablist" aria-label="Secțiunile fișei">
+          {tabs.map(([k, l, n]) => (
+            <button key={k} type="button" role="tab" id={`tab-${k}`} aria-selected={tab === k} aria-controls="av-panel" className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
+              {l}{n != null && <b>{n}</b>}
+            </button>
+          ))}
         </div>
-        <Link to="/briefuri/nou" className="btn btn-primary hide-mobile">Folosește în brief</Link>
       </div>
 
-      <FilterBar value={tab} onChange={setTab} options={[['planse', `Planșe · ${sheets.length}`], ['poze', `Poze · ${sources.length}`], ['voce', 'Vocea'], ['acord', 'Acordul']]} />
-      {msg && <div className={`alert ${msg.kind === 'error' ? 'alert-error' : 'alert-ok'}`} style={{ marginBottom: 16 }}>{msg.text}</div>}
-      {blocked && <div className="alert alert-error" style={{ marginBottom: 16 }}>Lipsește acordul scris. Avatarul nu se poate folosi în producție.</div>}
+      {msg && <div className={`alert ${msg.kind === 'error' ? 'alert-error' : 'alert-ok'} av-alert`} role="status">{msg.text}</div>}
+      {blocked && <div className="alert alert-error av-alert">Lipsește acordul scris. Avatarul nu se poate folosi în producție.</div>}
 
+      {/* Selectoarele de fișiere, ascunse; le deschid „Fă poza” și „Urcă o înregistrare”. */}
       <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => onFile(e, 'source_photo')} />
       <input ref={voiceRef} type="file" accept="audio/*" hidden onChange={(e) => onFile(e, 'voice_source')} />
 
-      {tab === 'planse' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <section className="card tight" style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-            <div style={{ flex: '1 1 0', minWidth: 0 }}>
-              <h2 className="one-line">Pachetul de planșe</h2>
-              <p className="muted small" style={{ marginTop: 4 }}>
-                {running ? `Se generează ${running} planșe…` : sources.length === 0 ? 'Urcă întâi pozele.' : `${PRO_KINDS.length} planșe la calitate maximă din pozele tale.`}
-                {failed > 0 && !running ? ` ${failed} au eșuat.` : ''}
-              </p>
-            </div>
-            <button type="button" className="btn btn-primary btn-sm" disabled={busy || running > 0 || sources.length === 0 || blocked} onClick={generate}>
-              {sheets.length ? 'Refă pachetul' : 'Generează'}
-            </button>
-          </section>
-          {sheets.length > 0 && (
-            <div className="clip-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))', alignItems: 'start' }}>
-              {sheets.map((s) => (
-                <div key={s.id} className="card" style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  <Img a={s} ratio={s.kind === 'sheet_detail' ? '3 / 4' : s.kind === 'sheet_expressions' ? '3 / 2' : '16 / 9'} onOpen={(src, alt) => setBig({ src, alt })} />
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 4px' }}>
-                    <span className="one-line" style={{ fontSize: 15, fontWeight: 600, flex: '1 1 0' }}>{SHEET_LABEL[s.kind] ?? s.kind}</span>
-                    <span className={`pill pill-${s.status === 'approved' ? 'green' : s.status === 'rejected' ? 'red' : 'blue'}`}>{s.status === 'approved' ? 'Aprobată' : s.status === 'rejected' ? 'Respinsă' : 'De aprobat'}</span>
-                  </div>
-                  {s.status === 'pending' && (
-                    <div style={{ display: 'flex', gap: 8 }}>
-                      <button type="button" className="btn btn-primary btn-sm" style={{ flex: 2 }} onClick={() => review(s, 'approved')}>Aprobă</button>
-                      <button type="button" className="btn btn-secondary btn-sm" style={{ flex: 1 }} onClick={() => review(s, 'rejected')}>Respinge</button>
-                    </div>
-                  )}
+      <div id="av-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+        {tab === 'planse' && (
+          <div className="av-stack">
+            <section className="card tight av-action">
+              <div className="av-action-text">
+                <h2 className="one-line">Pachetul de planșe</h2>
+                <p className="muted small">
+                  {running ? `Se generează ${running} ${running === 1 ? 'planșă' : 'planșe'}…` : sources.length === 0 ? 'Urcă întâi pozele.' : `${PRO_KINDS.length} planșe la calitate maximă din pozele tale.`}
+                  {failed > 0 && !running ? ` ${failed} au eșuat.` : ''}
+                </p>
+              </div>
+              <button type="button" className="btn btn-secondary btn-sm" disabled={busy || running > 0 || sources.length === 0 || blocked} onClick={generate}>
+                {sheets.length ? 'Refă pachetul' : 'Generează'}
+              </button>
+            </section>
+            {sheets.length > 0 ? (
+              <div className="av-sheets">
+                {sheets.map((s) => <SheetCard key={s.id} a={s} onOpen={open} onReview={review} />)}
+              </div>
+            ) : (
+              <section className="card empty">
+                <span className="bubble"><Icon name="user" size={30} /></span>
+                <h2>Nicio planșă încă</h2>
+                <p className="muted">Planșele se fac din pozele sursă: portretul, fața, corpul întreg și expresiile.</p>
+              </section>
+            )}
+          </div>
+        )}
+
+        {tab === 'poze' && (
+          <div className="av-stack">
+            {next && (sources.length === 0 || labeled.size > 0) && (
+              <section className="card tight av-action">
+                <div className="av-action-text">
+                  <span className="muted small one-line">Următoarea poză · {next.set}</span>
+                  <h2 className="av-action-ask">{next.ask}</h2>
+                </div>
+                <button type="button" className="btn btn-primary btn-sm" disabled={busy || blocked} onClick={() => pick(next.label)}>{busy ? 'Se urcă…' : 'Fă poza'}</button>
+              </section>
+            )}
+            {sources.length === 0 ? (
+              <section className="card empty">
+                <span className="bubble"><Icon name="user" size={30} /></span>
+                <h2>Nicio poză sursă încă</h2>
+                <p className="muted">Ghidul cere pozele pe rând: corpul, fața, expresiile, detaliile.</p>
+              </section>
+            ) : (
+              <div className="av-photos">
+                {sources.map((p, i) => {
+                  const src = mediaUrl(p.url) ?? ''
+                  const alt = SOURCE_REQUESTS.find((r) => r.label === p.label)?.ask ?? `Poza ${i + 1}`
+                  return (
+                    <button key={p.id} type="button" className="av-photo" onClick={() => open(src, alt)} aria-label={`${alt} Pe tot ecranul.`}>
+                      <Pic src={src} alt={alt} />
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {tab === 'voce' && (
+          <div className="av-split">
+            {/* Vocea: înregistrările urcate, mostra de referință, clona. */}
+            <section className="card tight">
+              <div className="av-card-head">
+                <h2>Vocea</h2>
+                <button type="button" className="btn btn-primary btn-sm" disabled={busy || blocked} onClick={() => voiceRef.current?.click()}>Urcă o înregistrare</button>
+              </div>
+              <p className="av-card-lead">Înregistrări curate, fără muzică, din care se face clona vocii.</p>
+              {voices.map((v, i) => (
+                <div key={v.id} className="row-line">
+                  <span className="av-row-label one-line">Înregistrarea {voices.length - i}</span>
+                  <audio className="av-audio" src={mediaUrl(v.url) ?? undefined} controls preload="none" aria-label={`Înregistrarea ${voices.length - i}`} />
                 </div>
               ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {tab === 'poze' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {next && (sources.length === 0 || labeled.size > 0) && (
-            <section className="card tight" style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-              <div style={{ flex: '1 1 0', minWidth: 0 }}>
-                <div className="muted small one-line">Următoarea cerere · {next.set}</div>
-                <h2 style={{ fontSize: 20, marginTop: 4 }}>{next.ask}</h2>
+              <div className="row-line">
+                <span className="av-row-label">Mostra de referință</span>
+                {sample ? <audio className="av-audio" src={mediaUrl(sample.url) ?? undefined} controls preload="none" aria-label="Mostra de referință" /> : <span className="pill pill-gray">Urmează</span>}
               </div>
-              <button type="button" className="btn btn-primary btn-sm" disabled={busy || blocked} onClick={() => pick(next.label)}>{busy ? 'Se urcă…' : 'Fă poza'}</button>
+              <div className="row-line">
+                <span className="av-row-label">Clona vocii</span>
+                <span className={`pill pill-${avatar.voice_id ? 'green' : 'gray'}`}>{avatar.voice_id ? 'Gata' : 'Urmează'}</span>
+              </div>
             </section>
-          )}
-          {sources.length === 0 ? <p className="muted">Nicio poză sursă încă.</p> : (
-            <div className="clip-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(46%, 220px), 1fr))', gap: 12 }}>
-              {sources.map((p) => <Img key={p.id} a={p} ratio="3 / 4" onOpen={(src, alt) => setBig({ src, alt })} />)}
-            </div>
-          )}
-        </div>
-      )}
 
-      {tab === 'voce' && (
-        <section className="card tight" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <h2 style={{ flex: '1 1 0' }}>Vocea</h2>
-            <button type="button" className="btn btn-primary btn-sm" disabled={busy || blocked} onClick={() => voiceRef.current?.click()}>Urcă o înregistrare</button>
+            {/* Stilul de editing (avatars.edit_style): null = presetul implicit, încă neînvățat. */}
+            <section className="card tight" aria-labelledby="style-title">
+              <h2 id="style-title" className="av-h2">Stilul de editing</h2>
+              {style && styleList.length > 0 ? (
+                <>
+                  <p className="av-card-lead">{reels != null ? `Învățat din ${fmt(reels, 0)} ${reels === 1 ? 'clip' : 'clipuri'} ale artistului.` : 'Învățat din clipurile artistului.'}</p>
+                  <dl className="av-dl">
+                    {styleList.map(([k, v]) => <div key={k} className="av-kv"><dt>{k}</dt><dd>{v}</dd></div>)}
+                  </dl>
+                </>
+              ) : (
+                <div className="av-style-empty">
+                  <b>Nu e învățat încă</b>
+                  <span>Până atunci, montajul folosește stilul implicit.</span>
+                </div>
+              )}
+            </section>
           </div>
-          {voices.map((v) => (
-            <div key={v.id} className="row-line"><span className="one-line" style={{ flex: '1 1 0', fontSize: 14 }}>{v.label}</span><audio src={mediaUrl(v.url) ?? undefined} controls preload="none" style={{ height: 36, maxWidth: '60%' }} /></div>
-          ))}
-          <div className="row-line"><span style={{ flex: '1 1 0' }}>Mostra de referință</span>{sample ? <audio src={mediaUrl(sample.url) ?? undefined} controls preload="none" style={{ height: 36, maxWidth: '60%' }} /> : <span className="pill pill-gray">Urmează</span>}</div>
-          <div className="row-line"><span style={{ flex: '1 1 0' }}>Clona vocii</span><span className={`pill pill-${avatar.voice_id ? 'green' : 'gray'}`}>{avatar.voice_id ? 'Gata' : 'Urmează'}</span></div>
-        </section>
-      )}
+        )}
 
-      {tab === 'acord' && (
-        <section className="card tight">
-          <h2 style={{ marginBottom: 6 }}>Acordul</h2>
-          {avatar.kind === 'fictional' && !consent ? <p className="muted">Personaj inventat: nu e nevoie de acord.</p>
-            : !consent ? <p className="alert alert-error">Lipsește acordul scris.</p>
-            : [...Object.keys(CONSENT_LABEL).filter((k) => k in consent), ...Object.keys(consent).filter((k) => !(k in CONSENT_LABEL))].map((k) => (
-              <div key={k} className="row-line" style={{ alignItems: 'flex-start' }}>
-                <span className="muted" style={{ flex: '0 0 120px' }}>{CONSENT_LABEL[k] ?? k}</span>
-                <span style={{ flex: '1 1 0', minWidth: 0, fontWeight: 600, textAlign: 'right', overflowWrap: 'anywhere' }}>{consentText(consent[k])}</span>
-              </div>
-            ))}
-        </section>
-      )}
+        {tab === 'acord' && (
+          <section className="card tight" aria-labelledby="consent-title">
+            <h2 id="consent-title" className="av-h2">Acordul</h2>
+            {avatar.kind === 'fictional' && !consent ? <p className="muted av-card-lead">Personaj inventat: nu e nevoie de acord.</p>
+              : !consent ? <p className="alert alert-error">Lipsește acordul scris.</p>
+              : (
+                <dl className="av-dl">
+                  {[...Object.keys(CONSENT_LABEL).filter((k) => k in consent), ...Object.keys(consent).filter((k) => !(k in CONSENT_LABEL))].map((k) => (
+                    <div key={k} className="av-kv"><dt>{CONSENT_LABEL[k] ?? k.replace(/_/g, ' ')}</dt><dd>{consentText(consent[k])}</dd></div>
+                  ))}
+                </dl>
+              )}
+          </section>
+        )}
+      </div>
 
       {big && <Lightbox src={big.src} alt={big.alt} onClose={() => setBig(null)} />}
     </>

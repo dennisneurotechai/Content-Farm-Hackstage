@@ -1,0 +1,209 @@
+/* Stilurile grupului Trenduri (docs/17-interfata.md, regula 6): Trenduri.tsx, Documentare.tsx, Cifre.tsx le importă.
+   Atinge doar clase proprii cu prefixul `tr-` și, sub ele, clasele comune din index.css (cat-chip, search, menu, score,
+   trend-thumb, trend-stats), cu selectori mai specifici, fără !important. Grila de 8 px; între carduri 16 px. */
+
+/* ───── Antetul ───── */
+/* „Scanează acum”: buton compact, cu iconița, la înălțimea filelor */
+.tr-scan { min-height: 44px; }
+
+/* ───── Rândul unic de control (Trenduri) ───── */
+/* Categoriile în stânga, căutarea și „Filtre” în dreapta, pe același rând; dacă nu încap, categoriile trec pe încă un rând
+   în interiorul blocului lor, iar căutarea și „Filtre” rămân sus, la dreapta. */
+.tr-bar { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 24px; }
+.tr-cats { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.tr-cats .cat-chip { min-height: 40px; padding: 8px 12px; font-size: 14px; }
+.tr-tools { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; }
+.tr-tools .search.compact { width: 160px; min-height: 40px; }
+.tr-filter { position: relative; }
+.tr-filter .filter-btn { min-height: 40px; max-width: 280px; }
+.tr-filter-text { max-width: 200px; }
+.tr-menu { right: 0; width: 280px; max-height: min(70vh, 560px); overflow-y: auto; }
+.tr-menu .menu-item { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.tr-check { flex: 0 0 16px; display: inline-flex; color: var(--royal); }
+.tr-count { margin-left: auto; font-size: 13px; color: var(--muted); font-weight: 500; }
+.tr-menu-cats { display: none; }
+
+/* ───── Primul ecran: cel mai bun trend (2/3) și propunerile (1/3) ───── */
+.tr-top { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; margin-bottom: 32px; align-items: stretch; }
+.tr-top.single { grid-template-columns: minmax(0, 1fr); }
+
+/* Hero: anteprima pe toată înălțimea în stânga; în dreapta eticheta, scorul cu contul, titlul, rețeta, acțiunile jos */
+.tr-hero {
+  display: grid; grid-template-columns: 200px minmax(0, 1fr); grid-template-rows: auto 1fr;
+  grid-template-areas: 'media head' 'media body'; gap: 16px 24px; padding: 20px; min-width: 0;
+}
+.tr-hero-media { grid-area: media; }
+.tr-hero .trend-thumb.big { width: 100%; max-width: none; border-radius: 18px; display: block; }
+.tr-thumb-tag { top: auto; bottom: 10px; left: 10px; }
+.tr-hero-head { grid-area: head; display: flex; flex-direction: column; gap: 12px; min-width: 0; padding-top: 4px; }
+.tr-eyebrow { font-size: 13px; font-weight: 600; color: var(--royal); letter-spacing: 0.02em; text-transform: uppercase; }
+.tr-hero-score { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.tr-hero-who { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.tr-hero-who b { font-size: 16px; }
+.tr-hero-who span { font-size: 13px; color: var(--muted); }
+.tr-tags { display: flex; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.tr-hero-body { grid-area: body; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.tr-hero-title { font-size: 22px; line-height: 1.28; letter-spacing: -0.02em; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.tr-hero-why { font-size: 14px; line-height: 1.45; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tr-hero-why b { color: var(--text-2); font-weight: 600; }
+.tr-hero-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.tr-hero-actions .btn { min-height: 44px; }
+
+/* Rețeta: bloc moale, cel mult 3 rânduri */
+.tr-recipe { padding: 12px 14px; border-radius: 16px; background: var(--bg); font-size: 13px; line-height: 1.45; color: var(--text-2); }
+.tr-recipe p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.tr-label { display: block; margin-bottom: 2px; font-size: 12px; font-weight: 600; color: var(--muted); }
+
+/* Propunerile: o listă de rânduri apăsabile, care umple înălțimea hero-ului */
+.tr-picks { display: flex; flex-direction: column; padding: 20px 12px 12px; min-width: 0; }
+.tr-picks h2 { padding: 0 8px; font-size: 20px; letter-spacing: -0.02em; }
+.tr-picks-sub { padding: 4px 8px 8px; font-size: 13px; color: var(--muted); }
+.tr-pick-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; flex: 1 1 auto; }
+.tr-pick-list li { flex: 1 1 0; border-top: 1px solid var(--line); }
+.tr-pick-list li:first-child { border-top: 0; }
+.tr-pick {
+  width: 100%; height: 100%; min-height: 44px; display: flex; align-items: flex-start; gap: 12px; padding: 12px 8px;
+  border: 0; border-radius: 16px; background: transparent; cursor: pointer; text-align: left; color: var(--text);
+  transition: background 0.15s;
+}
+.tr-pick-body { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.tr-pick-title { font-size: 15px; font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tr-pick-meta { font-size: 13px; color: var(--muted); }
+.tr-pick-cta { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 600; color: var(--royal); }
+.tr-pick-cta svg { transform: rotate(-90deg); }
+@media (hover: hover) { .tr-pick:hover { background: rgba(46, 68, 206, 0.05); } }
+
+/* ───── Grila de trenduri ───── */
+.tr-section-head { display: flex; align-items: baseline; gap: 10px; margin: 0 4px 16px; }
+.tr-section-head h2 { font-size: 20px; letter-spacing: -0.02em; }
+.tr-section-count { font-size: 15px; color: var(--muted); }
+.tr-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.tr-skeleton { height: 360px; border-radius: 24px; }
+
+/* Cardul: aceeași înălțime pe rând; anteprima fixă; rândul de jos lipit de bază */
+.tr-card { display: flex; flex-direction: column; gap: 12px; padding: 18px; min-width: 0; }
+.tr-card-head { display: flex; gap: 14px; align-items: stretch; min-width: 0; }
+.tr-card .trend-thumb, .tr-sound-thumb { flex: 0 0 64px; width: 64px; height: 114px; aspect-ratio: auto; border-radius: 14px; }
+.tr-sound-thumb { display: flex; align-items: center; justify-content: center; color: #fff; background: radial-gradient(120% 80% at 30% 20%, #3b4fe0 0%, #141a5c 55%, #070b1e 100%); }
+.tr-card-id { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+.tr-card-score { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.tr-card-owner { font-size: 15px; }
+.tr-card-age { font-size: 13px; color: var(--muted); }
+.tr-card-title { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.35; min-height: calc(2 * 1.35em); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.tr-card .trend-stats span { font-size: 12px; }
+.tr-card-reuse, .tr-card-why { font-size: 14px; line-height: 1.45; color: var(--text-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.tr-card-reuse b { font-weight: 600; color: var(--text); }
+.tr-card-why { color: var(--muted); }
+.tr-card-foot { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 12px; }
+.tr-card-foot .btn { min-height: 44px; flex: 0 0 auto; }
+.tr-source { flex: 1 1 0; font-size: 13px; color: var(--muted); text-decoration: none; }
+a.tr-source:hover { color: var(--royal); text-decoration: underline; }
+.tr-empty-title { font-size: 20px; }
+.tr-lightbox { flex-direction: column; gap: 14px; }
+
+/* ───── Documentare ───── */
+.tr-doc { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 16px; align-items: start; margin-bottom: 32px; }
+.tr-doc.single { grid-template-columns: minmax(0, 1fr); }
+.tr-sheets { padding: 12px; display: flex; flex-direction: column; gap: 2px; }
+.tr-sheets .tr-label { padding: 8px 12px 4px; }
+.tr-sheet-btn { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 0; border-radius: 14px; background: transparent; cursor: pointer; text-align: left; font-size: 15px; color: var(--text); }
+.tr-sheet-btn.on { background: rgba(46, 68, 206, 0.08); color: var(--royal); font-weight: 600; }
+@media (hover: hover) { .tr-sheet-btn:not(.on):hover { background: rgba(7, 11, 30, 0.04); } }
+.tr-sheet { padding: 24px 8px 8px; min-width: 0; }
+.tr-sheet-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 0 16px 12px; }
+.tr-sheet-head h2 { flex: 1 1 240px; font-size: 20px; letter-spacing: -0.02em; }
+.tr-avoid { color: #b3361f; }
+.tr-elements { display: none; list-style: none; margin: 0; padding: 0 16px 8px; }
+.tr-elements li { padding: 14px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.45; }
+.tr-elements li:first-child { border-top: 0; }
+.tr-elements b { font-size: 15px; }
+.tr-elements .tr-label { margin: 0; }
+.tr-format { display: flex; flex-direction: column; gap: 8px; padding: 20px; min-width: 0; }
+.tr-format-title { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.35; min-height: calc(2 * 1.35em); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.tr-format-text { font-size: 14px; line-height: 1.45; color: var(--text-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.tr-format-meta { font-size: 13px; line-height: 1.45; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.tr-format-foot { margin-top: auto; padding-top: 4px; border-top: 1px solid var(--line); }
+.tr-format-foot a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 600; color: var(--royal); text-decoration: none; }
+.tr-format-foot a:hover { text-decoration: underline; }
+.tr-format-foot span { font-size: 13px; color: var(--hint); }
+
+/* ───── Cifre ───── */
+.tr-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 32px; }
+.tr-kpi { display: flex; flex-direction: column; gap: 4px; padding: 20px 24px; min-width: 0; }
+.tr-kpi-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.tr-kpi-ic { flex: 0 0 auto; width: 36px; height: 36px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: rgba(46, 68, 206, 0.1); color: var(--royal); }
+.tr-kpi-label { font-size: 13px; font-weight: 600; color: var(--muted); }
+.tr-kpi-value { font-size: 32px; font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.tr-kpi-hint { font-size: 13px; color: var(--hint); }
+.tr-live { display: inline-flex; align-items: center; gap: 8px; }
+.tr-posts { padding: 24px 8px 8px; }
+.tr-posts h2 { padding: 0 16px 12px; font-size: 20px; letter-spacing: -0.02em; }
+.tr-posts-mobile { display: none; flex-direction: column; padding: 0 16px 8px; }
+.tr-post-line { color: inherit; text-decoration: none; min-height: 44px; }
+.tr-post-body { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tr-post-title { font-size: 14px; font-weight: 600; }
+.tr-post-meta { font-size: 13px; color: var(--muted); }
+.tr-post-link { display: block; max-width: 300px; color: inherit; text-decoration: none; }
+.tr-post-platform { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.tr-footnote { margin: 16px 8px 0; font-size: 13px; color: var(--muted); }
+
+/* ───── Lățimi intermediare ───── */
+@media (max-width: 1100px) {
+  .tr-top { grid-template-columns: minmax(0, 1fr); }
+  .tr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tr-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .tr-doc { grid-template-columns: minmax(0, 1fr); }
+  .tr-sheets { order: 2; }
+}
+
+/* ───── Telefon ───── */
+@media (max-width: 720px) {
+  /* Antetul: filele și „Scanează” pe același rând; textul butonului se scurtează */
+  .tr-hide-m { display: none; }
+  /* Un rând: Caută + Filtre; categoriile intră în meniul Filtre */
+  .tr-bar { margin-bottom: 16px; }
+  .tr-cats { display: none; }
+  .tr-tools { flex: 1 1 auto; min-width: 0; }
+  .tr-tools .search.compact { flex: 1 1 0; width: auto; min-height: 44px; }
+  .tr-filter .filter-btn { min-height: 44px; }
+  .tr-filter-text { max-width: 96px; }
+  .tr-menu-cats { display: block; }
+  .tr-menu { width: min(280px, calc(100vw - 32px)); max-height: 60vh; }
+
+  .tr-top { gap: 16px; margin-bottom: 24px; }
+  /* Hero pe telefon: anteprima mică lângă scor, textul pe toată lățimea dedesubt */
+  .tr-hero { grid-template-columns: 96px minmax(0, 1fr); grid-template-areas: 'media head' 'body body'; padding: 16px; gap: 16px; }
+  .tr-hero .trend-thumb.big .play-dot { width: 40px; height: 40px; }
+  .tr-thumb-tag { display: none; }
+  .tr-hero-head { justify-content: center; padding-top: 0; }
+  .tr-hero-score { gap: 10px; }
+  .tr-hero .score.big { width: 52px; height: 52px; font-size: 21px; }
+  .tr-hero-title { font-size: 19px; }
+  .tr-hero-actions { justify-content: stretch; }
+  .tr-hero-actions .btn { flex: 1 1 0; }
+
+  .tr-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  /* O singură coloană: nu mai e nevoie de loc rezervat pentru al doilea rând al titlului */
+  .tr-card-title, .tr-format-title { min-height: 0; }
+  .tr-card { padding: 16px; }
+
+  .tr-sheet { padding: 18px 0 4px; }
+  .tr-sheet .table-wrap { display: none; }
+  .tr-elements { display: block; }
+
+  .tr-kpis { gap: 12px; margin-bottom: 24px; }
+  .tr-kpi { padding: 16px; }
+  .tr-kpi-top { margin-bottom: 4px; }
+  .tr-kpi-ic { width: 32px; height: 32px; }
+  .tr-kpi-value { font-size: 26px; }
+  .tr-posts { padding: 18px 0 4px; }
+  .tr-posts-mobile { display: flex; }
+  .tr-posts .table-wrap { display: none; }
+}
+
+/* ───── Ajutătoare mici, comune celor trei pagini ───── */
+.tr-grow { flex: 1 1 0; }
+.tr-skeleton-sm { height: 180px; border-radius: 24px; }
+.tr-doc-empty { margin-bottom: 32px; }
