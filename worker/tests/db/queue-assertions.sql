@@ -86,7 +86,18 @@ begin
   exception when check_violation then null;
   end;
 
-  -- 11. migrarea 4: aprobarea pune câte un publish.post pe platformă, o singură dată
+  -- 14. migrarea 7: implicit (testare) aprobarea publică doar pe TikTok
+  declare c2 uuid;
+  begin
+    insert into clips(script_id, variant) values (j.script_id, 'Z') returning id into c2;
+    update clips set status = 'approved' where id = c2;
+    select count(*) into n from jobs where type = 'publish.post' and clip_id = c2;
+    if n <> 1 or not exists (select 1 from jobs where clip_id = c2 and input->>'platform' = 'tiktok')
+      then raise exception 'testare: % joburi, trebuia doar tiktok', n; end if;
+  end;
+
+  -- 11. migrarea 4 (cu platformele finale din migrarea 7): aprobarea pune câte un publish.post pe platformă, o singură dată
+  update settings set value = 'instagram, tiktok' where key = 'auto_publish_platforms';
   update clips set status = 'approved' where id = j.clip_id;
   select count(*) into n from jobs where type = 'publish.post' and clip_id = j.clip_id;
   if n <> 1 then raise exception 'aprobare: % joburi (tiktok are deja postare pending din pasul 10, trebuia doar instagram)', n; end if;
