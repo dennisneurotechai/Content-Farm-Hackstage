@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { initialsOf, when, type Brief, type ScriptFull } from '../lib/data'
+import VerifiedBadge from '../components/VerifiedBadge'
+import { initialsOf, isVerified, when, type Avatar, type Brief, type ScriptFull } from '../lib/data'
 import PageHeader from '../components/PageHeader'
 import '../styles/briefuri.css'
 
@@ -12,6 +13,7 @@ export default function BriefDetalii() {
   const [brief, setBrief] = useState<Brief | null>(null)
   const [script, setScript] = useState<ScriptFull | null>(null)
   const [names, setNames] = useState<Record<string, string>>({})
+  const [verified, setVerified] = useState<Set<string>>(new Set())   // avatarele cu bifă (isVerified)
 
   useEffect(() => {
     if (!supabase || !id) return
@@ -25,8 +27,10 @@ export default function BriefDetalii() {
       setScript(((s.data as ScriptFull[]) ?? [])[0] ?? null)
       const ids = (br?.cast ?? []).map((c) => c.avatar_id)
       if (ids.length) {
-        const { data } = await sb.from('avatars').select('id, name').in('id', ids)
-        setNames(Object.fromEntries(((data as { id: string; name: string }[]) ?? []).map((a) => [a.id, a.name])))
+        const { data } = await sb.from('avatars').select('id, name, kind, consent').in('id', ids)
+        const list = (data as Avatar[]) ?? []
+        setNames(Object.fromEntries(list.map((a) => [a.id, a.name])))
+        setVerified(new Set(list.filter(isVerified).map((a) => a.id)))
       }
     })
   }, [id])
@@ -72,7 +76,7 @@ export default function BriefDetalii() {
                   <div key={c.avatar_id} className="row-line bf-person">
                     <span className="initials bf-init">{initialsOf(names[c.avatar_id] ?? '?')}</span>
                     <div>
-                      <b>{names[c.avatar_id] ?? 'Avatar'}</b>
+                      <b className="bf-name-row">{names[c.avatar_id] ?? 'Avatar'}{verified.has(c.avatar_id) && <VerifiedBadge size={16} />}</b>
                       <small>{[c.role, c.presence === 'all' ? 'în toate cadrele' : c.presence === 'once' ? 'o dată' : 'ocazional'].filter(Boolean).join(' · ')}</small>
                       {c.role_reference && <small>Referință internă: {c.role_reference}</small>}
                     </div>

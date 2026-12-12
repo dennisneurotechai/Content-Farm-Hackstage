@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { initialsOf, mediaUrl, type Job } from '../lib/data'
+import { initialsOf, isVerified, mediaUrl, type Job } from '../lib/data'
 import { CONSENT_LABEL, PRO_KINDS, SHEET_KINDS, SHEET_LABEL, SOURCE_REQUESTS, consentText, requestProPack, uploadAsset, type Asset, type AvatarRow } from '../lib/avatar'
 import { Img as Pic } from '../components/Media'
 import { Lightbox } from '../components/Safe'
@@ -203,7 +203,7 @@ export default function AvatarFisa() {
               : <span className="initials av-title-initials" aria-hidden="true">{initialsOf(avatar.name)}</span>}
             <span className="one-line">{avatar.name}</span>
             {/* bifa de verificat: artist real cu acord scris */}
-            {avatar.kind === 'artist' && !blocked && <VerifiedBadge size={26} />}
+            {isVerified(avatar) && <VerifiedBadge size={26} />}
           </span>
         }
         meta={<>

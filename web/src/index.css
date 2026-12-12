@@ -498,3 +498,6 @@ textarea.input { border-radius: 20px; resize: vertical; line-height: 1.5; }
 .verified-badge { flex: none; display: inline-block; vertical-align: middle; }
 .av-card-name-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .av-title .verified-badge { margin-left: -6px; }   /* lipită de nume, nu la distanța portretului */
+.bf-name-row { display: flex; align-items: center; gap: 0; min-width: 0; }   /* numele + bifa de verificat în distribuția brief-ului */
+.user-pill .verified-badge { margin-left: 4px; }
+.bf-name-row .verified-badge { margin-left: 5px; }

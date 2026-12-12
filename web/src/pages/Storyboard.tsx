@@ -3,14 +3,15 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { CUT, KIND, POST_STATUS, briefStage, initialsOf, mediaUrl, modelLabel, money, platformLabel, type Brief, type Job, type Post, type Progress, type ScriptFull } from '../lib/data'
+import { CUT, KIND, POST_STATUS, briefStage, initialsOf, isVerified, mediaUrl, modelLabel, money, platformLabel, type Brief, type Job, type Post, type Progress, type ScriptFull } from '../lib/data'
+import VerifiedBadge from '../components/VerifiedBadge'
 import Modal from '../components/Modal'
 import { Img, LazyVideo } from '../components/Media'
 import Icon from '../components/Icon'
 import PageHeader from '../components/PageHeader'
 import '../styles/briefuri.css'
 
-type Face = { id: string; name: string; sheet_url: string | null }
+type Face = { id: string; name: string; sheet_url: string | null; kind: string; consent: unknown }
 type ClipLite = { id: string; variant: string; video_url: string | null; status: string }
 type StepState = 'done' | 'active' | 'todo' | 'fail'
 
@@ -62,7 +63,7 @@ export default function Storyboard() {
     const br = (b.data as Brief) ?? null
     setBrief(br)
     const ids = (br?.cast ?? []).map((c) => c.avatar_id).filter(Boolean)
-    if (ids.length) supabase.from('avatars').select('id, name, sheet_url').in('id', ids).then(({ data }) => setFaces((data as Face[]) ?? []))
+    if (ids.length) supabase.from('avatars').select('id, name, sheet_url, kind, consent').in('id', ids).then(({ data }) => setFaces((data as Face[]) ?? []))
     const sc = ((s.data as ScriptFull[]) ?? [])[0] ?? null
     setScript(sc)
     if (!sc) return
@@ -153,7 +154,7 @@ export default function Storyboard() {
                   <div key={c.avatar_id} className="bf-face">
                     {src ? <Img src={src} alt={f?.name ?? 'Avatar'} className="face" width={40} height={40} /> : <span className="initials">{initialsOf(f?.name ?? '?')}</span>}
                     <span>
-                      <b className="one-line">{f?.name ?? 'Avatar'}</b>
+                      <b className="bf-name-row"><span className="one-line">{f?.name ?? 'Avatar'}</span>{isVerified(f) && <VerifiedBadge size={16} />}</b>
                       <small className="one-line">{c.role || (c.presence === 'all' ? 'În toate cadrele' : c.presence === 'once' ? 'O dată' : 'Ocazional')}</small>
                     </span>
                   </div>

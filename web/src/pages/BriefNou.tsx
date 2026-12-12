@@ -3,7 +3,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { initialsOf, type Avatar, type CastItem, type Presence } from '../lib/data'
+import VerifiedBadge from '../components/VerifiedBadge'
+import { initialsOf, isVerified, type Avatar, type CastItem, type Presence } from '../lib/data'
 import PageHeader from '../components/PageHeader'
 import '../styles/briefuri.css'
 
@@ -122,7 +123,7 @@ export default function BriefNou() {
                 {free.map((a) => (
                   <button key={a.id} type="button" className="user-pill"
                     onClick={() => { setCast([...cast, { avatar_id: a.id, role: '', role_reference: '', presence: cast.length ? 'occasional' : 'all' }]); setPicker(false) }}>
-                    <span className="initials bf-init-sm">{initialsOf(a.name)}</span>{a.name}
+                    <span className="initials bf-init-sm">{initialsOf(a.name)}</span>{a.name}{isVerified(a) && <VerifiedBadge size={16} />}
                   </button>
                 ))}
                 {free.length === 0 && <span className="muted">{avatars.length ? 'Toate avatarele sunt deja în distribuție.' : 'Nu există avatare încă.'}</span>}
@@ -139,6 +140,7 @@ export default function BriefNou() {
                     <div className="bf-cast-body">
                       <div className="bf-cast-top">
                         <span className="bf-cast-name one-line">{a?.name}</span>
+                        {isVerified(a) && <VerifiedBadge size={18} />}
                         <div className="seg small" role="group" aria-label="Cât apare">
                           {PRESENCE.map(([p, l]) => (
                             <button key={p} type="button" aria-pressed={c.presence === p} className={c.presence === p ? 'on' : ''} onClick={() => update(i, { presence: p })}>{l}</button>

@@ -4,7 +4,7 @@ import VerifiedBadge from '../components/VerifiedBadge'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { initialsOf, mediaUrl } from '../lib/data'
+import { initialsOf, isVerified, mediaUrl } from '../lib/data'
 import { PRO_KINDS, type AvatarRow, type Asset } from '../lib/avatar'
 import { Img } from '../components/Media'
 import { useSticky } from '../lib/cache'
@@ -73,7 +73,7 @@ export default function Avatare() {
                   <span className="av-card-name-row">
                     <span className="av-card-name one-line">{a.name}</span>
                     {/* bifa de verificat: artist real cu acord scris */}
-                    {a.kind === 'artist' && a.consent && <VerifiedBadge size={18} />}
+                    {isVerified(a) && <VerifiedBadge size={18} />}
                   </span>
                   <span className="av-card-kind one-line">{kindLabel(a)}</span>
                 </div>
