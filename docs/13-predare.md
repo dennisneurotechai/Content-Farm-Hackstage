@@ -7,7 +7,7 @@ Pachetul pentru juriu. Îl ține la zi Cristian; fiecare corectează rândul lui
 | Ce | Unde | Cine | Stare |
 | --- | --- | --- | --- |
 | Prototipul (link) | https://hackstage.neurotechagency.net | Răzvan | live |
-| Repo, acces de citire pentru juriu | github.com/dennisneurotechai/Content-Farm-Hackstage (privat) | Dennis (proprietarul repo-ului: Settings → Collaborators, cu numele de GitHub ale juriului) | de făcut |
+| Repo, acces de citire pentru juriu | github.com/dennisneurotechai/Content-Farm-Hackstage, cu README pentru mentori | Dennis | README gata; vizibilitatea o setează Dennis |
 | Prezentarea sau video-ul | de pus aici | Dennis (pitch), Răzvan (video de rezervă) | de făcut |
 | Lista tool-urilor AI și ce parte e făcută cu AI | mai jos, în acest fișier | Cristian | gata, de verificat de Dennis |
 | Clipurile publicate | TikTok `user978791483` (privat, test); Instagram `neurotech.group` doar clipul aprobat de Dennis | Cristian | TikTok gata; Instagram după aprobare |
@@ -19,8 +19,9 @@ Pachetul pentru juriu. Îl ține la zi Cristian; fiecare corectează rândul lui
 | Claude (Anthropic API, `claude-opus-5-5`) | Scenariul și storyboard-ul din brief; editările prin text liber (opțional) | `pipeline/`, `worker/src/edit-claude.ts` |
 | Z-Image Turbo, pe Modal (motorul nostru) | Cadrele-cheie, imaginile | `engine/` |
 | Qwen-Image-Edit-2511, pe Modal | Planșa de avatar din poze (consistența personajelor) | `engine/` |
-| Veo 3.1 și Veo 3.1 Fast, prin ElevenLabs (`flows/video`) | Video cu sunet nativ, cadru cu cadru | `pipeline/` |
-| Seedance 2, prin ElevenLabs | Rezervă pentru acțiuni grele | `pipeline/` |
+| Seedance 2.5, prin Higgsfield API | Video cu sunet nativ, cadru cu cadru (Veo scos pe 12 dec, calitate slabă) | `pipeline/app.py` |
+| Nano Banana Pro (`gemini-3-pro-image`), prin ElevenLabs | Cadrele-cheie cu identitatea avatarului, din planșe și poze reale | `pipeline/app.py` |
+| ElevenLabs Voice Cloning + TTS (`eleven_multilingual_v2`) | Vocea artistului (cu acord) pentru voiceover | `pipeline/voice.py` |
 | ElevenLabs Sound Effects (`eleven_text_to_sound_v3`) | Efectele sonore ale cadrelor | `worker/src/sfx.ts` |
 | Whisper `large-v3-turbo` (faster-whisper, local pe lab) | Subtitrările pe vorbirea reală, cu timpi pe cuvânt | `montage/py/analyze.py` |
 | OpenCV YuNet (local pe lab) | Detecția fețelor, ca textul să nu le acopere | `montage/py/analyze.py` |
