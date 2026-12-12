@@ -7,8 +7,8 @@
 | | |
 | --- | --- |
 | **Aplicația, live** | https://hackstage.neurotechagency.net |
-| **Prezentarea, pe o pagină** | https://contentfarm.ro |
-| **Prezentarea (PDF, 12 slide-uri)** | [docs/prezentare/content-farm-neurotech-ai.pdf](docs/prezentare/content-farm-neurotech-ai.pdf) · https://contentfarm.ro/prezentare.pdf |
+| **Prezentarea, pe o pagină** | https://hackstage.neurotechagency.net/prezentare/ (copie: https://contentfarm.ro) |
+| **Prezentarea (PDF, 12 slide-uri)** | [docs/prezentare/content-farm-neurotech-ai.pdf](docs/prezentare/content-farm-neurotech-ai.pdf) · https://hackstage.neurotechagency.net/neurotech-ai.pdf |
 | **Video demo** | https://hackstage.neurotechagency.net/neurotech-ai.mp4 |
 
 ---

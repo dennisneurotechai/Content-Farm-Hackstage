@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<!-- contentfarm.ro: site-ul de prezentare Content Farm (Neurotech AI, HackStage 2026), construit din prezentarea proiectului (12 slide-uri, în aceeași ordine).
+     Fără framework și fără build: CSS în assets/css/main.css, JS ca module ES în assets/js/. Fără CDN, cookie-uri sau trackere. -->
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Content Farm · Clipuri pentru artiști, făcute cu AI · Neurotech AI</title>
+<meta name="description" content="Content Farm pornește de la o idee scrisă în câteva rânduri și livrează un clip vertical, gata de publicat pe TikTok și Instagram. Artistul aprobă fiecare pas. Proiect Neurotech AI la HackStage 2026.">
+<link rel="canonical" href="https://hackstage.neurotechagency.net/prezentare/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#070B1E">
+<meta name="color-scheme" content="light">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+
+<!-- Open Graph + Twitter -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ro_RO">
+<meta property="og:site_name" content="Content Farm">
+<meta property="og:url" content="https://hackstage.neurotechagency.net/prezentare/">
+<meta property="og:title" content="Content Farm · Clipuri pentru artiști, făcute cu AI">
+<meta property="og:description" content="De la o idee scrisă la un clip vertical gata de publicat. Content Farm face partea de producție; deciziile rămân la oameni.">
+<meta property="og:image" content="https://hackstage.neurotechagency.net/prezentare/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Content Farm: clipuri pentru artiști, făcute cu AI. Artistul aprobă fiecare pas.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Content Farm · Clipuri pentru artiști, făcute cu AI">
+<meta name="twitter:description" content="De la o idee scrisă la un clip vertical gata de publicat. Artistul aprobă fiecare pas.">
+<meta name="twitter:image" content="https://hackstage.neurotechagency.net/prezentare/og.jpg">
+
+<link rel="icon" href="/prezentare/favicon.svg" type="image/svg+xml">
+<!-- Fonturile folosite deasupra pliului: încărcate devreme, ca titlul să nu sară -->
+<link rel="preload" href="/prezentare/assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/prezentare/assets/fonts/inter-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/prezentare/assets/fonts/instrument-serif-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/prezentare/assets/css/main.css?v=20261213-3">
+<script type="module" src="/prezentare/assets/js/main.js"></script>
+
+<!-- Date structurate (Organization, WebSite, SoftwareApplication): în /prezentare/assets/data/structured-data.json, injectate de structured-data.js (CSP fără script inline) -->
+</head>
+<body>
+<a class="skip" href="#continut">Sari la conținut</a>
+
+<!-- Marca Content Farm, refolosită prin <use> -->
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="cf-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0.45" stop-color="#070B1E"/><stop offset="1" stop-color="#2E44CE"/></linearGradient>
+    <linearGradient id="cf-grad-dark" x1="0" y1="0" x2="0" y2="1"><stop offset="0.45" stop-color="#151C3D"/><stop offset="1" stop-color="#2E44CE"/></linearGradient>
+    <symbol id="cf" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="url(#cf-grad)"/><path d="M19 13H46V22.5H30.5V28H42V37H30.5V42L19 52Z" fill="#fff"/></symbol>
+    <symbol id="cf-dark" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="url(#cf-grad-dark)"/><path d="M19 13H46V22.5H30.5V28H42V37H30.5V42L19 52Z" fill="#fff"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
+    <symbol id="i-zoom" viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-handle" viewBox="0 0 24 24"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="progress" aria-hidden="true"><span class="progress__bar"></span></div>
+
+<header class="header" data-header>
+  <nav class="nav" aria-label="Navigare principală">
+    <a class="brand" href="#top" aria-label="Content Farm, începutul paginii">
+      <svg class="brand__mark" aria-hidden="true"><use href="#cf-dark"/></svg><span>Content Farm</span>
+    </a>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="meniu" data-nav-toggle>
+      <span class="nav__toggle-bars" aria-hidden="true"></span><span class="sr-only">Meniu</span>
+    </button>
+    <ul class="nav__links" id="meniu" data-nav-links>
+      <li><a href="#cum-functioneaza">Cum funcționează</a></li>
+      <li><a href="#avatarul">Avatarul</a></li>
+      <li><a href="#clipul">Clipul</a></li>
+      <li><a href="#aplicatia">Aplicația</a></li>
+      <li><a href="#pentru-cine">Pentru cine</a></li>
+      <li><a href="#echipa">Echipa</a></li>
+      <li class="nav__cta-item"><a class="btn btn--nav btn--sm" href="https://hackstage.neurotechagency.net" target="_blank" rel="noopener">Deschide aplicația</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="continut" tabindex="-1">
+
+  <!-- 1. Hero: promisiunea produsului, echipa și clipul-vedetă care rulează în telefon -->
+  <section class="hero section--navy" id="top" aria-labelledby="hero-title">
+    <div class="wrap hero__grid">
+      <div class="hero__copy">
+        <p class="eyebrow" data-reveal>Neurotech AI · HackStage 2026 · Content &amp; Production</p>
+        <h1 class="hero__title" id="hero-title" data-reveal>Clipuri pentru artiști, făcute cu AI. <span class="serif">Artistul aprobă fiecare pas.</span></h1>
+        <p class="lead" data-reveal>Content Farm pornește de la o idee scrisă în câteva rânduri și livrează un clip vertical, gata de publicat pe TikTok și Instagram.</p>
+        <div class="hero__actions" data-reveal>
+          <a class="btn btn--primary btn--lg" href="https://hackstage.neurotechagency.net" target="_blank" rel="noopener">Deschide aplicația <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          <a class="btn btn--ghost btn--lg" href="https://github.com/dennisneurotechai/Content-Farm-Hackstage" target="_blank" rel="noopener">Codul pe GitHub</a>
+        </div>
+        <ul class="hero__team tags" aria-label="Echipa Neurotech AI" data-reveal>
+          <li>Dennis Borșos</li><li>Cristian Iosub</li><li>Răzvan Filote</li><li>Iulian Stoia</li>
+        </ul>
+      </div>
+
+      <div class="hero__stage">
+        <!-- Cadre decorative în spatele telefonului (aceleași cadre din clip) -->
+        <div class="hero__float hero__float--a" aria-hidden="true" data-parallax="-0.06">
+          <picture><source type="image/webp" srcset="/prezentare/assets/img/hero2-360.webp"><img src="/prezentare/assets/img/hero2-360.jpg" width="360" height="640" alt="" decoding="async"></picture>
+        </div>
+        <div class="hero__float hero__float--b" aria-hidden="true" data-parallax="0.08">
+          <picture><source type="image/webp" srcset="/prezentare/assets/img/hero6-360.webp"><img src="/prezentare/assets/img/hero6-360.jpg" width="360" height="640" alt="" decoding="async"></picture>
+        </div>
+
+        <figure class="phone" data-player aria-roledescription="clip" aria-label="Clipul Evadarea spre Beach, Please!, cadru cu cadru">
+          <div class="phone__screen">
+            <div class="phone__bars" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <span class="ai-tag">Conținut generat cu AI</span>
+            <!-- Primul cadru e imaginea LCP; restul se încarcă după ce pagina e gata (data-srcset) -->
+            <picture class="phone__frame is-active" data-caption="„Viața de zi cu zi… e ca o închisoare.”">
+              <source type="image/webp" srcset="/prezentare/assets/img/hero1-360.webp 360w, /prezentare/assets/img/hero1-720.webp 720w" sizes="(min-width: 64em) 340px, 62vw">
+              <img src="/prezentare/assets/img/hero1-720.jpg" srcset="/prezentare/assets/img/hero1-360.jpg 360w, /prezentare/assets/img/hero1-720.jpg 720w" sizes="(min-width: 64em) 340px, 62vw" width="720" height="1280" alt="Cadru din clip generat cu AI: prim-plan cu Selly, cu umbra gratiilor pe față" fetchpriority="high" decoding="async">
+            </picture>
+            <picture class="phone__frame" data-caption="„Și putem spune că am ales singuri să intrăm acolo.”">
+              <source type="image/webp" data-srcset="/prezentare/assets/img/hero2-360.webp 360w, /prezentare/assets/img/hero2-720.webp 720w" sizes="(min-width: 64em) 340px, 62vw">
+              <img data-src="/prezentare/assets/img/hero2-720.jpg" width="720" height="1280" alt="Cadru generat cu AI: Selly stă pe o bancă într-o celulă cu fereastră cu gratii" decoding="async">
+            </picture>
+            <picture class="phone__frame" data-caption="„Un plan despre cum să evadeze.”">
+              <source type="image/webp" data-srcset="/prezentare/assets/img/hero3-360.webp 360w, /prezentare/assets/img/hero3-720.webp 720w" sizes="(min-width: 64em) 340px, 62vw">
+              <img data-src="/prezentare/assets/img/hero3-720.jpg" width="720" height="1280" alt="Cadru generat cu AI: picioare care pășesc pe un coridor ud de închisoare" decoding="async">
+            </picture>
+            <picture class="phone__frame" data-caption="„Și așteaptă doar ocazia potrivită.”">
+              <source type="image/webp" data-srcset="/prezentare/assets/img/hero4-360.webp 360w, /prezentare/assets/img/hero4-720.webp 720w" sizes="(min-width: 64em) 340px, 62vw">
+              <img data-src="/prezentare/assets/img/hero4-720.jpg" width="720" height="1280" alt="Cadru generat cu AI: un reflector luminează curtea închisorii, noaptea, în ploaie" decoding="async">
+            </picture>
+            <picture class="phone__frame" data-caption="„Am decis să nu mai fie doar un plan.”">
+              <source type="image/webp" data-srcset="/prezentare/assets/img/hero5-360.webp 360w, /prezentare/assets/img/hero5-720.webp 720w" sizes="(min-width: 64em) 340px, 62vw">
+              <img data-src="/prezentare/assets/img/hero5-720.jpg" width="720" height="1280" alt="Cadru generat cu AI: Selly fuge prin ploaie, pe lângă o barieră" decoding="async">
+            </picture>
+            <picture class="phone__frame" data-caption="„Spre cel mai tare festival din estul Europei.”">
+              <source type="image/webp" data-srcset="/prezentare/assets/img/hero6-360.webp 360w, /prezentare/assets/img/hero6-720.webp 720w" sizes="(min-width: 64em) 340px, 62vw">
+              <img data-src="/prezentare/assets/img/hero6-720.jpg" width="720" height="1280" alt="Cadru generat cu AI: mulțimea unui festival văzută de sus, noaptea" decoding="async">
+            </picture>
+            <picture class="phone__frame" data-caption="Bilete: beachplease.ro">
+              <source type="image/webp" data-srcset="/prezentare/assets/img/hero7-360.webp 360w, /prezentare/assets/img/hero7-720.webp 720w" sizes="(min-width: 64em) 340px, 62vw">
+              <img data-src="/prezentare/assets/img/hero7-720.jpg" width="720" height="1280" alt="Cadru final generat cu AI: Selly la festival, sub logoul Beach, Please!" decoding="async">
+            </picture>
+          </div>
+          <figcaption class="phone__caption">
+            <span class="phone__quote" data-player-caption>„Viața de zi cu zi… e ca o închisoare.”</span>
+            <button class="icon-btn" type="button" data-player-toggle aria-label="Oprește derularea cadrelor" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg>
+            </button>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Problema -->
+  <section class="section section--white" id="problema" aria-labelledby="problema-title">
+    <div class="wrap">
+      <p class="eyebrow" data-reveal>Problema</p>
+      <h2 class="h2" id="problema-title" data-reveal>Un artist are nevoie de clipuri noi în fiecare săptămână.</h2>
+      <p class="lead lead--wide" data-reveal>Pentru fiecare clip e nevoie de patru meserii diferite. O casă de discuri cu zeci de artiști sau un festival care vinde bilete luni la rând nu poate ține ritmul fără o echipă mare.</p>
+      <ol class="chain" data-chain>
+        <li class="chain__item" data-reveal><h3>Ideea</h3><p>Cineva scrie ce spune clipul.</p></li>
+        <li class="chain__item" data-reveal><h3>Filmarea</h3><p>O echipă, un loc, o zi de filmare.</p></li>
+        <li class="chain__item" data-reveal><h3>Montajul</h3><p>Un editor taie, pune sunetul și subtitrările.</p></li>
+        <li class="chain__item" data-reveal><h3>Postarea</h3><p>Cineva îl publică și urmărește cum merge.</p></li>
+      </ol>
+      <p class="statement" data-reveal>Content Farm face partea de producție. <span>Deciziile rămân la oameni.</span></p>
+    </div>
+  </section>
+
+  <!-- 3. Cum funcționează: cronologie animată în cinci pași -->
+  <section class="section" id="cum-functioneaza" aria-labelledby="cum-title">
+    <div class="wrap">
+      <p class="eyebrow" data-reveal>Cum funcționează</p>
+      <h2 class="h2" id="cum-title" data-reveal>De la o idee scrisă la un clip gata de publicat.</h2>
+
+      <ol class="timeline" data-timeline>
+        <li class="timeline__rail" aria-hidden="true"><span class="timeline__fill"></span></li>
+
+        <li class="step" data-step>
+          <span class="step__num" aria-hidden="true">1</span>
+          <div class="step__text">
+            <h3><span class="sr-only">Pasul 1: </span>Scrii ideea</h3>
+            <p>Câteva rânduri: ce vrei să transmită clipul și cine apare în el.</p>
+          </div>
+          <div class="step__visual panel panel--light">
+            <p class="panel__label">Brief</p>
+            <p class="brief" data-typewriter>„Clip pentru Beach, Please!: viața de zi cu zi e ca o închisoare, iar Selly are un plan de evadare spre cel mai tare festival din estul Europei.”</p>
+          </div>
+        </li>
+
+        <li class="step" data-step>
+          <span class="step__num" aria-hidden="true">2</span>
+          <div class="step__text">
+            <h3><span class="sr-only">Pasul 2: </span>Sistemul scrie scenariul</h3>
+            <p>Claude împarte ideea în cadre: ce se vede, ce se spune, cum se mișcă camera.</p>
+          </div>
+          <div class="step__visual panel panel--light">
+            <div class="shot-card">
+              <p class="panel__label">Cadrul 1</p>
+              <p class="shot-card__what">Prim-plan pe Selly, lumina gratiilor pe față</p>
+              <p class="shot-card__line">„Viața de zi cu zi... e ca o închisoare.”</p>
+            </div>
+            <div class="shot-card">
+              <p class="panel__label">Cadrul 5</p>
+              <p class="shot-card__what">Selly fuge prin ploaie, pe lângă barieră</p>
+              <p class="shot-card__line">„Am decis să nu mai fie doar un plan.”</p>
+            </div>
+          </div>
+        </li>
+
+        <li class="step" data-step>
+          <span class="step__num" aria-hidden="true">3</span>
+          <div class="step__text">
+            <h3><span class="sr-only">Pasul 3: </span>Imaginea și mișcarea</h3>
+            <p>Fiecare cadru pornește de la avatarul artistului, apoi prinde mișcare.</p>
+          </div>
+          <div class="step__visual panel panel--navy panel--frames">
+            <picture><source type="image/webp" srcset="/prezentare/assets/img/hero1-360.webp"><img class="frame" src="/prezentare/assets/img/hero1-360.jpg" width="360" height="640" alt="Cadrul 1, generat cu AI pornind de la avatarul lui Selly" loading="lazy" decoding="async"></picture>
+            <picture><source type="image/webp" srcset="/prezentare/assets/img/hero5-360.webp"><img class="frame" src="/prezentare/assets/img/hero5-360.jpg" width="360" height="640" alt="Cadrul 5, generat cu AI: Selly fuge prin ploaie" loading="lazy" decoding="async"></picture>
+          </div>
+        </li>
+
+        <li class="step" data-step>
+          <span class="step__num" aria-hidden="true">4</span>
+          <div class="step__text">
+            <h3><span class="sr-only">Pasul 4: </span>Montajul</h3>
+            <p>Vocea, muzica, subtitrările și logoul se pun automat, în format vertical.</p>
+          </div>
+          <div class="step__visual panel panel--navy panel--edit">
+            <picture><source type="image/webp" srcset="/prezentare/assets/img/hero7-360.webp"><img class="frame" src="/prezentare/assets/img/hero7-360.jpg" width="360" height="640" alt="Cadrul final montat, generat cu AI: Selly la Beach, Please!, cu subtitrare și logo" loading="lazy" decoding="async"></picture>
+            <ul class="layers" aria-label="Ce se adaugă la montaj">
+              <li>Vocea</li><li>Muzica</li><li>Subtitrările</li><li>Logoul</li>
+            </ul>
+          </div>
+        </li>
+
+        <li class="step step--last" data-step>
+          <span class="step__num" aria-hidden="true">5</span>
+          <div class="step__text">
+            <h3><span class="sr-only">Pasul 5: </span>Omul aprobă</h3>
+            <p>Vezi clipul, ceri o schimbare în cuvinte simple sau îl aprobi. Abia apoi poate fi publicat.</p>
+          </div>
+          <div class="step__visual panel panel--light panel--approve">
+            <div class="mini-card">
+              <p class="mini-card__title">Cere o modificare</p>
+              <p class="mini-card__input">Fă finalul mai energic</p>
+              <ul class="chips chips--sm" aria-label="Sugestii"><li>Alt hook</li><li>Fără muzică</li><li>Subtitrări mai mari</li></ul>
+            </div>
+            <p class="approve-btn"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> Aprobă clipul</p>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 4. Avatarul, de unde am pornit: pozele făcute cu telefonul la eveniment -->
+  <section class="section section--white" id="avatarul" aria-labelledby="avatar-title">
+    <div class="wrap">
+      <p class="eyebrow" data-reveal>Avatarul · de unde am pornit</p>
+      <h2 class="h2 h2--wide" id="avatar-title" data-reveal>Am pornit de la câteva poze făcute cu telefonul, aici, la HackStage.</h2>
+      <p class="lead" data-reveal>Selly și Dizo, artiști din rețeaua Global Records, au acceptat să fie fotografiați din față și din profil.</p>
+      <ul class="photos">
+        <li data-reveal><figure>
+          <picture><source type="image/webp" srcset="/prezentare/assets/img/inainte-selly-fata-450.webp 450w, /prezentare/assets/img/inainte-selly-fata-900.webp 900w" sizes="(min-width: 48em) 23vw, 46vw"><img src="/prezentare/assets/img/inainte-selly-fata-450.jpg" srcset="/prezentare/assets/img/inainte-selly-fata-450.jpg 450w, /prezentare/assets/img/inainte-selly-fata-900.jpg 900w" sizes="(min-width: 48em) 23vw, 46vw" width="900" height="1126" alt="Selly fotografiat din față cu telefonul, la HackStage, cu sala estompată în spate" loading="lazy" decoding="async"></picture>
+          <figcaption><b>Selly</b>, din față</figcaption></figure></li>
+        <li data-reveal><figure>
+          <picture><source type="image/webp" srcset="/prezentare/assets/img/inainte-selly-profil-450.webp 450w, /prezentare/assets/img/inainte-selly-profil-900.webp 900w" sizes="(min-width: 48em) 23vw, 46vw"><img src="/prezentare/assets/img/inainte-selly-profil-450.jpg" srcset="/prezentare/assets/img/inainte-selly-profil-450.jpg 450w, /prezentare/assets/img/inainte-selly-profil-900.jpg 900w" sizes="(min-width: 48em) 23vw, 46vw" width="900" height="1126" alt="Selly fotografiat din profil, la HackStage" loading="lazy" decoding="async"></picture>
+          <figcaption><b>Selly</b>, din profil</figcaption></figure></li>
+        <li data-reveal><figure>
+          <picture><source type="image/webp" srcset="/prezentare/assets/img/inainte-dizo-fata-450.webp 450w, /prezentare/assets/img/inainte-dizo-fata-900.webp 900w" sizes="(min-width: 48em) 23vw, 46vw"><img src="/prezentare/assets/img/inainte-dizo-fata-450.jpg" srcset="/prezentare/assets/img/inainte-dizo-fata-450.jpg 450w, /prezentare/assets/img/inainte-dizo-fata-900.jpg 900w" sizes="(min-width: 48em) 23vw, 46vw" width="900" height="1126" alt="Dizo fotografiat din față cu telefonul, la HackStage" loading="lazy" decoding="async"></picture>
+          <figcaption><b>Dizo</b>, din față</figcaption></figure></li>
+        <li data-reveal><figure>
+          <picture><source type="image/webp" srcset="/prezentare/assets/img/inainte-dizo-profil-450.webp 450w, /prezentare/assets/img/inainte-dizo-profil-900.webp 900w" sizes="(min-width: 48em) 23vw, 46vw"><img src="/prezentare/assets/img/inainte-dizo-profil-450.jpg" srcset="/prezentare/assets/img/inainte-dizo-profil-450.jpg 450w, /prezentare/assets/img/inainte-dizo-profil-900.jpg 900w" sizes="(min-width: 48em) 23vw, 46vw" width="900" height="1126" alt="Dizo fotografiat din profil, la HackStage" loading="lazy" decoding="async"></picture>
+          <figcaption><b>Dizo</b>, din profil</figcaption></figure></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 5. Avatarul, ce a făcut sistemul: glisorul înainte/după, apoi poza → avatarul în patru unghiuri → cadrul din clip -->
+  <section class="section" id="avatar-sistem" aria-labelledby="avatar2-title">
+    <div class="wrap">
+      <div class="avatar-build">
+        <div class="avatar-build__copy">
+          <p class="eyebrow" data-reveal>Avatarul · ce a făcut sistemul</p>
+          <h2 class="h2" id="avatar2-title" data-reveal>Din aceste poze, sistemul a construit avatarul fiecărui artist.</h2>
+          <p class="lead" data-reveal>Avatarul e referința pentru fiecare cadru în care apare artistul, ca să arate la fel în tot clipul.</p>
+          <div class="segmented" role="tablist" aria-label="Alege artistul" data-reveal data-compare-tabs>
+            <button type="button" role="tab" id="tab-selly" aria-selected="true" aria-controls="compare" data-artist="selly">Selly</button>
+            <button type="button" role="tab" id="tab-dizo" aria-selected="false" aria-controls="compare" data-artist="dizo" tabindex="-1">Dizo</button>
+          </div>
+          <p class="hint" data-reveal>Trage de linia albă sau folosește săgețile ca să compari poza de la eveniment cu avatarul.</p>
+        </div>
+        <div class="compare" id="compare" role="tabpanel" aria-labelledby="tab-selly" data-compare data-reveal>
+          <div class="compare__media" data-compare-media>
+            <div class="compare__set" data-set="selly">
+              <picture class="compare__img compare__img--before">
+                <source type="image/webp" srcset="/prezentare/assets/img/inainte-selly-zoom-450.webp 450w, /prezentare/assets/img/inainte-selly-zoom-552.webp 552w" sizes="(min-width: 64em) 34rem, 90vw">
+                <img src="/prezentare/assets/img/inainte-selly-zoom-450.jpg" srcset="/prezentare/assets/img/inainte-selly-zoom-450.jpg 450w, /prezentare/assets/img/inainte-selly-zoom-552.jpg 552w" sizes="(min-width: 64em) 34rem, 90vw" width="552" height="690" alt="Înainte: Selly fotografiat cu telefonul la eveniment" loading="lazy" decoding="async">
+              </picture>
+              <picture class="compare__img compare__img--after">
+                <source type="image/webp" srcset="/prezentare/assets/img/avatar-selly-fata-450.webp 450w, /prezentare/assets/img/avatar-selly-fata-550.webp 550w" sizes="(min-width: 64em) 34rem, 90vw">
+                <img src="/prezentare/assets/img/avatar-selly-fata-450.jpg" srcset="/prezentare/assets/img/avatar-selly-fata-450.jpg 450w, /prezentare/assets/img/avatar-selly-fata-550.jpg 550w" sizes="(min-width: 64em) 34rem, 90vw" width="550" height="688" alt="După: avatarul lui Selly generat cu AI, din față, pe fundal neutru" loading="lazy" decoding="async">
+              </picture>
+            </div>
+            <div class="compare__set" data-set="dizo" hidden>
+              <picture class="compare__img compare__img--before">
+                <source type="image/webp" srcset="/prezentare/assets/img/inainte-dizo-zoom-450.webp 450w, /prezentare/assets/img/inainte-dizo-zoom-620.webp 620w" sizes="(min-width: 64em) 34rem, 90vw">
+                <img src="/prezentare/assets/img/inainte-dizo-zoom-450.jpg" srcset="/prezentare/assets/img/inainte-dizo-zoom-450.jpg 450w, /prezentare/assets/img/inainte-dizo-zoom-620.jpg 620w" sizes="(min-width: 64em) 34rem, 90vw" width="620" height="775" alt="Înainte: Dizo fotografiat cu telefonul la eveniment" loading="lazy" decoding="async">
+              </picture>
+              <picture class="compare__img compare__img--after">
+                <source type="image/webp" srcset="/prezentare/assets/img/avatar-dizo-fata-450.webp 450w, /prezentare/assets/img/avatar-dizo-fata-532.webp 532w" sizes="(min-width: 64em) 34rem, 90vw">
+                <img src="/prezentare/assets/img/avatar-dizo-fata-450.jpg" srcset="/prezentare/assets/img/avatar-dizo-fata-450.jpg 450w, /prezentare/assets/img/avatar-dizo-fata-532.jpg 532w" sizes="(min-width: 64em) 34rem, 90vw" width="532" height="665" alt="După: avatarul lui Dizo generat cu AI, din față, pe fundal neutru" loading="lazy" decoding="async">
+              </picture>
+            </div>
+            <span class="compare__tag compare__tag--before" aria-hidden="true">Poza de la eveniment</span>
+            <span class="compare__tag compare__tag--after" aria-hidden="true">Avatarul · generat cu AI</span>
+            <span class="compare__handle" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-handle"/></svg></span>
+          </div>
+          <label class="sr-only" for="compare-range">Glisorul înainte și după: în stânga poza de la eveniment, în dreapta avatarul</label>
+          <input class="compare__range" id="compare-range" type="range" min="0" max="100" value="50" step="1" aria-valuetext="jumătate poză, jumătate avatar" data-compare-range>
+        </div>
+      </div>
+
+      <div class="sheets">
+        <div class="sheets__head" aria-hidden="true">
+          <span>Poza de la eveniment</span><span>Avatarul: fața din patru unghiuri, cu aceeași lumină</span><span>În clip</span>
+        </div>
+        <div class="sheet" data-reveal>
+          <figure class="sheet__cell sheet__photo">
+            <picture><source type="image/webp" srcset="/prezentare/assets/img/inainte-selly-fata-450.webp"><img src="/prezentare/assets/img/inainte-selly-fata-450.jpg" width="450" height="563" alt="Poza lui Selly de la eveniment" loading="lazy" decoding="async"></picture>
+            <figcaption class="sheet__label">Poza de la eveniment</figcaption>
+          </figure>
+          <svg class="sheet__arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+          <figure class="sheet__cell sheet__strip">
+            <picture><source type="image/webp" srcset="/prezentare/assets/img/avatar-selly-800.webp 800w, /prezentare/assets/img/avatar-selly-1600.webp 1600w" sizes="(min-width: 64em) 62vw, 92vw"><img src="/prezentare/assets/img/avatar-selly-800.jpg" srcset="/prezentare/assets/img/avatar-selly-800.jpg 800w, /prezentare/assets/img/avatar-selly-1600.jpg 1600w" sizes="(min-width: 64em) 62vw, 92vw" width="1600" height="893" alt="Avatarul lui Selly generat cu AI: fața din patru unghiuri, de la față la profil, cu aceeași lumină" loading="lazy" decoding="async"></picture>
+            <figcaption class="sheet__label">Avatarul: fața din patru unghiuri, cu aceeași lumină</figcaption>
+          </figure>
+          <svg class="sheet__arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+          <figure class="sheet__cell sheet__clip">
+            <picture><source type="image/webp" srcset="/prezentare/assets/img/hero1-360.webp"><img src="/prezentare/assets/img/hero1-360.jpg" width="360" height="640" alt="Selly în primul cadru al clipului, generat cu AI pornind de la avatar" loading="lazy" decoding="async"></picture>
+            <figcaption class="sheet__label">În clip</figcaption>
+          </figure>
+        </div>
+        <div class="sheet" data-reveal>
+          <figure class="sheet__cell sheet__photo">
+            <picture><source type="image/webp" srcset="/prezentare/assets/img/inainte-dizo-fata-450.webp"><img src="/prezentare/assets/img/inainte-dizo-fata-450.jpg" width="450" height="563" alt="Poza lui Dizo de la eveniment" loading="lazy" decoding="async"></picture>
+            <figcaption class="sheet__label">Poza de la eveniment</figcaption>
+          </figure>
+          <svg class="sheet__arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+          <figure class="sheet__cell sheet__strip">
+            <picture><source type="image/webp" srcset="/prezentare/assets/img/avatar-dizo-800.webp 800w, /prezentare/assets/img/avatar-dizo-1600.webp 1600w" sizes="(min-width: 64em) 62vw, 92vw"><img src="/prezentare/assets/img/avatar-dizo-800.jpg" srcset="/prezentare/assets/img/avatar-dizo-800.jpg 800w, /prezentare/assets/img/avatar-dizo-1600.jpg 1600w" sizes="(min-width: 64em) 62vw, 92vw" width="1600" height="687" alt="Avatarul lui Dizo generat cu AI: fața din patru unghiuri, cu aceeași lumină" loading="lazy" decoding="async"></picture>
+            <figcaption class="sheet__label">Avatarul: fața din patru unghiuri, cu aceeași lumină</figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Clipul făcut de sistem, cadru cu cadru, într-un carusel -->
+  <section class="section section--navy" id="clipul" aria-labelledby="clip-title">
+    <div class="wrap">
+      <p class="eyebrow" data-reveal>Un clip făcut de sistem</p>
+      <div class="split-head">
+        <h2 class="h2" id="clip-title" data-reveal>Evadarea spre <span class="serif">Beach, Please!</span></h2>
+        <p class="lead" data-reveal>„Viața de zi cu zi e ca o închisoare, iar Selly are un plan de evadare spre cel mai tare festival din estul Europei.” Asta a scris omul în brief. Restul l-a făcut sistemul.</p>
+      </div>
+    </div>
+
+    <div class="carousel" data-carousel>
+      <ol class="carousel__track" tabindex="0" aria-label="Cadrele clipului, derulabile pe orizontală" data-carousel-track>
+        <li class="carousel__item"><figure>
+          <div class="carousel__media"><span class="ai-tag">Conținut generat cu AI</span><picture><source type="image/webp" srcset="/prezentare/assets/img/hero1-360.webp 360w, /prezentare/assets/img/hero1-720.webp 720w" sizes="(min-width: 64em) 18vw, 62vw"><img src="/prezentare/assets/img/hero1-360.jpg" srcset="/prezentare/assets/img/hero1-360.jpg 360w, /prezentare/assets/img/hero1-720.jpg 720w" sizes="(min-width: 64em) 18vw, 62vw" width="720" height="1280" alt="Cadrul 1: prim-plan cu Selly, umbra gratiilor pe față" loading="lazy" decoding="async"></picture></div>
+          <figcaption><span class="carousel__n">1</span>„Viața de zi cu zi… e ca o închisoare.”</figcaption></figure></li>
+        <li class="carousel__item"><figure>
+          <div class="carousel__media"><span class="ai-tag">Conținut generat cu AI</span><picture><source type="image/webp" srcset="/prezentare/assets/img/hero2-360.webp 360w, /prezentare/assets/img/hero2-720.webp 720w" sizes="(min-width: 64em) 18vw, 62vw"><img src="/prezentare/assets/img/hero2-360.jpg" srcset="/prezentare/assets/img/hero2-360.jpg 360w, /prezentare/assets/img/hero2-720.jpg 720w" sizes="(min-width: 64em) 18vw, 62vw" width="720" height="1280" alt="Cadrul 2: Selly într-o celulă, pe o bancă, sub fereastra cu gratii" loading="lazy" decoding="async"></picture></div>
+          <figcaption><span class="carousel__n">2</span>„Și putem spune că am ales singuri să intrăm acolo.”</figcaption></figure></li>
+        <li class="carousel__item"><figure>
+          <div class="carousel__media"><span class="ai-tag">Conținut generat cu AI</span><picture><source type="image/webp" srcset="/prezentare/assets/img/hero3-360.webp 360w, /prezentare/assets/img/hero3-720.webp 720w" sizes="(min-width: 64em) 18vw, 62vw"><img src="/prezentare/assets/img/hero3-360.jpg" srcset="/prezentare/assets/img/hero3-360.jpg 360w, /prezentare/assets/img/hero3-720.jpg 720w" sizes="(min-width: 64em) 18vw, 62vw" width="720" height="1280" alt="Cadrul 3: pași pe coridorul ud al închisorii" loading="lazy" decoding="async"></picture></div>
+          <figcaption><span class="carousel__n">3</span>„Un plan despre cum să evadeze.”</figcaption></figure></li>
+        <li class="carousel__item"><figure>
+          <div class="carousel__media"><span class="ai-tag">Conținut generat cu AI</span><picture><source type="image/webp" srcset="/prezentare/assets/img/hero4-360.webp 360w, /prezentare/assets/img/hero4-720.webp 720w" sizes="(min-width: 64em) 18vw, 62vw"><img src="/prezentare/assets/img/hero4-360.jpg" srcset="/prezentare/assets/img/hero4-360.jpg 360w, /prezentare/assets/img/hero4-720.jpg 720w" sizes="(min-width: 64em) 18vw, 62vw" width="720" height="1280" alt="Cadrul 4: reflectorul mătură curtea închisorii, noaptea" loading="lazy" decoding="async"></picture></div>
+          <figcaption><span class="carousel__n">4</span>„Și așteaptă doar ocazia potrivită.”</figcaption></figure></li>
+        <li class="carousel__item"><figure>
+          <div class="carousel__media"><span class="ai-tag">Conținut generat cu AI</span><picture><source type="image/webp" srcset="/prezentare/assets/img/hero5-360.webp 360w, /prezentare/assets/img/hero5-720.webp 720w" sizes="(min-width: 64em) 18vw, 62vw"><img src="/prezentare/assets/img/hero5-360.jpg" srcset="/prezentare/assets/img/hero5-360.jpg 360w, /prezentare/assets/img/hero5-720.jpg 720w" sizes="(min-width: 64em) 18vw, 62vw" width="720" height="1280" alt="Cadrul 5: Selly fuge prin ploaie, pe lângă barieră" loading="lazy" decoding="async"></picture></div>
+          <figcaption><span class="carousel__n">5</span>„Am decis să nu mai fie doar un plan.”</figcaption></figure></li>
+        <li class="carousel__item"><figure>
+          <div class="carousel__media"><span class="ai-tag">Conținut generat cu AI</span><picture><source type="image/webp" srcset="/prezentare/assets/img/hero6-360.webp 360w, /prezentare/assets/img/hero6-720.webp 720w" sizes="(min-width: 64em) 18vw, 62vw"><img src="/prezentare/assets/img/hero6-360.jpg" srcset="/prezentare/assets/img/hero6-360.jpg 360w, /prezentare/assets/img/hero6-720.jpg 720w" sizes="(min-width: 64em) 18vw, 62vw" width="720" height="1280" alt="Cadrul 6: festivalul văzut de sus, cu mulțimea și roata mare" loading="lazy" decoding="async"></picture></div>
+          <figcaption><span class="carousel__n">6</span>„Spre cel mai tare festival din estul Europei.”</figcaption></figure></li>
+        <li class="carousel__item"><figure>
+          <div class="carousel__media"><span class="ai-tag">Conținut generat cu AI</span><picture><source type="image/webp" srcset="/prezentare/assets/img/hero7-360.webp 360w, /prezentare/assets/img/hero7-720.webp 720w" sizes="(min-width: 64em) 18vw, 62vw"><img src="/prezentare/assets/img/hero7-360.jpg" srcset="/prezentare/assets/img/hero7-360.jpg 360w, /prezentare/assets/img/hero7-720.jpg 720w" sizes="(min-width: 64em) 18vw, 62vw" width="720" height="1280" alt="Cadrul 7: Selly la festival, sub logoul Beach, Please!, cu biletele pe beachplease.ro" loading="lazy" decoding="async"></picture></div>
+          <figcaption><span class="carousel__n">7</span>Bilete: beachplease.ro</figcaption></figure></li>
+      </ol>
+      <div class="wrap carousel__bar">
+        <p class="note">Selly, cu acordul lui · etichetat „Conținut generat cu AI” · logoul din materialele oficiale ale festivalului</p>
+        <div class="carousel__controls">
+          <span class="carousel__count" aria-live="polite" data-carousel-count>1 / 7</span>
+          <button class="icon-btn" type="button" aria-label="Cadrul anterior" data-carousel-prev><svg class="icon" aria-hidden="true"><use href="#i-prev"/></svg></button>
+          <button class="icon-btn" type="button" aria-label="Cadrul următor" data-carousel-next><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. În aplicație: pagina clipului (captură fără sume), cu cifrele ei care cresc la derulare -->
+  <section class="section section--white" id="aplicatia" aria-labelledby="app-title">
+    <div class="wrap split">
+      <div class="split__copy">
+        <p class="eyebrow" data-reveal>În aplicație</p>
+        <h2 class="h2" id="app-title" data-reveal>Fiecare clip are o pagină în care se vede tot drumul lui.</h2>
+        <p class="lead" data-reveal>Scenariul, imaginea fiecărui cadru, video-ul și variantele de montaj, în ordine. Publicarea pornește doar după ce un om aprobă clipul.</p>
+        <ul class="stats" aria-label="Pe pagina clipului Beach, Please!">
+          <li class="stat" data-reveal><b><span data-count="8">8</span></b><span class="stat__label">cadre în storyboard</span></li>
+          <li class="stat" data-reveal><b><span data-count="8">8</span><small>din 8</small></b><span class="stat__label">video pe cadru</span></li>
+          <li class="stat" data-reveal><b><span data-count="2">2</span></b><span class="stat__label">variante de montaj final</span></li>
+        </ul>
+      </div>
+      <button class="zoom-card" type="button" data-zoom="/prezentare/assets/img/brief-pasi-1500.webp" data-zoom-fallback="/prezentare/assets/img/brief-pasi-1500.jpg" data-zoom-w="1500" data-zoom-h="1480" aria-label="Mărește captura: pagina clipului" data-reveal>
+        <picture><source type="image/webp" srcset="/prezentare/assets/img/brief-pasi-750.webp 750w, /prezentare/assets/img/brief-pasi-1500.webp 1500w" sizes="(min-width: 64em) 50vw, 92vw"><img src="/prezentare/assets/img/brief-pasi-750.jpg" srcset="/prezentare/assets/img/brief-pasi-750.jpg 750w, /prezentare/assets/img/brief-pasi-1500.jpg 1500w" sizes="(min-width: 64em) 50vw, 92vw" width="1500" height="1480" alt="Captură din aplicație: pagina clipului cu pașii Storyboard (8 cadre), Cadre-cheie, Video pe cadru, Montaj final în 2 variante și Publicare, care pornește când aprobi clipul" loading="lazy" decoding="async"></picture>
+        <span class="zoom-card__icon" aria-hidden="true"><svg class="icon"><use href="#i-zoom"/></svg></span>
+      </button>
+    </div>
+  </section>
+
+  <!-- 8. Omul decide: clipul, cererea de modificare, exportul pentru Premiere și regulile -->
+  <section class="section" id="omul-decide" aria-labelledby="decide-title">
+    <div class="wrap">
+      <p class="eyebrow" data-reveal>Omul decide</p>
+      <h2 class="h2 h2--wide" id="decide-title" data-reveal>Clipul nu pleacă nicăieri fără aprobarea unui om.</h2>
+      <div class="decide">
+        <figure class="decide__video" data-reveal>
+          <picture><source type="image/webp" srcset="/prezentare/assets/img/clip-video-362.webp 362w, /prezentare/assets/img/clip-video-723.webp 723w" sizes="(min-width: 64em) 24rem, 70vw"><img class="shot" src="/prezentare/assets/img/clip-video-362.jpg" srcset="/prezentare/assets/img/clip-video-362.jpg 362w, /prezentare/assets/img/clip-video-723.jpg 723w" sizes="(min-width: 64em) 24rem, 70vw" width="723" height="1283" alt="Captură din aplicație: clipul în player, marcat „Generat cu AI”" loading="lazy" decoding="async"></picture>
+        </figure>
+        <div class="decide__side">
+          <button class="zoom-card zoom-card--flat" type="button" data-zoom="/prezentare/assets/img/clip-control-1455.webp" data-zoom-fallback="/prezentare/assets/img/clip-control-1455.jpg" data-zoom-w="1455" data-zoom-h="560" aria-label="Mărește captura: cererea de modificare și exportul" data-reveal>
+            <picture><source type="image/webp" srcset="/prezentare/assets/img/clip-control-728.webp 728w, /prezentare/assets/img/clip-control-1455.webp 1455w" sizes="(min-width: 64em) 52vw, 92vw"><img src="/prezentare/assets/img/clip-control-728.jpg" srcset="/prezentare/assets/img/clip-control-728.jpg 728w, /prezentare/assets/img/clip-control-1455.jpg 1455w" sizes="(min-width: 64em) 52vw, 92vw" width="1455" height="560" alt="Captură din aplicație: câmpul „Cere o modificare” cu exemplul „taie secundele 3–5”, sugestiile Alt hook, Fără muzică, Subtitrări mai mari și exporturile Premiere și MP4" loading="lazy" decoding="async"></picture>
+            <span class="zoom-card__icon" aria-hidden="true"><svg class="icon"><use href="#i-zoom"/></svg></span>
+          </button>
+          <ol class="numbered">
+            <li data-reveal><span><b>Schimbi în cuvinte simple.</b> De exemplu „taie secundele 3–5” sau „fără muzică”. Sistemul reface doar partea atinsă, iar originalul rămâne.</span></li>
+            <li data-reveal><span><b>Un editor poate prelua clipul.</b> Descarcă proiectul pentru Premiere și continuă de acolo.</span></li>
+            <li data-reveal><span><b>Doar cu acord, mereu etichetat.</b> Apar doar artiștii care au acceptat. Tot ce e generat poartă „Conținut generat cu AI”, iar muzica și logoul vin din materialele oficiale ale festivalului.</span></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. Clipuri din emisiuni -->
+  <section class="section section--white" id="emisiuni" aria-labelledby="emisiuni-title">
+    <div class="wrap clipping">
+      <div class="clipping__copy">
+        <p class="eyebrow" data-reveal>Clipuri din emisiuni</p>
+        <h2 class="h2" id="emisiuni-title" data-reveal>Dintr-o emisiune lungă, clipuri scurte gata de aprobat.</h2>
+        <p class="lead" data-reveal>Sistemul ascultă tot episodul, alege momentele care merită tăiate și le pregătește vertical, cu titlu și subtitrări.</p>
+        <p class="lead" data-reveal>Când vorbesc doi oameni, cadrul îl urmărește pe cel care vorbește. Când nu încap amândoi, emisiunea rămâne întreagă, cu titlul deasupra.</p>
+        <p class="note note--light" data-reveal>Emisiunea lui Selly, de pe canalul lui, cu acordul lui.</p>
+      </div>
+      <div class="clipping__frames">
+        <figure data-reveal>
+          <picture><source type="image/webp" srcset="/prezentare/assets/img/vert-stelea-360.webp 360w, /prezentare/assets/img/vert-stelea-720.webp 720w" sizes="(min-width: 64em) 20vw, 44vw"><img class="frame shot" src="/prezentare/assets/img/vert-stelea-360.jpg" srcset="/prezentare/assets/img/vert-stelea-360.jpg 360w, /prezentare/assets/img/vert-stelea-720.jpg 720w" sizes="(min-width: 64em) 20vw, 44vw" width="720" height="1280" alt="Clip vertical tăiat automat dintr-o emisiune: cadrul urmărește invitatul care vorbește, cu titlu și subtitrări" loading="lazy" decoding="async"></picture>
+          <figcaption>Cadrul pe cel care vorbește</figcaption>
+        </figure>
+        <figure data-reveal>
+          <picture><source type="image/webp" srcset="/prezentare/assets/img/h1-3-360.webp 360w, /prezentare/assets/img/h1-3-720.webp 720w" sizes="(min-width: 64em) 20vw, 44vw"><img class="frame shot" src="/prezentare/assets/img/h1-3-360.jpg" srcset="/prezentare/assets/img/h1-3-360.jpg 360w, /prezentare/assets/img/h1-3-720.jpg 720w" sizes="(min-width: 64em) 20vw, 44vw" width="720" height="1280" alt="Clip vertical din emisiune: imaginea întreagă la mijloc, cu titlul deasupra" loading="lazy" decoding="async"></picture>
+          <figcaption>Emisiunea întreagă, cu titlul sus</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10. Ce prinde acum pe TikTok -->
+  <section class="section" id="trenduri" aria-labelledby="trend-title">
+    <div class="wrap split split--wide-media">
+      <div class="split__copy">
+        <p class="eyebrow" data-reveal>Ce prinde acum</p>
+        <h2 class="h2" id="trend-title" data-reveal>Vedem ce funcționează pe TikTok și de ce.</h2>
+        <p class="lead" data-reveal>Sistemul urmărește clipurile care cresc acum, în România și în lume, și explică ce le face să meargă: personajul, formatul sau trendul.</p>
+        <p class="lead" data-reveal>Cu un clic, ideea devine brief pentru artistul nostru.</p>
+      </div>
+      <button class="zoom-card" type="button" data-zoom="/prezentare/assets/img/app-trenduri-1920.webp" data-zoom-fallback="/prezentare/assets/img/app-trenduri-1920.jpg" data-zoom-w="1920" data-zoom-h="1200" aria-label="Mărește captura: trendurile" data-reveal>
+        <picture><source type="image/webp" srcset="/prezentare/assets/img/app-trenduri-960.webp 960w, /prezentare/assets/img/app-trenduri-1920.webp 1920w" sizes="(min-width: 64em) 58vw, 92vw"><img src="/prezentare/assets/img/app-trenduri-960.jpg" srcset="/prezentare/assets/img/app-trenduri-960.jpg 960w, /prezentare/assets/img/app-trenduri-1920.jpg 1920w" sizes="(min-width: 64em) 58vw, 92vw" width="1920" height="1200" alt="Captură din aplicație: pagina Trenduri, cu cel mai bun trend al momentului, explicația lui și butonul Folosește în brief" loading="lazy" decoding="async"></picture>
+        <span class="zoom-card__icon" aria-hidden="true"><svg class="icon"><use href="#i-zoom"/></svg></span>
+      </button>
+    </div>
+  </section>
+
+  <!-- 11. Pentru cine e; aplicația pe telefon -->
+  <section class="section section--white" id="pentru-cine" aria-labelledby="cine-title">
+    <div class="wrap split split--phone">
+      <div class="split__copy">
+        <p class="eyebrow" data-reveal>Pentru cine e</p>
+        <h2 class="h2" id="cine-title" data-reveal>Pentru oricine trebuie să apară în feed în fiecare săptămână.</h2>
+        <ol class="audience">
+          <li class="audience__card" data-reveal><span class="num" aria-hidden="true">1</span><p><b>Artiști și case de discuri.</b> Clipuri pentru fiecare piesă nouă, cu artistul în rolul principal și cu acordul lui.</p></li>
+          <li class="audience__card" data-reveal><span class="num" aria-hidden="true">2</span><p><b>Festivaluri.</b> Clipuri noi pe toată durata vânzării de bilete, nu doar în săptămâna anunțului.</p></li>
+          <li class="audience__card" data-reveal><span class="num" aria-hidden="true">3</span><p><b>Emisiuni și podcasturi.</b> Fiecare episod devine o serie de clipuri scurte, gata de aprobat.</p></li>
+        </ol>
+      </div>
+      <figure class="phone-shot" data-reveal>
+        <button class="zoom-card zoom-card--phone" type="button" data-zoom="/prezentare/assets/img/app-mobil-840.webp" data-zoom-fallback="/prezentare/assets/img/app-mobil-840.jpg" data-zoom-w="840" data-zoom-h="1565" aria-label="Mărește captura: aplicația pe telefon">
+          <picture><source type="image/webp" srcset="/prezentare/assets/img/app-mobil-420.webp 420w, /prezentare/assets/img/app-mobil-840.webp 840w" sizes="(min-width: 64em) 22rem, 70vw"><img src="/prezentare/assets/img/app-mobil-420.jpg" srcset="/prezentare/assets/img/app-mobil-420.jpg 420w, /prezentare/assets/img/app-mobil-840.jpg 840w" sizes="(min-width: 64em) 22rem, 70vw" width="840" height="1565" alt="Captură din aplicația pe telefon: lista Clipuri, cu butonul + Brief și clipurile din emisiune care așteaptă aprobarea" loading="lazy" decoding="async"></picture>
+          <span class="zoom-card__icon" aria-hidden="true"><svg class="icon"><use href="#i-zoom"/></svg></span>
+        </button>
+        <figcaption>Merge la fel pe telefon</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 12. Final: echipa și linkurile -->
+  <section class="section section--navy final" id="echipa" aria-labelledby="final-title">
+    <div class="wrap">
+      <p class="eyebrow" data-reveal>Neurotech AI · construit la HackStage 2026</p>
+      <h2 class="final__title" id="final-title" data-reveal>Artistul rămâne artist. <span class="serif">Content Farm face restul.</span></h2>
+      <h3 class="sr-only">Echipa</h3>
+      <ul class="team">
+        <li data-reveal><p class="team__name">Dennis Borșos</p><p class="team__role">Căpitan, AI și pitch</p></li>
+        <li data-reveal><p class="team__name">Cristian Iosub</p><p class="team__role">Dezvoltare web și securitate cibernetică</p></li>
+        <li data-reveal><p class="team__name">Răzvan Filote</p><p class="team__role">Interfața și testarea</p></li>
+        <li data-reveal><p class="team__name">Iulian Stoia</p><p class="team__role">Strategie de conținut și relația cu artiștii</p></li>
+      </ul>
+      <h3 class="sr-only">Linkuri</h3>
+      <ul class="links">
+        <li data-reveal><a class="btn btn--primary btn--lg" href="https://hackstage.neurotechagency.net" target="_blank" rel="noopener">Deschide aplicația <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a><span class="links__url">hackstage.neurotechagency.net</span></li>
+        <li data-reveal><a class="btn btn--ghost btn--lg" href="https://github.com/dennisneurotechai/Content-Farm-Hackstage" target="_blank" rel="noopener">Codul pe GitHub</a><span class="links__url">github.com/dennisneurotechai/Content-Farm-Hackstage</span></li>
+        <li data-reveal><a class="btn btn--ghost btn--lg" href="https://hackstage.neurotechagency.net/neurotech-ai.mp4" target="_blank" rel="noopener">Video demo</a><span class="links__url">hackstage.neurotechagency.net/neurotech-ai.mp4</span></li>
+        <li data-reveal><a class="btn btn--ghost btn--lg" href="https://hackstage.neurotechagency.net/neurotech-ai.pdf" target="_blank" rel="noopener">Prezentarea (PDF)</a><span class="links__url">hackstage.neurotechagency.net/neurotech-ai.pdf</span></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <!-- Încheierea: o propoziție omenească și cele două drumuri mai departe -->
+    <div class="footer__top">
+      <p class="footer__say">Făcut într-o noapte la HackStage, de patru oameni, multă cafea și <em>un sistem care nu doarme</em>.</p>
+      <div class="footer__cta">
+        <a class="btn btn--primary" href="https://hackstage.neurotechagency.net" target="_blank" rel="noopener">Deschide aplicația <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn--secondary" href="https://github.com/dennisneurotechai/Content-Farm-Hackstage" target="_blank" rel="noopener">Codul pe GitHub</a>
+      </div>
+    </div>
+
+    <!-- Coloanele: cine suntem, unde te duci pe pagină, ce poți deschide, cine a lucrat -->
+    <div class="footer__cols">
+      <div class="footer__brand">
+        <a class="brand" href="#top"><svg class="brand__mark" aria-hidden="true"><use href="#cf"/></svg><span>Content Farm</span></a>
+        <p>Clipuri pentru artiști, făcute cu AI. Artistul aprobă fiecare pas, sistemul face restul.</p>
+      </div>
+      <nav class="footer__col" aria-label="Pe pagină">
+        <p class="footer__h">Pe pagină</p>
+        <ul>
+          <li><a href="#cum-functioneaza">Cum funcționează</a></li>
+          <li><a href="#avatarul">Avatarul</a></li>
+          <li><a href="#clipul">Clipul</a></li>
+          <li><a href="#aplicatia">Aplicația</a></li>
+          <li><a href="#pentru-cine">Pentru cine</a></li>
+        </ul>
+      </nav>
+      <div class="footer__col">
+        <p class="footer__h">Vezi cu ochii tăi</p>
+        <ul>
+          <li><a href="https://hackstage.neurotechagency.net" target="_blank" rel="noopener">Aplicația</a></li>
+          <li><a href="https://github.com/dennisneurotechai/Content-Farm-Hackstage" target="_blank" rel="noopener">Codul pe GitHub</a></li>
+          <li><a href="https://hackstage.neurotechagency.net/neurotech-ai.mp4" target="_blank" rel="noopener">Video demo</a></li>
+          <li><a href="https://hackstage.neurotechagency.net/neurotech-ai.pdf" target="_blank" rel="noopener">Prezentarea (PDF)</a></li>
+        </ul>
+      </div>
+      <div class="footer__col">
+        <p class="footer__h">Echipa Neurotech AI</p>
+        <ul class="footer__team">
+          <li><b>Dennis Borșos</b><span>Căpitan, AI și pitch</span></li>
+          <li><b>Cristian Iosub</b><span>Dezvoltare web și securitate cibernetică</span></li>
+          <li><b>Răzvan Filote</b><span>Interfața și testarea</span></li>
+          <li><b>Iulian Stoia</b><span>Strategie de conținut și relația cu artiștii</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Nota despre AI, pe toată lățimea, și rândul de jos -->
+    <p class="footer__ai"><span class="tag">Conținut generat cu AI</span> Cadrele, avatarele și clipurile de aici sunt făcute de sistem și poartă eticheta. Apar doar artiștii care au spus da, iar muzica și logoul festivalului vin din materialele lui oficiale. Pozele „înainte” sunt făcute cu telefonul, la eveniment.</p>
+    <div class="footer__bottom">
+      <p>© 2026 Neurotech AI · HackStage 2026</p>
+      <p>Fără cookie-uri și fără trackere · Fonturi Inter și Instrument Serif, <a href="/prezentare/assets/fonts/OFL-Inter.txt">licența OFL</a></p>
+    </div>
+  </div>
+</footer>
+
+<!-- Dialogul pentru mărirea capturilor din galerie -->
+<dialog class="lightbox" aria-label="Captură mărită" data-lightbox>
+  <div class="lightbox__bar">
+    <span class="lightbox__count" data-lightbox-count></span>
+    <button class="icon-btn icon-btn--light" type="button" aria-label="Captura anterioară" data-lightbox-prev><svg class="icon" aria-hidden="true"><use href="#i-prev"/></svg></button>
+    <button class="icon-btn icon-btn--light" type="button" aria-label="Captura următoare" data-lightbox-next><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+    <button class="icon-btn icon-btn--light" type="button" aria-label="Închide" data-lightbox-close><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <picture><source type="image/webp" data-lightbox-webp><img class="lightbox__img" alt="" data-lightbox-img></picture>
+</dialog>
+</body>
+</html>

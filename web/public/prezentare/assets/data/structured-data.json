@@ -1,0 +1,56 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://hackstage.neurotechagency.net/prezentare/#neurotech",
+      "name": "Neurotech AI",
+      "member": [
+        {
+          "@type": "Person",
+          "name": "Dennis Borșos",
+          "jobTitle": "Căpitan, AI și pitch"
+        },
+        {
+          "@type": "Person",
+          "name": "Cristian Iosub",
+          "jobTitle": "Dezvoltare web și securitate cibernetică"
+        },
+        {
+          "@type": "Person",
+          "name": "Răzvan Filote",
+          "jobTitle": "Interfața și testarea"
+        },
+        {
+          "@type": "Person",
+          "name": "Iulian Stoia",
+          "jobTitle": "Strategie de conținut și relația cu artiștii"
+        }
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://hackstage.neurotechagency.net/prezentare/#website",
+      "url": "https://hackstage.neurotechagency.net/prezentare/",
+      "name": "Content Farm",
+      "inLanguage": "ro-RO",
+      "publisher": {
+        "@id": "https://hackstage.neurotechagency.net/prezentare/#neurotech"
+      }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://hackstage.neurotechagency.net/prezentare/#app",
+      "name": "Content Farm",
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": "Web",
+      "url": "https://hackstage.neurotechagency.net",
+      "description": "Content Farm pornește de la o idee scrisă în câteva rânduri și livrează un clip vertical, gata de publicat pe TikTok și Instagram. Artistul aprobă fiecare pas.",
+      "inLanguage": "ro-RO",
+      "image": "https://hackstage.neurotechagency.net/prezentare/og.jpg",
+      "author": {
+        "@id": "https://hackstage.neurotechagency.net/prezentare/#neurotech"
+      }
+    }
+  ]
+}
