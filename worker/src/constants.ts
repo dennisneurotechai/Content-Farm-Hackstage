@@ -45,8 +45,9 @@ export const TRENDS = {
   vphLow: 100, vphHigh: 100_000, outperfFull: 3, engagementFull: 0.15, shareFull: 0.05,
   weights: { velocity: 40, outperf: 30, engagement: 15, share: 15 },
   settingsKey: 'trend_accounts', hashtagsKey: 'trend_hashtags', searchesKey: 'trend_searches',
+  categoriesKey: 'trend_categories',                // categoriile bifate (trend-categories.ts); când există, înlocuiesc cele trei chei de mai sus
   apifyActor: 'clockworks~tiktok-scraper', apifyPerQuery: 15, apifyTimeoutS: 240, apifyDays: 7, ytDlp: '../montage/.venv/bin/yt-dlp', timeoutMs: 120_000,
   coverBackfill: 60, coverTimeoutMs: 30_000,   // copertele lipsă completate la fiecare scanare (cel mult atâtea), cu yt-dlp pe clipul TikTok
 } as const;
 /** Clasificarea radarului (personaj / format / trend) cu Claude pe primele classifyTop clipuri: doar text și cifre. */
-export const TREND_CLAUDE = { model: 'claude-opus-5-5', effort: 'low', maxTokens: 8000, classifyTop: 20, usdPerMTokIn: 4, usdPerMTokOut: 20 } as const;
+export const TREND_CLAUDE = { model: 'claude-opus-5-5', effort: 'low', maxTokens: 16000, classifyTop: 40, usdPerMTokIn: 4, usdPerMTokOut: 20 } as const;

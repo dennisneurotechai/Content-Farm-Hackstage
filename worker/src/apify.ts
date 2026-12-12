@@ -24,6 +24,9 @@ export function fromApify(it: ApifyItem, region: string, source: string): TikTok
 /** O căutare: hashtag (#x) sau text; region: RO / INT. */
 export interface Query { kind: 'hashtag' | 'search'; value: string; region: string }
 
+/** Eticheta sursei unei căutări, scrisă în structure.source (și cheia după care radarul leagă clipul de categoria lui). */
+export const sourceOf = (q: Pick<Query, 'kind' | 'value'>) => (q.kind === 'hashtag' ? `hashtag:#${q.value}` : `căutare:„${q.value}”`);
+
 /** Rulează actorul pe toate căutările odată (run-sync) și întoarce clipurile, fiecare legat de căutarea lui. */
 export async function apifySearch(token: string, queries: Query[]): Promise<TikTokEntry[]> {
   const out: TikTokEntry[] = [];
@@ -33,7 +36,7 @@ export async function apifySearch(token: string, queries: Query[]): Promise<TikT
     const r = await fetch(`https://api.apify.com/v2/acts/${TRENDS.apifyActor}/run-sync-get-dataset-items?timeout=${TRENDS.apifyTimeoutS}`,
       { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
     if (!r.ok) throw new Error(`Apify ${q.kind} ${q.value}: HTTP ${r.status} ${(await r.text()).slice(0, 200)}`);
-    const source = q.kind === 'hashtag' ? `hashtag:#${q.value}` : `căutare:„${q.value}”`;
+    const source = sourceOf(q);
     for (const it of (await r.json()) as ApifyItem[]) { const e = fromApify(it, q.region, source); if (e) out.push(e); }
   }
   return out;

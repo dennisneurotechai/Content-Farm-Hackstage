@@ -89,7 +89,7 @@ describe('radarul pe tot TikTok-ul (Apify) și clasificarea', () => {
     const job = { id: 'j', type: 'trends.scan', input: {} } as unknown as Job;
     const r = await trendsScan({ store, now: () => NOW * 1000,
       apify: { token: 't', search: async (_t, q) => q.map((x) => fromApify(it0, x.region, `hashtag:#${x.value}`)!) },
-      classify: async (v) => ({ cost_usd: 0.02, classes: v.map((x) => ({ url: x.url, class: 'format' as const, recipe: 'hook 0–2 s POV', hook_type: 'POV', reuse: 'da' })) }) })(job);
+      classify: async (v) => ({ cost_usd: 0.02, classes: v.map((x) => ({ url: x.url, class: 'format' as const, recipe: 'hook 0–2 s POV', hook_type: 'POV', reuse: 'da', relevant: true })) }) })(job);
     const s = written[0].structure as { class: string; region: string; source: string; metrics: { outperformance: number }; why: string };
     expect([s.class, s.region, s.source]).toEqual(['format', 'INT', 'hashtag:#fyp']);
     expect(s.metrics.outperformance).toBe(30);                            // 300 mii vizualizări la 10 mii de urmăritori
@@ -108,4 +108,41 @@ describe('copertele clipurilor (anteprima din Trenduri)', () => {
     expect(trendRow(v, 'x').structure.cover).toBe('https://cdn/9.jpg');
   });
 });
+});
+
+import { parseCategories, sourcesFor } from '../src/trend-categories.js';
+import { sourceOf } from '../src/apify.js';
+
+describe('categoriile radarului (settings.trend_categories)', () => {
+  const raw = JSON.stringify([
+    { id: 'muzica', label: 'Muzică', on: true, hashtags: ['ro:#muzicaromaneasca'], searches: ['ro:piesa noua'], accounts: [] },
+    { id: 'artisti', label: 'Artiști', on: true, hashtags: [], searches: [], accounts: ['@inna'] },
+    { id: 'podcast', label: 'Podcast', on: false, hashtags: ['ro:#podcastromania'], searches: [], accounts: [] }]);
+
+  it('JSON stricat sau gol: nicio categorie', () => { expect(parseCategories('nu e json')).toEqual([]); expect(parseCategories('')).toEqual([]); });
+
+  it('doar categoriile bifate dau surse, fiecare sursă legată de categoria ei', () => {
+    const s = sourcesFor(parseCategories(raw));
+    expect(s.accounts).toEqual(['inna']);
+    expect(s.queries.map((q) => q.value)).toEqual(['muzicaromaneasca', 'piesa noua']);
+    expect(s.categoryOf.get('hashtag:#muzicaromaneasca')).toBe('muzica');
+    expect(s.categoryOf.get('cont:@inna')).toBe('artisti');
+    expect(s.categoryOf.has('hashtag:#podcastromania')).toBe(false);
+  });
+
+  it('scanarea: categoria intră în structure, iar clipurile nerelevante (știri) nu se scriu', async () => {
+    const ok = { id: 'm1', text: 'piesa noua #muzicaromaneasca', createTime: NOW - 5 * 3600, webVideoUrl: 'https://t/m1', playCount: 300_000, diggCount: 30_000,
+      shareCount: 3000, commentCount: 500, collectCount: 2000, authorMeta: { name: 'artist', fans: 10_000 } };
+    const stiri = { ...ok, id: 'n1', text: 'explozie #muzicaromaneasca', webVideoUrl: 'https://t/n1' };
+    const written: TrendRow[] = []; let seenCats: string[] = [];
+    const store: TrendStore = { async accounts() { return []; }, async setting(k) { return k === 'trend_categories' ? raw.replace('"@inna"', '') : ''; },
+      async upsert(rows) { written.push(...rows); return { inserted: rows.length, updated: 0 }; } };
+    await trendsScan({ store, now: () => NOW * 1000,
+      apify: { token: 't', search: async (_t, q) => q.flatMap((x) => [fromApify(ok, x.region, sourceOf(x))!, fromApify(stiri, x.region, sourceOf(x))!]) },
+      classify: async (v, cats) => { seenCats = cats ?? []; return { cost_usd: 0, classes: v.map((x) => ({ url: x.url, class: 'format' as const, recipe: '', hook_type: '', reuse: '', relevant: x.url !== 'https://t/n1' })) }; } })({ id: 'j', type: 'trends.scan', input: {} } as unknown as Job);
+    const videos = written.filter((r) => r.structure.type === 'video');
+    expect(videos.map((r) => r.source_url)).toEqual(['https://t/m1']);
+    expect(videos[0].structure.category).toBe('muzica');
+    expect(seenCats).toEqual(['Muzică', 'Artiști']);
+  });
 });

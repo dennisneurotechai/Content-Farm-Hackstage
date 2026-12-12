@@ -12,6 +12,7 @@ import { coverOf, risingSounds, scoreAccount, soundRow, trendRow, type ScoredVid
 import type { TrendStore } from '../trend-store.js';
 import { apifySearch, parseQueries } from '../apify.js';
 import type { TrendClass, TrendClassifier } from '../trend-claude.js';
+import { parseCategories, sourcesFor } from '../trend-categories.js';
 import type { Handler } from '../types.js';
 
 const run = promisify(execFile);
@@ -42,8 +43,12 @@ export interface TrendScanDeps {
 export function trendsScan(d: TrendScanDeps): Handler {
   const list = d.list ?? listAccount, now = d.now ?? (() => Date.now());
   return async (job) => {
-    const accounts = (Array.isArray(job.input.accounts) ? (job.input.accounts as string[]) : await d.store.accounts()).map((a) => a.replace(/^@/, ''));
-    const queries = d.apify ? parseQueries(await d.store.setting(TRENDS.hashtagsKey), await d.store.setting(TRENDS.searchesKey)) : [];
+    // Sursele: categoriile bifate din settings.trend_categories; fără ele, cheile vechi (conturi, hashtag-uri, căutări)
+    const cats = parseCategories(await d.store.setting(TRENDS.categoriesKey));
+    const bySource = cats.length ? sourcesFor(cats) : null;
+    const labels = cats.filter((c) => c.on).map((c) => c.label);
+    const accounts = (Array.isArray(job.input.accounts) ? (job.input.accounts as string[]) : bySource ? bySource.accounts : await d.store.accounts()).map((a) => a.replace(/^@/, ''));
+    const queries = !d.apify ? [] : bySource ? bySource.queries : parseQueries(await d.store.setting(TRENDS.hashtagsKey), await d.store.setting(TRENDS.searchesKey));
     if (!accounts.length && !queries.length) throw new Error(`trends.scan: nicio sursă (settings.${TRENDS.settingsKey}, ${TRENDS.hashtagsKey}, ${TRENDS.searchesKey})`);
     const nowS = Math.floor(now() / 1000), scannedAt = new Date(now()).toISOString();
     const videos: ScoredVideo[] = [], notes: string[] = [], perSource: Record<string, number> = {};
@@ -63,16 +68,21 @@ export function trendsScan(d: TrendScanDeps): Handler {
       } catch (e) { notes.push(`Apify: ${e instanceof Error ? e.message : String(e)}`); }
     }
     if (!videos.length) throw new Error(`trends.scan: niciun clip citit; ${notes.join('; ')}`);
-    const top = videos.sort((a, b) => b.score - a.score).slice(0, TRENDS.top);
+    const ranked = videos.sort((a, b) => b.score - a.score);
     const classes = new Map<string, TrendClass>();
     if (d.classify) {
-      try { const c = await d.classify(top.slice(0, TREND_CLAUDE.classifyTop)); cost += c.cost_usd; for (const x of c.classes) classes.set(x.url, x); }
+      try { const c = await d.classify(ranked.slice(0, TREND_CLAUDE.classifyTop), labels); cost += c.cost_usd; for (const x of c.classes) classes.set(x.url, x); }
       catch (e) { notes.push(`clasificare: ${e instanceof Error ? e.message : String(e)}`); }
     }
+    // Clipurile marcate nerelevante de Claude (știri, tutoriale...) nu intră; cele neclasificate rămân
+    const dropped = ranked.filter((v) => classes.get(v.url)?.relevant === false);
+    const top = ranked.filter((v) => classes.get(v.url)?.relevant !== false).slice(0, TRENDS.top);
     const sounds = risingSounds(videos);
     const rows = top.map((v) => {
       const row = trendRow(v, scannedAt), c = classes.get(v.url);
       if (c) Object.assign(row.structure, { class: c.class, recipe: c.recipe, hook_type: c.hook_type, reuse: c.reuse });
+      const cat = bySource?.categoryOf.get(v.source ?? `cont:@${v.account}`);
+      if (cat) (row.structure as Record<string, unknown>).category = cat;                              // filtrul pe categorii din pagina Trenduri
       return row;
     });
     const w = await d.store.upsert([...rows, ...sounds.map((s) => soundRow(s, scannedAt))]);
@@ -85,7 +95,7 @@ export function trendsScan(d: TrendScanDeps): Handler {
         if (c) { await d.store.setCover(r.id, r.structure, c); covers++; }
       }
     }
-    return { output: { sources: perSource, videos: videos.length, classified: classes.size,
+    return { output: { sources: perSource, videos: videos.length, classified: classes.size, dropped: dropped.length, categories: labels,
       top: top.map((v) => ({ url: v.url, score: v.score, potential: v.potential, class: classes.get(v.url)?.class ?? null })),
       sounds: sounds.map((s) => s.sound), ...w, covers_filled: covers, notes }, costUsd: cost };
   };

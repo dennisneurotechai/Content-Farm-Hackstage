@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { useNavigate, NavLink } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { when } from '../lib/data'
-import FilterBar from '../components/FilterBar'
 import { useSticky } from '../lib/cache'
 import Icon from '../components/Icon'
 
@@ -10,12 +9,17 @@ import Icon from '../components/Icon'
 type Struct = {
   type?: 'video' | 'sound'; platform?: string; account?: string; accounts?: string[]
   score?: number; potential?: string; why?: string; class?: 'personaj' | 'format' | 'trend' | null; region?: 'RO' | 'INT' | null
-  recipe?: string; reuse?: string; cover?: string; thumbnail?: string; hook_type?: string; source?: string; age_h?: number; duration_s?: number; scanned_at?: string
+  category?: string; recipe?: string; reuse?: string; cover?: string; thumbnail?: string; hook_type?: string; source?: string; age_h?: number; duration_s?: number; scanned_at?: string
   metrics?: { views?: number; views_per_hour?: number; outperformance?: number; engagement_rate?: number }
 }
 type Trend = { id: string; name: string; structure: Struct | null; hook: string | null; sound_cue: string | null; source_url: string | null; created_at: string }
 type Kind = 'all' | 'personaj' | 'format' | 'trend' | 'sound'
 type Region = 'all' | 'RO' | 'INT'
+// Categoriile radarului: settings.trend_categories (definiția unică, citită și de worker/src/trend-categories.ts); aici doar le bifăm
+type Category = { id: string; label: string; on: boolean; [k: string]: unknown }
+const CAT_KEY = 'trend_categories'
+const KINDS: [Kind, string][] = [['all', 'Toate tipurile'], ['personaj', 'Personaj'], ['format', 'Format'], ['trend', 'Trend'], ['sound', 'Sunete']]
+const REGIONS: [Region, string][] = [['all', 'Peste tot'], ['RO', 'România'], ['INT', 'Internațional']]
 
 const CLASS: Record<string, [string, string]> = { personaj: ['Personaj', 'blue'], format: ['Format', 'green'], trend: ['Trend', 'amber'], sound: ['Sunet', 'gray'] }
 const n = (v?: number) => (v == null ? '–' : v >= 1e6 ? `${(v / 1e6).toLocaleString('ro-RO', { maximumFractionDigits: 1 })} mil.` : v >= 1e3 ? `${(v / 1e3).toLocaleString('ro-RO', { maximumFractionDigits: 1 })} mii` : String(Math.round(v)))
@@ -44,6 +48,27 @@ export default function Trenduri() {
   const [kind, setKind] = useState<Kind>('all')
   const [region, setRegion] = useState<Region>('all')
   const [play, setPlay] = useState<string | null>(null)
+  const [cats, setCats] = useState<Category[]>([])
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const [scanning, setScanning] = useState(false)
+
+  // Categoriile bifate: din settings; o schimbare se salvează pe loc și o folosește următoarea scanare
+  useEffect(() => {
+    supabase?.from('settings').select('value').eq('key', CAT_KEY).maybeSingle().then(({ data }) => {
+      try { setCats(JSON.parse((data?.value as string) ?? '[]')) } catch { setCats([]) }
+    })
+  }, [])
+  async function toggleCat(id: string) {
+    const next = cats.map((c) => (c.id === id ? { ...c, on: !c.on } : c))
+    setCats(next)
+    await supabase?.from('settings').update({ value: JSON.stringify(next) }).eq('key', CAT_KEY)
+  }
+  // „Scanează acum”: un job trends.scan pentru workerul de pe lab (caută doar în categoriile bifate)
+  async function scan() {
+    if (!supabase) return
+    setScanning(true)
+    await supabase.from('jobs').insert({ type: 'trends.scan', provider: 'lab', input: {} })
+  }
 
   useEffect(() => {
     const sb = supabase
@@ -57,7 +82,9 @@ export default function Trenduri() {
     return () => { sb.removeChannel(ch) }
   }, [])
 
-  const all = rows ?? []
+  // Doar clipurile din categoriile bifate; sunetele (fără categorie) rămân; rândurile vechi, fără categorie, nu mai apar
+  const onCats = new Set(cats.filter((c) => c.on).map((c) => c.id))
+  const all = (rows ?? []).filter((t) => !cats.length || t.structure?.type === 'sound' || onCats.has(t.structure?.category ?? ''))
   const count = (k: Kind) => all.filter((t) => k === 'all' || kindOf(t) === k).length
   const shown = all.filter((t) => (kind === 'all' || kindOf(t) === kind) && (region === 'all' || t.structure?.region === region)
     && (!q.trim() || [t.name, t.hook, t.sound_cue, t.structure?.account, t.structure?.reuse, t.structure?.recipe].join(' ').toLowerCase().includes(q.trim().toLowerCase())))
@@ -73,16 +100,39 @@ export default function Trenduri() {
 
   return (
     <>
-      {/* Documentarea ține de Trenduri: două file ale aceleiași intrări din meniu */}
-      <div className="seg" style={{ marginBottom: 20 }}><NavLink to="/trenduri" end>Trenduri</NavLink><NavLink to="/documentare" end>Documentare</NavLink></div>
+      {/* Titlul, cu filele Trenduri | Documentare și scanarea pe același rând (Cristian: fără benzi orizontale în plus) */}
       <div className="title-row">
-        <div><h1>Trenduri</h1></div>
-        {last && <div className="title-actions hide-mobile"><span className="chip-live" style={{ display: 'flex' }}>Scanat {when(last)}</span></div>}
+        <div><h1>Trenduri</h1>{last && <p className="small">Scanat {when(last)}</p>}</div>
+        <div className="title-actions">
+          <div className="seg"><NavLink to="/trenduri" end>Trenduri</NavLink><NavLink to="/documentare" end>Documentare</NavLink></div>
+          <button type="button" className="btn btn-secondary" disabled={scanning} onClick={scan}>{scanning ? 'Se scanează…' : 'Scanează acum'}</button>
+        </div>
       </div>
-      <label className="search"><Icon name="search" size={18} /><input type="search" aria-label="Caută un trend" placeholder="Caută un cont, un format, un hook" value={q} onChange={(e) => setQ(e.target.value)} /></label>
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-start' }}>
-        <FilterBar value={kind} onChange={setKind} options={[['all', `Toate · ${count('all')}`], ['personaj', `Personaj · ${count('personaj')}`], ['format', `Format · ${count('format')}`], ['trend', `Trend · ${count('trend')}`], ['sound', `Sunete · ${count('sound')}`]]} />
-        <FilterBar value={region} onChange={setRegion} options={[['all', 'Peste tot'], ['RO', 'România'], ['INT', 'Internațional']]} />
+
+      {/* O singură bară: categoriile (pastile de bifat), căutarea și „Filtre” (tipul și regiunea) */}
+      <div className="trend-toolbar">
+        <div className="cat-chips" role="group" aria-label="Categorii">
+          {cats.map((c) => <button key={c.id} type="button" className={`cat-chip${c.on ? ' on' : ''}`} aria-pressed={c.on} onClick={() => toggleCat(c.id)}>{c.on && <Icon name="check" size={14} />}{c.label}</button>)}
+        </div>
+        <div className="trend-tools">
+          <label className="search compact"><Icon name="search" size={16} /><input type="search" aria-label="Caută un trend" placeholder="Caută" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+          <div style={{ position: 'relative' }}>
+            <button type="button" className={`filter-btn${kind !== 'all' || region !== 'all' ? ' active' : ''}`} aria-haspopup="menu" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>
+              <Icon name="filter" size={16} />Filtre{kind !== 'all' || region !== 'all' ? ' · ' + [kind !== 'all' ? KINDS.find((k) => k[0] === kind)![1] : '', region !== 'all' ? REGIONS.find((r) => r[0] === region)![1] : ''].filter(Boolean).join(', ') : ''}
+            </button>
+            {filtersOpen && (
+              <>
+                <div className="menu-back" onClick={() => setFiltersOpen(false)} />
+                <div className="menu" role="menu" style={{ right: 0, width: 240 }}>
+                  <div className="menu-label">Tipul</div>
+                  {KINDS.map(([k, l]) => <button key={k} type="button" role="menuitemradio" aria-checked={kind === k} className={`menu-item${kind === k ? ' on' : ''}`} onClick={() => setKind(k)}>{l}{k !== 'all' ? ` · ${count(k)}` : ''}</button>)}
+                  <div className="menu-label">Regiunea</div>
+                  {REGIONS.map(([r, l]) => <button key={r} type="button" role="menuitemradio" aria-checked={region === r} className={`menu-item${region === r ? ' on' : ''}`} onClick={() => setRegion(r)}>{l}</button>)}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
       </div>
 
       {hero && (() => {
@@ -136,7 +186,7 @@ export default function Trenduri() {
         <section className="card empty">
           <span className="bubble"><Icon name="bars" size={30} /></span>
           <h2 style={{ fontSize: 20 }}>{rows.length ? 'Niciun trend cu filtrul ăsta' : 'Niciun trend încă'}</h2>
-          <p className="muted">Radarul viral scrie aici clipurile care o iau în sus, cu scorul și sursa lor.</p>
+          <p className="muted">{onCats.size ? 'Radarul scrie aici clipurile care o iau în sus din categoriile bifate. Apasă „Scanează acum” după ce schimbi categoriile.' : 'Bifează cel puțin o categorie, apoi apasă „Scanează acum”.'}</p>
         </section>
       ) : (
         <div className="clip-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))', alignItems: 'stretch' }}>

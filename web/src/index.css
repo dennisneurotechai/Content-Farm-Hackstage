@@ -434,3 +434,20 @@ textarea.input { border-radius: 20px; resize: vertical; line-height: 1.5; }
 .trend-card > :last-child { margin-top: auto; }
 /* Pagina clipului pe telefon: player-ul încape cu tot cu butoanele lui deasupra barei de jos. */
 @media (max-width: 720px) { .player { width: min(100%, calc((100dvh - 330px) * 9 / 16)); margin-left: auto; margin-right: auto; } }
+/* Trenduri, o singură bară (Cristian, 12 dec 23:50): categoriile ca pastile de bifat, căutarea compactă și „Filtre” într-un meniu. */
+.title-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.trend-toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+.cat-chips { display: flex; gap: 8px; flex-wrap: wrap; flex: 1 1 420px; }
+.cat-chip { display: inline-flex; align-items: center; gap: 6px; border: 0; cursor: pointer; padding: 8px 14px; border-radius: 999px; background: var(--surface); color: var(--text-2); font-size: 14px; box-shadow: 0 2px 8px rgba(7, 11, 30, 0.06); }
+.cat-chip.on { background: var(--navy); color: #fff; box-shadow: none; font-weight: 600; }
+.trend-tools { display: flex; gap: 8px; align-items: center; }
+.search.compact { margin: 0; padding: 0 14px; width: 220px; }
+.search.compact input { padding: 10px 0; font-size: 14px; }
+.filter-btn.active { background: rgba(46, 68, 206, 0.1); color: var(--royal); font-weight: 600; }
+.menu-label { padding: 10px 16px 4px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.menu-item.on { font-weight: 600; background: rgba(46, 68, 206, 0.07); }
+@media (max-width: 720px) {
+  .trend-tools { width: 100%; }
+  .search.compact { flex: 1 1 0; width: auto; }
+  .cat-chip { padding: 7px 12px; font-size: 13px; }
+}

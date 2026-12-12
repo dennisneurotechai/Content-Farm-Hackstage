@@ -40,14 +40,14 @@ export default function Documentare() {
 
   return (
     <>
-      {/* Documentarea ține de Trenduri: două file ale aceleiași intrări din meniu */}
-      <div className="seg" style={{ marginBottom: 20 }}><NavLink to="/trenduri" end>Trenduri</NavLink><NavLink to="/documentare" end>Documentare</NavLink></div>
       <div className="title-row">
         <div>
           <h1>Documentare și trend</h1>
           <p>Fișa de referințe pe temă: ce recunoaște publicul, cum îl folosim, ce nu atingem. Apoi formatele care merg acum.</p>
         </div>
         <div className="title-actions">
+          {/* Documentarea ține de Trenduri: filele, pe rândul titlului */}
+          <div className="seg"><NavLink to="/trenduri" end>Trenduri</NavLink><NavLink to="/documentare" end>Documentare</NavLink></div>
           {sheet && sheet.status !== 'approved' && <button type="button" className="btn btn-primary" onClick={() => approve(sheet)}>Aprobă fișa</button>}
           {sheet?.status === 'approved' && <span className="pill pill-green" style={{ fontSize: 14, padding: '8px 14px' }}>Aprobată</span>}
         </div>
