@@ -19,6 +19,7 @@ ale lui engine/; `montage.*`, `publish.*` ale workerului de pe lab.
 
 Secretul Modal `content-farm-supabase` ține toate cheile: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY,
 ANTHROPIC_API_KEY, ELEVENLABS_API_KEY. Variabile opționale în același secret:
+ELEVENLABS_VIDEO_API_KEY (cheia contului ElevenLabs cu Seedance 2.5 deblocat, doar pentru flows/video);
   AUTO_APPROVE=1    storyboard-ul trece direct în producție (poarta de 14:00); fără el, așteaptă `approved`
   QUALITY=draft     toate cadrele pe Veo 3.1 Fast 720p (ieftin); `veo` = Veo 3.1 1080p pe tot; `final` = routerul complet
 
@@ -268,8 +269,9 @@ def route(shot: dict, cast_by_id: dict, quality: str) -> dict:
     speakers = {l.get("avatar_id") for l in shot.get("dialogue") or []}
     if quality == "draft":
         chain, res = ["veo-3.1-fast-generate-001"], "720p"
-    elif quality == "seedance":  # Seedance 2.5 prin Higgsfield pe toate cadrele; Veo scos (Dennis, 17:25)
-        chain, res = ["hf-seedance-2.5"], "1080p"
+    elif quality == "seedance":  # Seedance 2.5: întâi prin contul ElevenLabs al lui Cristi (dacă e cheia), apoi Higgsfield (Dennis, 20:40)
+        chain, res = (["bytedance-seedance-v2.5", "hf-seedance-2.5"] if os.environ.get("ELEVENLABS_VIDEO_API_KEY")
+                      else ["hf-seedance-2.5"]), "1080p"
     elif quality == "veo":  # Veo 3.1 complet pe toate cadrele (Dennis, 14:51)
         chain, res = ["veo-3.1-generate-001", "veo-3.1-fast-generate-001"], "1080p"
     elif shot.get("kind") in ("dialogue", "documentary") or len(shot.get("dialogue") or []) > 1:
@@ -518,7 +520,9 @@ def video_prompt(shot: dict, sb: dict) -> str:
 def el(method: str, path: str, body=None):
     import requests
     r = requests.request(method, f"{EL_API}{path}", json=body, timeout=120,
-                         headers={"xi-api-key": os.environ["ELEVENLABS_API_KEY"], "Content-Type": "application/json"})
+                         headers={"xi-api-key": (os.environ.get("ELEVENLABS_VIDEO_API_KEY") if path.startswith("/flows/video")
+                                                 else None) or os.environ["ELEVENLABS_API_KEY"],
+                                  "Content-Type": "application/json"})
     return r.status_code, (r.json() if r.text and r.headers.get("content-type", "").startswith("application/json")
                            else {"raw": r.text[:300]})
 
