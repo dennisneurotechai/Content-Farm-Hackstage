@@ -16,7 +16,7 @@ Un cadru-cheie sau un video eșuat pune scriptul pe `failed`; brief-ul eșuat pe
 ```bash
 cd ~/Downloads/content-farm-pipeline
 read -s "A?Cheia Anthropic: "; echo; read -s "E?Cheia ElevenLabs: "; echo
-python3 -m modal secret create content-farm-ai ANTHROPIC_API_KEY="$A" ELEVENLABS_API_KEY="$E" AUTO_APPROVE=1 QUALITY=draft
+python3 -m modal secret create content-farm-supabase --force SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... ANTHROPIC_API_KEY="$A" ELEVENLABS_API_KEY="$E" AUTO_APPROVE=1 QUALITY=draft
 unset A E
 python3 -m modal deploy app.py
 ```

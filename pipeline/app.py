@@ -17,8 +17,8 @@ Ce face, la fiecare minut (sau imediat, prin `kick`), mutând fiecare brief / sc
 Joburile `video.generate` sunt ale acestui fișier (WORKER_ID `pipeline-modal`); `keyframe`, `image.*` sunt
 ale lui engine/; `montage.*`, `publish.*` ale workerului de pe lab.
 
-Secrete Modal: `content-farm-supabase` (SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, există deja) și
-`content-farm-ai` (ANTHROPIC_API_KEY, ELEVENLABS_API_KEY). Variabile opționale în `content-farm-ai`:
+Secretul Modal `content-farm-supabase` ține toate cheile: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY,
+ANTHROPIC_API_KEY, ELEVENLABS_API_KEY. Variabile opționale în același secret:
   AUTO_APPROVE=1    storyboard-ul trece direct în producție (poarta de 14:00); fără el, așteaptă `approved`
   QUALITY=draft     toate cadrele pe Veo 3.1 Fast 720p (ieftin); `final` = routerul complet
 
@@ -49,7 +49,7 @@ RATE_USD_PER_S = {
 }
 
 app = modal.App(APP_NAME)
-secrets = [modal.Secret.from_name("content-farm-supabase"), modal.Secret.from_name("content-farm-ai")]
+secrets = [modal.Secret.from_name("content-farm-supabase")]
 image = modal.Image.debian_slim(python_version="3.11").pip_install("requests", "fastapi[standard]")
 
 
