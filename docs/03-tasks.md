@@ -17,7 +17,7 @@ Fiecare task are un cod, un proprietar, ce trebuie să existe când e „gata”
 ## Sâmbătă 10:00–11:00: scheletul
 
 - [x] **S1 (Cristian):** prima migrare cu toate tabelele din `docs/02-plan.md`, bucket-ul `media`, RLS deschis doar pentru echipă. Gata când: toți pot scrie și citi din tabele.
-- [ ] **S2 (Răzvan):** `web/` cu React + Vite + TypeScript, conectat la Supabase, online pe Cloudflare Pages, cu navigarea: Avatare, Brief-uri, Clipuri, Cifre. Gata când: linkul public se deschide.
+- [x] **S2 (Răzvan):** `web/` cu React + Vite + TypeScript, conectat la Supabase, online pe Cloudflare Pages, cu navigarea: Avatare, Brief-uri, Clipuri, Cifre. Gata când: linkul public se deschide.
 - [ ] **S3 (Dennis):** `pipeline/` cu câte un apel reușit la Claude, la ElevenLabs imagine (`flows/image`) și la ElevenLabs video (`flows/video`, cu `aspect_ratio` 9:16), fiecare scris în `jobs` cu costul în credite și în dolari. Gata când: trei rânduri în `jobs` cu status `done`.
 - [ ] **S5 (Dennis):** planșa primului personaj (fictiv, stilul evadare din `docs/04-hero-clip.md`), generată, aprobată și salvată în `avatars`. Gata când: `avatars.sheet_url` completat. Toate cadrele de azi pornesc de la ea. Prima versiune prin ElevenLabs (sigur), ca să nu blocheze poarta de la 14:00.
 - [ ] **S6 (Dennis):** `engine/` rescris după `docs/07-motor-imagini.md`: Z-Image Turbo pe Modal, ia joburile `type='image'`, `provider='engine'` din `jobs`, urcă în `media`, scrie costul; cron la un minut plus endpoint de pornire imediată. Gata când: un job de imagine pus din SQL iese `done` cu imaginea în `media`.
@@ -29,7 +29,7 @@ Fiecare task are un cod, un proprietar, ce trebuie să existe când e „gata”
 - [ ] **A2 (Dennis):** scenariu → imagini → video, cadru cu cadru, în `assets`. Fiecare imagine cu personaj primește planșa ca referință; ciornele pe Veo 3.1 Fast, cadrul aprobat pe modelul ales în testul din prima oră (Kling 4, Seedance 2.5 sau Veo 3.1).
 - [x] **A3 (Cristian):** coada de joburi: un worker ia joburile `queued`, le rulează, actualizează statusul și costul.
 - [x] **A4 (Cristian):** asset-uri → clip montat în `clips`, cu `timeline` completat.
-- [ ] **A5 (Răzvan):** ecranul de brief (formular) și galeria de clipuri cu statusul fiecărui job.
+- [x] **A5 (Răzvan):** ecranul de brief (formular) și galeria de clipuri cu statusul fiecărui job.
 - **Poarta de la 14:00:** un clip pornit din formular și ieșit montat, fără intervenție de mână.
 
 ## Sâmbătă 14:00–18:00: clipul bun
