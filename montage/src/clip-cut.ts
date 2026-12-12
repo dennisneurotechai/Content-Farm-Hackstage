@@ -15,12 +15,12 @@ import type { Speech } from './speech.ts';
 const run = promisify(execFile);
 const ROOT = fileURLToPath(new URL('../', import.meta.url));            // montage/
 
-/** Descarcă un URL (YouTube etc.) cu yt-dlp, cel mult maxHeight, mp4; întoarce calea fișierului. */
+/** Descarcă un URL (YouTube etc.) cu yt-dlp, cel mult maxHeight, H.264 de preferat (se decodează repede la tăiere); întoarce calea fișierului. */
 export async function downloadUrl(url: string, dir: string): Promise<string> {
   const bin = join(ROOT, '.venv/bin/yt-dlp');
   if (!existsSync(bin)) throw new Error('lipsește yt-dlp în montage/.venv: rulează bash montage/py/setup.sh');
   const h = CLIPPING.maxHeight;
-  await run(bin, ['--no-playlist', '--no-progress', '-f', `bv*[height<=${h}][ext=mp4]+ba[ext=m4a]/b[height<=${h}][ext=mp4]/bv*[height<=${h}]+ba/b`,
+  await run(bin, ['--no-playlist', '--no-progress', '--js-runtimes', `node:${process.execPath}`, '-f',   // YouTube cere un runtime JS: Node-ul workerului `bv*[height<=${h}][vcodec^=avc1]+ba[ext=m4a]/bv*[height<=${h}][ext=mp4]+ba[ext=m4a]/b[height<=${h}][ext=mp4]/bv*[height<=${h}]+ba/b`,
     '--merge-output-format', 'mp4', '-o', join(dir, 'episod.%(ext)s'), '--', url], { timeout: CLIPPING.transcribeTimeoutMs, maxBuffer: 64 * 1024 * 1024 });
   const f = readdirSync(dir).find((x) => x.startsWith('episod.') && !x.endsWith('.part'));
   if (!f) throw new Error(`yt-dlp n-a produs niciun fișier pentru ${url}`);
