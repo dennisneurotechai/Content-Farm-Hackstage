@@ -107,6 +107,26 @@ export default function Storyboard() {
             </div>
           </div>
 
+          <details className="card tight" style={{ marginBottom: 20 }} open={draft}>
+            <summary style={{ cursor: 'pointer', fontSize: 17, fontWeight: 600 }}>Brief creativ</summary>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12, marginTop: 14 }}>
+              {[
+                ['Ideea de la om', brief?.subject],
+                ['Scopul', brief ? (brief.goal === 'tickets' ? 'Vânzare de bilete' : 'Lansare de piesă') + (brief.theme ? ` · tema: ${brief.theme}` : '') : null],
+                ['Cârligul, primele 2 s', sb?.hook],
+                ['Limbajul vizual', sb?.visual_language ? [sb.visual_language.palette, sb.visual_language.light, sb.visual_language.film].filter(Boolean).join(' · ') : null],
+                ['Muzica', sb?.music?.asset ? `${sb.music.asset.split('/').pop()}${sb.music.drop_at_shot ? ` · drop pe cadrul ${sb.music.drop_at_shot}` : ''}` : 'Fără piesă în storyboard'],
+                ['CTA', sb?.cta?.text ? `${sb.cta.text}${sb.cta.url ? ` · ${sb.cta.url}` : ''}` : null],
+              ].filter(([, v]) => v).map(([k, v]) => (
+                <div key={k as string} className="soft" style={{ padding: '12px 16px' }}>
+                  <div className="muted" style={{ fontSize: 12, fontWeight: 600 }}>{k}</div>
+                  <div style={{ fontSize: 14, marginTop: 4, lineHeight: 1.45 }}>{v}</div>
+                </div>
+              ))}
+            </div>
+            <p className="muted small" style={{ marginTop: 10 }}>Scris de Claude din ideea ta; prompturile tehnice nu apar aici.</p>
+          </details>
+
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             {shots.map((s) => {
               const p = prog.get(s.index)

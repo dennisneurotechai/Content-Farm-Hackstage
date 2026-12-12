@@ -43,6 +43,7 @@ export type Job = {
   cost_credits: number | null
   script_id: string | null
   clip_id: string | null
+  avatar_id: string | null
   attempts: number
   max_attempts: number
   created_at: string
@@ -159,6 +160,7 @@ export type Shot = {
 export type Storyboard = {
   title?: string
   hook?: string
+  visual_language?: { palette?: string; film?: string; lenses?: string; light?: string }
   duration_s?: number
   shots?: Shot[]
   music?: { asset?: string; drop_at_shot?: number }

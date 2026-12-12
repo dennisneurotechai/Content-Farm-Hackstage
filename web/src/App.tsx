@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './lib/auth'
 import Shell from './components/Shell'
+import { NotifyProvider } from './lib/notify'
 import Login from './pages/Login'
 import BriefNou from './pages/BriefNou'
 import Briefuri from './pages/Briefuri'
@@ -11,6 +12,10 @@ import Avatare from './pages/Avatare'
 import AvatarNou from './pages/AvatarNou'
 import AvatarFisa from './pages/AvatarFisa'
 import Cifre from './pages/Cifre'
+import Joburi from './pages/Joburi'
+import Job from './pages/Job'
+import Setari from './pages/Setari'
+import Documentare from './pages/Documentare'
 
 // Toate rutele cer login: RLS deschide datele doar pentru `authenticated`.
 export default function App() {
@@ -21,7 +26,7 @@ export default function App() {
 
   return (
     <Routes>
-      <Route element={<Shell />}>
+      <Route element={<NotifyProvider><Shell /></NotifyProvider>}>
         <Route index element={<Navigate to="/briefuri" replace />} />
         <Route path="/briefuri" element={<Briefuri />} />
         <Route path="/briefuri/nou" element={<BriefNou />} />
@@ -32,6 +37,10 @@ export default function App() {
         <Route path="/avatare/nou" element={<AvatarNou />} />
         <Route path="/avatare/:id" element={<AvatarFisa />} />
         <Route path="/cifre" element={<Cifre />} />
+        <Route path="/joburi" element={<Joburi />} />
+        <Route path="/joburi/:id" element={<Job />} />
+        <Route path="/setari" element={<Setari />} />
+        <Route path="/documentare" element={<Documentare />} />
         <Route path="*" element={<Navigate to="/briefuri" replace />} />
       </Route>
     </Routes>

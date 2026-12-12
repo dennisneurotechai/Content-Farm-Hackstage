@@ -207,3 +207,28 @@ textarea.input { border-radius: 20px; resize: vertical; line-height: 1.5; }
 .row-line { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
 .row-line:first-child { border-top: 0; }
 @media (max-width: 720px) { .player { width: 100%; } }
+
+/* Clopoțel, meniuri, mesaje scurte */
+.icon-btn { position: relative; width: 40px; height: 40px; border: 0; cursor: pointer; border-radius: 999px; background: var(--surface); box-shadow: 0 2px 8px rgba(7, 11, 30, 0.06); display: flex; align-items: center; justify-content: center; color: var(--text); }
+.badge { position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--royal); color: #fff; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+.menu-back { position: fixed; inset: 0; z-index: 40; background: rgba(245, 245, 247, 0.5); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); animation: fade 0.2s ease; }
+.menu { position: absolute; top: calc(100% + 10px); right: 0; z-index: 41; background: rgba(255, 255, 255, 0.97); backdrop-filter: blur(24px); border-radius: 22px; padding: 8px; box-shadow: 0 20px 56px rgba(7, 11, 30, 0.24); display: flex; flex-direction: column; gap: 2px; animation: rise 0.2s ease; }
+.menu-item { border: 0; cursor: pointer; text-align: left; padding: 10px 12px; border-radius: 14px; background: transparent; font-size: 15px; color: var(--text); }
+.menu-item:hover { background: rgba(7, 11, 30, 0.04); }
+.notes-panel { width: 400px; padding: 14px; }
+.notes-list { display: flex; flex-direction: column; gap: 2px; max-height: 60vh; overflow-y: auto; }
+.note { border: 0; cursor: pointer; display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 18px; background: transparent; color: var(--text); }
+.note:hover { background: rgba(46, 68, 206, 0.05); }
+.note-ic { flex-shrink: 0; width: 36px; height: 36px; border-radius: 999px; display: flex; align-items: center; justify-content: center; }
+.toasts { position: fixed; left: 24px; bottom: 24px; z-index: 45; width: 380px; max-width: calc(100vw - 32px); display: flex; flex-direction: column; gap: 10px; }
+.toast { display: flex; gap: 12px; align-items: center; padding: 12px 12px 12px 14px; border-radius: 22px; background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(20px); box-shadow: 0 12px 36px rgba(7, 11, 30, 0.18); animation: rise 0.25s ease; }
+@media (max-width: 720px) {
+  .notes-panel { position: fixed; left: 12px; right: 12px; top: 64px; width: auto; }
+  .toasts { left: 16px; bottom: 100px; }
+}
+
+/* Comutator */
+.switch { position: relative; flex-shrink: 0; width: 51px; height: 31px; border: 0; cursor: pointer; border-radius: 999px; background: rgba(7, 11, 30, 0.14); transition: background 0.2s; padding: 0; }
+.switch span { position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 999px; background: #fff; box-shadow: 0 2px 6px rgba(7, 11, 30, 0.2); transition: transform 0.2s; }
+.switch[data-on='true'] { background: var(--royal); }
+.switch[data-on='true'] span { transform: translateX(20px); }

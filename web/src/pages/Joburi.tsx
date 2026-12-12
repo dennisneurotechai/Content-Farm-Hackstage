@@ -1,0 +1,103 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { supabase } from '../lib/supabase'
+import { JOB_STATUS, duration, jobLabel, modelLabel, money, when, type Job } from '../lib/data'
+
+const PAGE = 25
+type SortKey = 'created_at' | 'cost_usd' | 'status' | 'type'
+
+// Tabelul de joburi (docs/design/ecrane/Tabele.dc.html): filtru, căutare, sortare, pagini; un rând deschide detaliul.
+export default function Joburi() {
+  const [rows, setRows] = useState<Job[] | null>(null)
+  const [total, setTotal] = useState(0)
+  const [page, setPage] = useState(0)
+  const [status, setStatus] = useState<'all' | Job['status']>('all')
+  const [q, setQ] = useState('')
+  const [sort, setSort] = useState<{ key: SortKey; asc: boolean }>({ key: 'created_at', asc: false })
+
+  useEffect(() => {
+    if (!supabase) return
+    const sb = supabase
+    async function load() {
+      let query = sb.from('jobs').select('*', { count: 'exact' })
+      if (status !== 'all') query = query.eq('status', status)
+      if (q.trim()) query = query.ilike('type', `%${q.trim()}%`)
+      const { data, count } = await query.order(sort.key, { ascending: sort.asc, nullsFirst: false }).range(page * PAGE, page * PAGE + PAGE - 1)
+      setRows((data as Job[]) ?? [])
+      setTotal(count ?? 0)
+    }
+    load()
+    const ch = sb.channel('joburi').on('postgres_changes', { event: '*', schema: 'public', table: 'jobs' }, () => load()).subscribe()
+    return () => { sb.removeChannel(ch) }
+  }, [page, status, q, sort])
+
+  const pages = Math.max(1, Math.ceil(total / PAGE))
+  const th = (label: string, key: SortKey, cls = '') => (
+    <th scope="col" className={cls}>
+      <button type="button" onClick={() => { setPage(0); setSort({ key, asc: sort.key === key ? !sort.asc : false }) }}
+        style={{ border: 0, background: 'transparent', cursor: 'pointer', font: 'inherit', color: sort.key === key ? 'var(--text)' : 'inherit', padding: 0 }}>
+        {label}{sort.key === key ? (sort.asc ? ' ↑' : ' ↓') : ''}
+      </button>
+    </th>
+  )
+
+  return (
+    <>
+      <div className="title-row">
+        <div>
+          <h1>Joburile</h1>
+          <p>Tot ce a rulat: pasul, modelul, încercările, durata și costul măsurat. Se actualizează singur.</p>
+        </div>
+      </div>
+
+      <section className="card" style={{ padding: '20px 8px 8px' }}>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '0 16px 12px', flexWrap: 'wrap' }}>
+          <div className="seg">
+            {([['all', 'Toate'], ['running', 'Rulează'], ['queued', 'În coadă'], ['failed', 'Eșuate'], ['done', 'Gata']] as [typeof status, string][]).map(([k, l]) => (
+              <button key={k} type="button" className={status === k ? 'on' : ''} onClick={() => { setPage(0); setStatus(k) }}>{l}</button>
+            ))}
+          </div>
+          <span className="spacer" />
+          <input className="input" type="search" aria-label="Caută după tip" placeholder="Caută după tip" value={q} onChange={(e) => { setPage(0); setQ(e.target.value) }} style={{ maxWidth: 240, padding: '10px 16px' }} />
+        </div>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                {th('Pasul', 'type')}
+                <th scope="col" className="hide-mobile">Model</th>
+                {th('Status', 'status')}
+                <th scope="col" className="num hide-mobile">Încercări</th>
+                <th scope="col" className="num hide-mobile">Durată</th>
+                {th('Cost', 'cost_usd', 'num')}
+                {th('Când', 'created_at', 'hide-mobile')}
+              </tr>
+            </thead>
+            <tbody>
+              {(rows ?? []).map((j) => {
+                const [l, t] = JOB_STATUS[j.status]
+                return (
+                  <tr key={j.id}>
+                    <th scope="row"><Link to={`/joburi/${j.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>{jobLabel(j)}</Link></th>
+                    <td className="muted hide-mobile">{j.model ? modelLabel(j.model) : j.provider ?? '–'}</td>
+                    <td><span className={`pill pill-${t}`}>{l}</span></td>
+                    <td className="num hide-mobile">{j.attempts} din {j.max_attempts}</td>
+                    <td className="num hide-mobile">{duration(j.started_at, j.finished_at)}</td>
+                    <td className="num">{money(j.cost_usd)}</td>
+                    <td className="muted hide-mobile">{when(j.created_at)}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+        {rows && rows.length === 0 && <p className="muted" style={{ padding: '12px 16px 20px' }}>Niciun job cu filtrul ăsta.</p>}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 16px 6px', fontSize: 13 }} className="muted">
+          <span style={{ flexGrow: 1 }}>{total} joburi · pagina {page + 1} din {pages}</span>
+          <button type="button" className="btn btn-secondary btn-sm" disabled={page === 0} onClick={() => setPage(page - 1)}>Înapoi</button>
+          <button type="button" className="btn btn-secondary btn-sm" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>Înainte</button>
+        </div>
+      </section>
+    </>
+  )
+}

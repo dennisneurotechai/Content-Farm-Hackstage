@@ -101,7 +101,7 @@ export default function Clipuri() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '0 16px 12px' }}>
           <div style={{ flexGrow: 1 }}>
             <h2>Joburile</h2>
-            <div className="muted small" style={{ marginTop: 2 }}>Ultimele 25 · se actualizează singur</div>
+            <div className="muted small" style={{ marginTop: 2 }}>Ultimele 25 · se actualizează singur · <Link to="/joburi">toate joburile</Link></div>
           </div>
           <span style={{ fontSize: 14 }} className="muted">Cost <b style={{ color: 'var(--text)' }}>{money(total)}</b></span>
         </div>
@@ -125,7 +125,7 @@ export default function Clipuri() {
                   const [label, tone] = JOB_STATUS[j.status]
                   return (
                     <tr key={j.id}>
-                      <th scope="row">{jobLabel(j)}</th>
+                      <th scope="row"><Link to={`/joburi/${j.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>{jobLabel(j)}</Link></th>
                       <td className="muted">{j.model ? modelLabel(j.model) : j.provider ?? '–'}</td>
                       <td>
                         <span className={`pill pill-${tone}`} title={j.error ?? undefined}>{label}{j.status === 'failed' || j.attempts > 1 ? ` · ${j.attempts}/${j.max_attempts}` : ''}</span>
