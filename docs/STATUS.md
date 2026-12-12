@@ -13,6 +13,7 @@ Format pentru jurnal: `- Sâm 11:42 · Cristian · ce s-a schimbat · ce înseam
 
 ## Jurnal
 
+- Sâm 13:15 · Dennis · task-uri noi pentru Cristian în `docs/03-tasks.md`: M2b montajul regizat (`cut_in`), M2c drop și beat automat, M1b vederea `script_progress`, D1b editările fără generare, M3b prima publicare la 18:00 · Cristian: ordinea propusă M1b, M2b, M2c, M3b, D1b
 - Sâm 13:12 · Dennis · `pipeline/` publicat pe Modal și testat: brief → storyboard de 7 cadre (~2,94 $ video estimat) în 2 minute; reparat: `tool_choice` auto pentru Opus 5.5 și `avatar_ids` doar id-uri reale (personajele fără fișă au doar descriere) · nimic de făcut pentru ceilalți
 - Sâm 15:10 · Cristian · bifate B3, B6, C1 în `docs/03-tasks.md` (erau gata, nebifate) · nimic nou pentru ceilalți
 - Sâm 12:45 · Dennis · Kling nu e în API-ul ElevenLabs (`flows/video` are doar Seedance 2 / 2 Fast / 2 Mini / 2.5, Veo 3.1 / Fast, Creatify): cadrele simple trec pe Seedance 2 Fast, cu Veo Fast ca rezervă · Răzvan: în Storyboard nu mai apare Kling ca model
