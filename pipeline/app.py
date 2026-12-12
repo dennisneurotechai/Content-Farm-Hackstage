@@ -146,6 +146,7 @@ REALISMUL (docs/11-realism.md) pentru `image_prompt`, în engleză, ca descriere
 Replicile, textul pe ecran și CTA-ul sunt în limba brief-ului (implicit română), scurte, naturale, cu diacritice corecte.
 `kind`: ambient (fără personaj care vorbește), action, dialogue (o replică sau mai multe), documentary (narațiune).
 Lecțiile primului clip (13:35):
+- Personajele din distribuție (cu `avatar_id`) sunt oameni reali, cu acord: în `characters` folosești ca `id` chiar `avatar_id`-ul lor și numele lor, iar `look` descrie doar ce poartă și starea lor în poveste (haine, murdărie, rupturi), nu fața, vârsta sau corpul; identitatea vine din poza lor de referință. În `image_prompt` îi numești „the man from the reference photo (Nume)” și copiezi doar hainele.
 - Personajele trebuie să arate la fel în toate cadrele: în `characters` scrii o singură dată, în engleză, aspectul fix al fiecărui personaj (față, vârstă, păr, barbă, ochelari, corp, tatuaje) și hainele lui, iar în fiecare `image_prompt` în care apare îl copiezi CUVÂNT CU CUVÂNT. Hainele se schimbă doar dacă povestea o cere (murdărie, rupturi) și scrii explicit ce s-a schimbat.
 - Un singur vorbitor pe cadru și cel mult o replică de 2–7 cuvinte; dialogul se face cu shot / reverse shot, nu cu doi oameni care vorbesc în același cadru.
 - `on_screen_text` doar pe cârlig și pe ultimul cadru, cel mult 6 cuvinte; nu scrii niciodată eticheta AI (montajul o pune singur) și nu folosești emoji.
@@ -275,6 +276,11 @@ def handle_new_briefs(quality: str, auto: bool, log: list):
                      "prezenta": c.get("presence")} for c in cast_in if c.get("avatar_id")]
             sb, cost, usage = claude_storyboard(brief, cast, list_music())
             cast_by_id = {c["avatar_id"]: c for c in cast}
+            by_name = {(c.get("name") or "").strip().lower(): c["avatar_id"] for c in cast}
+            for ch in sb.get("characters") or []:
+                aid = ch["id"] if ch.get("id") in cast_by_id else by_name.get((ch.get("name") or "").strip().lower())
+                if aid:
+                    ch["avatar_id"] = aid  # artist real: identitatea vine din poza lui, nu din descriere
             for i, shot in enumerate(sb["shots"], 1):
                 shot["index"] = i
                 shot["avatar_ids"] = [a for a in real_ids(shot.get("avatar_ids")) if a in cast_by_id]
@@ -326,7 +332,7 @@ def handle_approved_scripts(auto: bool, log: list):
                  "input": {"prompt": CHAR_PROMPT.format(look=c["look"]), "width": KEYFRAME_W, "height": KEYFRAME_H,
                            "seed": 4242 + i, "finish": 0.3, "role": "character", "character_id": c["id"],
                            "out_path": f"scripts/{script['id']}/characters/{c['id']}.jpg"}}
-                for i, c in enumerate(chars) if c.get("look")]
+                for i, c in enumerate(chars) if c.get("look") and not c.get("avatar_id")]
         if rows:
             db("POST", "jobs", body=rows, prefer="return=minimal")
             kick_engine()
@@ -344,18 +350,23 @@ def handle_character_scripts(log: list):
         sb = script["storyboard"]
         portraits = {j["input"]["character_id"]: j["output"]["path"] for j in cjobs if j["status"] == "done"}
         looks = {c["id"]: c for c in sb.get("characters") or []}
-        ids = sorted({a for s in sb["shots"] for a in real_ids(s.get("avatar_ids"))})
-        sheets = {a["id"]: a.get("sheet_url") for a in db("GET", "avatars", {
-            "id": f"in.({','.join(ids)})", "select": "id,sheet_url"})} if ids else {}
+        ids = sorted({a for s in sb["shots"] for a in real_ids(s.get("avatar_ids"))}
+                     | {c["avatar_id"] for c in looks.values() if c.get("avatar_id")})
+        avs = {a["id"]: a for a in db("GET", "avatars", {
+            "id": f"in.({','.join(ids)})", "select": "id,name,sheet_url"})} if ids else {}
         rows = []
         for s in sb["shots"]:
-            names, refs = [], []
-            for a in real_ids(s.get("avatar_ids")):
-                if sheets.get(a):
-                    refs.append(sheets[a]); names.append("the person")
+            names, refs, seen = [], [], set()
+            people = [(a, avs.get(a, {}).get("name") or "the person") for a in real_ids(s.get("avatar_ids"))]
             for c in shot_chars(s, looks):
-                if portraits.get(c):
-                    refs.append(portraits[c]); names.append(looks[c].get("name") or c)
+                if looks[c].get("avatar_id"):
+                    people.append((looks[c]["avatar_id"], looks[c].get("name") or c))
+                elif portraits.get(c) and c not in seen:
+                    seen.add(c); refs.append(portraits[c]); names.append(looks[c].get("name") or c)
+            for a, n in people:
+                if a not in seen and avs.get(a, {}).get("sheet_url"):
+                    seen.add(a); refs.append(avs[a]["sheet_url"]); names.append(n)
+            refs, names = refs[:3], names[:3]  # Qwen-Image-Edit: cel mult 3 referințe
             prompt = s["image_prompt"]
             if refs:
                 keep = "; ".join(f"image {i + 1} is {n}" for i, n in enumerate(names))
