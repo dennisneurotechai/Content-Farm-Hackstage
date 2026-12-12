@@ -16,7 +16,7 @@ test('assText: acoladele scoase, backslash dublat, rând nou ca \\N, diacriticel
 
 test('buildAss: câte un eveniment pe subtitrare, text pe ecran și etichetă, cu stilul potrivit', () => {
   const tl = buildTimeline({ shots: [{ index: 1, dialogue: [{ line: 'Planul e pe mine.' }], on_screen_text: 'EVADAREA' }, { index: 2 }] },
-    [{ shot_index: 1, src: 'a', duration_s: 3, has_audio: true }, { shot_index: 2, src: 'b', duration_s: 2, has_audio: true }]);
+    [{ shot_index: 1, src: 'a', duration_s: 3.3, has_audio: true }, { shot_index: 2, src: 'b', duration_s: 2.3, has_audio: true }]);   // 0,3 s sărite
   const ass = buildAss(tl)!;
   assert.match(ass, /PlayResX: 1080/); assert.match(ass, /PlayResY: 1920/);
   assert.match(ass, /Dialogue: 0,0:00:00.00,0:00:03.00,Sub,,0,0,0,,Planul e pe mine\./);

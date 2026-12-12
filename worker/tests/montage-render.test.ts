@@ -57,7 +57,7 @@ describe('montage.render', () => {
     ]);
     const r = await montageRender(store, WORK)(job({ script_id: 's', variant: 'B' }));
     expect(r.costUsd).toBe(0);
-    expect(r.output).toMatchObject({ clip_id: 'clip-1', video_url: 'clips/clip-1/B.mp4', shots: 2, music: true, duration_s: 4 });
+    expect(r.output).toMatchObject({ clip_id: 'clip-1', video_url: 'clips/clip-1/B.mp4', shots: 2, music: true, duration_s: 3.7 });   // a.mp4 are 2 s: fără primele 0,3 s rămân 1,7
     expect(calls.clips).toEqual(['s:B']);
     expect(calls.updates).toEqual([{ clipId: 'clip-1', video_url: 'clips/clip-1/B.mp4' }]);
     const v = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'json',

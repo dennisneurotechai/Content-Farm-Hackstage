@@ -47,14 +47,16 @@ export function buildFfmpegArgs(tl: Timeline, local: Record<string, string>, out
     ? `[sil]${aud.map(({ i }) => `[a${i}]`).join('')}amix=inputs=${aud.length + 1}:duration=first:normalize=0[ac]`
     : `[sil]anull[ac]`);
 
-  // Muzica: din in_s, buclă dacă e mai scurtă, sub voce, cu fade la final
+  // Muzica: din in_s, buclă dacă e mai scurtă, sub voce, cu fade la final și liniște înainte de smash
   let aOut = '[ac]';
   if (music?.src) {
     const m = video.length;
     args.push('-stream_loop', '-1', '-ss', String(music.in_s ?? 0), '-i', path(music.src));
     const fadeAt = Math.max(0, tl.duration_s - MUSIC_FADE_OUT_S);
     f.push(`[${m}:a]${AFMT},atrim=duration=${tl.duration_s},asetpts=PTS-STARTPTS,volume=${music.gain_db ?? 0}dB,` +
-      `afade=t=out:st=${fadeAt}:d=${MUSIC_FADE_OUT_S}[mus]`);
+      `afade=t=out:st=${fadeAt}:d=${MUSIC_FADE_OUT_S}` +
+      // liniștea dinaintea unui smash (timeline.ts): muzica tace exact în intervalele mute
+      (music.mute ?? []).map(([a, b]) => `,volume=enable='between(t,${a},${b})':volume=0`).join('') + '[mus]');
     f.push(`[ac][mus]amix=inputs=2:duration=first:normalize=0[amix]`);
     aOut = '[amix]';
   }

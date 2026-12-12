@@ -17,12 +17,12 @@ const ff = (...a: string[]) => execFileSync('ffmpeg', ['-hide_banner', '-logleve
 const sample = () => buildTimeline(
   { shots: [{ index: 1, duration_s: 3, on_screen_text: 'EVADAREA & co' }, { index: 2, duration_s: 3, cut_in: { type: 'j_cut' }, dialogue: [{ line: 'La mare.' }] }],
     music: { drop_at_shot: 2, drop_s: 10 } },
-  [{ shot_index: 1, src: 'scripts/x/shot-1/v.mp4', duration_s: 3, has_audio: true }, { shot_index: 2, src: 'scripts/x/shot-2/v.mp4', duration_s: 3, has_audio: true }],
+  [{ shot_index: 1, src: 'scripts/x/shot-1/v.mp4', duration_s: 3.3, has_audio: true }, { shot_index: 2, src: 'scripts/x/shot-2/v.mp4', duration_s: 3.3, has_audio: true }],
   'music/piesa.mp3', 60);
 
 const FILES = {
-  'scripts/x/shot-1/v.mp4': { name: 'cadru-1.mp4', duration_s: 3, video: true, audio: true },
-  'scripts/x/shot-2/v.mp4': { name: 'cadru-2.mp4', duration_s: 3, video: true, audio: true },
+  'scripts/x/shot-1/v.mp4': { name: 'cadru-1.mp4', duration_s: 3.3, video: true, audio: true },
+  'scripts/x/shot-2/v.mp4': { name: 'cadru-2.mp4', duration_s: 3.3, video: true, audio: true },
   'music/piesa.mp3': { name: 'muzica.mp3', duration_s: 60, video: false, audio: true },
   'overlay:t': { name: 'text-1.png', duration_s: 3, video: true, audio: false, still: true },
 };
@@ -33,11 +33,11 @@ test('xmeml: cadre pe V1, textul pe V2, sunetul decalat de J-cut pe A1, muzica c
   assert.match(xml, /^<\?xml version="1.0" encoding="UTF-8"\?>\n<!DOCTYPE xmeml>\n<xmeml version="4">/);
   assert.match(xml, /<name>Evadare &lt;A&gt;<\/name><duration>165<\/duration>/);           // 5,5 s × 30
   const [v, a] = xml.split('<audio><numOutputChannels>');
-  // V1: cadrul 2 începe la 90, intră în sursă la 15 (0,5 s tăiate de J-cut), ține 75 de cadre
-  assert.match(v, /<start>90<\/start><end>165<\/end><in>15<\/in><out>90<\/out>/);
+  // V1: cadrul 2 începe la 90, intră în sursă la 24 (0,3 s sărite + 0,5 s tăiate de J-cut), ține 75 de cadre
+  assert.match(v, /<start>90<\/start><end>165<\/end><in>24<\/in><out>99<\/out>/);
   assert.equal((v.match(/<track>/g) ?? []).length, 2);
-  // A1: sunetul cadrului 2 intră la 75 (cu 0,5 s înainte), din sursa de la 0
-  assert.match(a, /<start>75<\/start><end>165<\/end><in>0<\/in><out>90<\/out>/);
+  // A1: sunetul cadrului 2 intră la 75 (cu 0,5 s înainte), din sursa de la 9 (0,3 s)
+  assert.match(a, /<start>75<\/start><end>165<\/end><in>9<\/in><out>99<\/out>/);
   // A2: muzica de la 10 s - 3 s = 7 s (drop pe cadrul 2), nivelul -14 dB
   assert.match(a, new RegExp(`<in>210</in><out>375</out>.*<value>${dbToLevel(-14)}</value>`));
   // fiecare fișier descris o singură dată (pathurl relativ la media/), apoi doar referit

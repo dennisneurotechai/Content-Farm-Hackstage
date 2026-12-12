@@ -12,7 +12,7 @@ const sb: Storyboard = {
     { index: 3, duration_s: 2, on_screen_text: 'Final' },
   ],
 };
-const media = [1, 2, 3].map((i) => ({ shot_index: i, src: `s${i}.mp4`, duration_s: 2, has_audio: true }));
+const media = [1, 2, 3].map((i) => ({ shot_index: i, src: `s${i}.mp4`, duration_s: 2.3, has_audio: true }));   // 2 s după primele 0,3 s sărite
 
 test('alt hook: shot_order mută cadrul 3 în față, hook_text pe el; originalul rămâne neatins', () => {
   const v = applyOverrides(sb, { shot_order: [3, 1, 2], hook_text: 'Nu o să crezi cum a ieșit' });

@@ -1,11 +1,12 @@
 // Handlerul jobului montage.render (M2), contractul din docs/02-plan.md:
 // input { script_id, variant?, overrides? } → aplică overrides-urile variantei (alt hook, text, sunet), descarcă cadrele video (și muzica) ale scriptului,
-// face timeline-ul, randează MP4 1080x1920, îl urcă în media/clips/<clip_id>/<variant>.mp4
+// analizează piesa (beat-uri, drop), face timeline-ul regizat (docs/12-regie.md §5), randează MP4 1080x1920, îl urcă în media/clips/<clip_id>/<variant>.mp4
 // și scrie video_url + timeline în clips. Cost zero (rulează pe lab).
 import { mkdir, rm, stat } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { buildTimeline, type ShotMedia } from '../../../montage/src/timeline.ts';
 import { probe } from '../../../montage/src/probe.ts';
+import { analyzeMusic, type MusicInfo } from '../../../montage/src/music.ts';
 import { render } from '../../../montage/src/render.ts';
 import { MAX_UPLOAD_BYTES } from '../../../montage/src/constants.ts';
 import { applyOverrides, parseOverrides } from '../../../montage/src/variants.ts';
@@ -54,15 +55,15 @@ export function montageRender(store: MontageStore, tmpRoot: string): Handler {
       // muzica: overrides.music (null = fără), altfel asset kind='music' fără shot_index (cel mai nou), altfel storyboard.music.asset
       const musicRow = assets.filter((a) => a.kind === 'music' && a.shot_index === null).sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
       const musicSrc = 'music' in overrides ? overrides.music ?? undefined : musicRow?.url ?? sb.music?.asset;
-      let musicDur: number | undefined;
+      let musicInfo: MusicInfo | undefined;
       if (musicSrc) {
         const file = join(dir, `music${extname(musicSrc.split('?')[0]) || '.mp3'}`);
         await store.download(musicSrc, file);
-        musicDur = (await probe(file)).duration_s;
+        musicInfo = await analyzeMusic(file);                            // beat-urile și drop-ul, pentru tăieturi
         local[musicSrc] = file;
       }
 
-      const timeline = buildTimeline(sb, media, musicSrc, musicDur);
+      const timeline = buildTimeline(sb, media, musicSrc, musicInfo);
       if (Object.keys(overrides).length) timeline.overrides = { ...overrides };
       const clipId = await store.findOrCreateClip(scriptId, variant);
       const out = join(dir, 'out.mp4');
@@ -74,7 +75,8 @@ export function montageRender(store: MontageStore, tmpRoot: string): Handler {
       await store.upload(path, out, 'video/mp4');
       await store.updateClip(clipId, { video_url: path, timeline });
       return {
-        output: { clip_id: clipId, variant, video_url: path, duration_s: timeline.duration_s, size_bytes: size, shots: timeline.tracks[0].items.length, music: !!musicSrc },
+        output: { clip_id: clipId, variant, video_url: path, duration_s: timeline.duration_s, size_bytes: size, shots: timeline.tracks[0].items.length, music: !!musicSrc,
+          ...(musicInfo && { bpm: musicInfo.bpm ?? null, drop_s: musicInfo.drop_s ?? null, music_in_s: timeline.tracks.find((t) => t.kind === 'music')?.items[0]?.in_s ?? null }) },
         costUsd: 0,                                                      // FFmpeg pe lab
       };
     } finally {

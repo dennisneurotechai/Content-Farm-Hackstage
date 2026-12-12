@@ -45,11 +45,13 @@ export const TEXT_STYLES = {
 export const TIMELINE_VERSION = 1;
 
 /**
- * Tăieturile cu sunet decalat (docs/12-regie.md, secțiunea 5), după shot.cut_in.type:
- * j_cut: sunetul cadrului nou începe cu jCutS înaintea imaginii lui; l_cut: sunetul cadrului vechi continuă lCutS peste cel nou.
- * hard, on_action, match, smash, jump, insert: tăietură simplă. Fără fade-uri decorative.
+ * Regia tăieturilor (docs/12-regie.md, secțiunea 5), după shot.cut_in.type:
+ * j_cut: sunetul cadrului nou începe cu jCutS înaintea imaginii lui; l_cut: sunetul cadrului vechi continuă lCutS peste cel nou;
+ * smash: tăietură seacă, cu smashSilenceS de liniște (sunet și muzică) chiar înainte, apoi drop-ul;
+ * hard, on_action, match, jump, insert: tăietură simplă. Fără fade-uri decorative.
+ * headSkipS: primele fracțiuni din fiecare video se sar (modelele pornesc static); beatSnapS: cât se poate muta o tăietură spre beat.
  */
-export const TRANSITIONS = { jCutS: 0.5, lCutS: 0.6, minShotS: 1 } as const;
+export const TRANSITIONS = { jCutS: 0.5, lCutS: 0.6, minShotS: 1, headSkipS: 0.3, smashSilenceS: 0.2, beatSnapS: 0.25 } as const;
 
 /** Exportul pentru Premiere (premiere.ts, xmeml.ts): XML Final Cut Pro 7, cu media într-un folder alăturat. */
 export const PREMIERE = {
@@ -59,3 +61,11 @@ export const PREMIERE = {
   srtName: 'subtitrari.srt',       // subtitrările și ca fișier SRT (Premiere le importă ca Captions)
   readmeName: 'CITESTE.txt',
 } as const;
+
+/**
+ * Analiza piesei (music.ts): beat-urile și drop-ul, găsite automat.
+ * Semnalul decodat mono la `rate`, în ferestre de `win` eșantioane, pas `hop`; tempo căutat între bpmMin și bpmMax.
+ * Drop-ul = beat-ul după care energia (mai ales basul) crește cel mai mult, comparând dropWindowS înainte și după;
+ * sub minDropDb diferență nu se consideră drop (piesa rămâne de la începutul ales de storyboard).
+ */
+export const MUSIC_ANALYSIS = { rate: 22050, hop: 256, win: 1024, bpmMin: 70, bpmMax: 180, bassHz: 150, dropWindowS: 4, minDropDb: 3 } as const;
