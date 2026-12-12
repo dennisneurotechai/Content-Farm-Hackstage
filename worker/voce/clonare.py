@@ -6,12 +6,15 @@ Cine îl rulează: Cristian / Claude, cu venv-ul din worker/tmp/voce (gitignored
 Ce atinge: ElevenLabs (voices/add, text-to-speech), bucket-ul public `media` din Supabase (fișierul de comparație),
 avatars.voice_id pentru Selly (doar cu ARG --salveaza-avatar). Scrie cmp/ și clona.json. Cheile vin din worker/.env.
 """
-import json, subprocess, sys
+import json, os, subprocess, sys
 from pathlib import Path
 import numpy as np, requests
 
 D = Path(__file__).resolve().parents[1] / "tmp" / "voce"   # datele (audio, transcrieri, replici) stau în worker/tmp/voce, gitignored
 API = "https://api.elevenlabs.io/v1"
+# Ce cheie ElevenLabs folosește (numele variabilei din worker/.env): implicit contul din .env;
+# ELEVEN_KEY_VAR=ELEVENLABS_API_KEY_CRISTIAN clonează pe contul lui Cristian (cristian@iosub.ro)
+CHEIE = os.environ.get("ELEVEN_KEY_VAR", "ELEVENLABS_API_KEY")
 NUME = "Selly (HackStage, acord la eveniment 12 dec)"
 DESCRIERE = "Clonă instant din clipuri publice de pe canalul lui Selly; acord complet dat la eveniment (avatars.consent), doar pentru demo HackStage și conturile de test."
 # Frazele cu mult „r”: aici se aude dacă clona păstrează „r”-ul graseiat al lui Selly
@@ -33,7 +36,7 @@ def env(nume: str) -> str:
 def cloneaza(sel: dict) -> str:
     """Creează clona din toate replicile de antrenare (fișiere separate, cum cere ElevenLabs) și întoarce voice_id."""
     fis = [("files", (Path(r["fis"]).name, (D / r["fis"]).open("rb"), "audio/mpeg")) for r in sel["antrenare"]]
-    r = requests.post(f"{API}/voices/add", headers={"xi-api-key": env("ELEVENLABS_API_KEY")}, timeout=600,
+    r = requests.post(f"{API}/voices/add", headers={"xi-api-key": env(CHEIE)}, timeout=600,
                       data={"name": NUME, "description": DESCRIERE, "remove_background_noise": "false",
                             "labels": json.dumps({"language": "ro", "accent": "românesc, r graseiat", "gender": "male"})},
                       files=fis)
@@ -48,7 +51,7 @@ def tts(vid: str, text: str, model: str, dest: Path):
     if model == "eleven_v3":
         vs = {"stability": 0.5, "similarity_boost": 0.9}
     r = requests.post(f"{API}/text-to-speech/{vid}?output_format=mp3_44100_128", timeout=180,
-                      headers={"xi-api-key": env("ELEVENLABS_API_KEY")},
+                      headers={"xi-api-key": env(CHEIE)},
                       json={"text": text, "model_id": model, "language_code": "ro", "voice_settings": vs})
     if r.status_code >= 300:
         print("  TTS", model, r.status_code, r.text[:200]); return False

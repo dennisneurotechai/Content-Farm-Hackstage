@@ -627,3 +627,12 @@ textarea.input { border-radius: var(--r-ctl); }
   .brand { min-width: 44px; min-height: 44px; justify-content: center; }
   .crumb { min-height: 44px; padding: 10px 8px 10px 0; margin: -10px 0 -2px -2px; }
 }
+
+/* QA mobil 13 dec: glisorul (durata din Scurtmetraj) are pe telefon zonă de atingere de 44 px; pista rămâne subțire */
+@media (max-width: 720px) { input[type="range"] { min-height: 44px; } }
+
+/* QA mobil 13 dec: meniurile „Creează” și contul ieșeau din ecran prin stânga (lățime fixă, aliniate la butonul lor);
+   pe telefon stau ca panoul de notificări: pe toată lățimea, sub bara de sus. */
+@media (max-width: 720px) {
+  .topbar .menu { position: fixed; left: 12px; right: 12px !important; top: 64px; width: auto !important; max-height: calc(100dvh - 160px); overflow-y: auto; }
+}
