@@ -19,6 +19,7 @@ Promptul de imagine sau de cadru se construiește din 9 blocuri, în ordinea ast
 | 9. Ce nu e | Interdicțiile care scot aspectul de randare | „Documentary photojournalism, real moment, not posed. Not a render, not CGI, not 3D, not an illustration, no plastic skin, no perfect symmetry” |
 
 Reguli:
+- **Lumina nu e niciodată perfectă** (Dennis, 12:24): nimic nu cade „frumos” peste tot. Lumină inegală, zone arse și zone moarte, tuburi stinse sau care pâlpâie, contre murdare, reflexii accidentale, umbre dure care taie fața. Lumina perfect distribuită e semnul principal de AI.
 - **Nu** „cinematic film still in the style of…”: duce la aspect de randare. Stilul unei referințe (serial, film) se traduce în elemente concrete: paletă, haine, locuri, lumină.
 - **Nimic perfect:** fiecare suprafață are uzură, fiecare lumină are un defect, fiecare piele are textură.
 - **Lumina e motivată:** fiecare sursă există în scenă (tub, fereastră, semn de ieșire, lanternă), nu „lumină frumoasă” de nicăieri.

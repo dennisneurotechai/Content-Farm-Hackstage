@@ -13,6 +13,7 @@ Format pentru jurnal: `- Sâm 11:42 · Cristian · ce s-a schimbat · ce înseam
 
 ## Jurnal
 
+- Sâm 12:40 · Dennis · `docs/12-regie.md` (regulile de regie și montaj, cu surse) și regula luminii imperfecte în `docs/11-realism.md`; conturile de publicare alese (IG Neurotech 81516, TikTok 66123) · Cristian: tăieturile și tranzițiile din `docs/12-regie.md` §5 în `montage/`, publicarea pe aceste două conturi; Răzvan: câmpul de acord în ecranul de avatar
 - Sâm 12:25 · Dennis · `docs/11-realism.md` (rețeta în 9 blocuri) și `photo_finish` în `engine/app.py` (granulație, aberație cromatică, vinietare, JPEG; `input.finish` 0–1) · Răzvan: în Storyboard, promptul tehnic nu se arată omului; Cristian: Blotato e pe plan Starter activ, cheia API o generează Dennis
 - Sâm 12:16 · Dennis · realismul pe motorul nostru rezolvat prin prompt de fotografie reală (regula în `docs/07-motor-imagini.md`): deținutul și coridorul arată fotografic, nu desenat · `pipeline/` aplică regula automat pe toate prompturile de imagine
 - Sâm 12:12 · Răzvan · logo-ul final „F-ul în mișcare” în `docs/design/logo/` (înlocuiește marca veche; `logo-mark-plin.svg` pentru 16 px) și favicon nou; ecranele de mobil fluide, testate în Chrome la 360 px (Storyboard mărit, titlurile din Cifre pe un rând); fontul doar SF Pro · toți: luați logo-ul nou din `docs/design/logo/` pentru slide-uri, README și video demo

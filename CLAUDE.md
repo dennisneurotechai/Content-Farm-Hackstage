@@ -15,6 +15,7 @@ Un sistem AI care duce un brief până la clipul publicat: avatar digital, trend
 | `docs/09-avatar.md` | **Avatarul:** protocolul de fotografiere, pachetul de planșe (generală + detalii), distribuția „+ Avatar” cu roluri, schimbările în date |
 | `docs/10-productie-video.md` | **Producția video:** cadru-cheie de start (și de final) pe motorul nostru, animare cu sunet nativ, fără lanțuri de ultim frame, testul de modele cu costuri |
 | `docs/11-realism.md` | **Realismul, arma noastră:** rețeta promptului în 9 blocuri și finisajul fotografic automat din `engine/` |
+| `docs/12-regie.md` | **Regia:** fișa fiecărui cadru, limbajul vizual blocat, regula 180° și 30°, tăieturile și tranzițiile, ritmul pe TikTok / Reels, checklistul storyboard-ului |
 | `docs/01-context.md` | Evenimentul, organizatorii, juriul, regulamentul, ce s-a decis în call-uri |
 | `docs/02-plan.md` | Arhitectura, pașii, contractele de date, planul pe ore, demo-ul |
 | `docs/03-tasks.md` | Task-urile pe oameni, cu criterii de „gata” și dependențe |
