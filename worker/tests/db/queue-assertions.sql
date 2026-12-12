@@ -121,5 +121,19 @@ begin
       or r.video_url not like '%/public/media/scripts/x/shot-2/video.mp4' or r.cut_in <> 'j_cut' or r.script_cost_usd <> 0.406
       then raise exception 'cadrul 2 greșit: %', row_to_json(r); end if;
   end;
+
+  -- 13. migrarea 6: o editare nouă pune jobul edit.apply; statusurile permise
+  declare eid uuid;
+  begin
+    insert into edits(clip_id, prompt) values (j.clip_id, 'fără muzică') returning id into eid;
+    select count(*) into n from jobs where type = 'edit.apply' and input->>'edit_id' = eid::text and clip_id = j.clip_id;
+    if n <> 1 then raise exception 'edit.apply: % joburi', n; end if;
+    update edits set status = 'needs_generation' where id = eid;
+    begin
+      update edits set status = 'gata' where id = eid;
+      raise exception 'status necunoscut acceptat';
+    exception when check_violation then null;
+    end;
+  end;
 end $$;
 select 'ASSERTIONS_OK';

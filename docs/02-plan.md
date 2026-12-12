@@ -36,7 +36,7 @@ Toate părțile vorbesc prin aceste tabele. Le creează Cristian sâmbătă la 1
 | `assets` | id, script_id, shot_index, kind (image / video / voice / music / sfx), url, meta (json) | pipeline | montage |
 | `script_progress` (vedere) | un rând pe script și cadru: tăietura, cadrul-cheie (stare, link public), video-ul (stare, link, model, cost, încercări), eroarea, costul total al scriptului | migrarea 5 | Dennis (SQL Editor), web (Storyboard, Clipuri) |
 | `clips` | id, script_id, variant, video_url, timeline (json), status (draft / approved / rejected), ai_label, approved_by | montage | web, publish |
-| `edits` | id, clip_id, prompt, status, result_clip_id | web | pipeline, montage |
+| `edits` | id, clip_id, prompt, status (queued / running / done / needs_generation / failed), result_clip_id, overrides, note, error, updated_at. Rândul nou pune singur `edit.apply` (migrarea 6) | web | worker (montaj), pipeline (`needs_generation`) |
 | `posts` | id, clip_id, platform, account, external_id, url, tracked_link, posted_at, status (pending / published / failed), error | publish | web |
 | `metrics` | id, post_id, views, likes, shares, sound_uses, clicks, captured_at | publish | web, pipeline |
 | `links` | code (6–16 litere mici și cifre), target_url, clip_id, post_id, created_at. URL-ul public: `<SUPABASE_URL>/functions/v1/go/<code>` | publish | funcția `go`, web |

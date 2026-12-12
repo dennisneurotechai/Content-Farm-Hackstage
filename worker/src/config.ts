@@ -16,6 +16,7 @@ export interface Config {
     accounts: { instagram?: string; tiktok?: string };   // id-urile de cont Blotato (obligatorii pentru platforma folosită)
     tiktokPrivacy?: string;                     // implicit PUBLIC_TO_EVERYONE (publish/src/constants.ts)
   };
+  anthropicApiKey?: string;                     // lipsă = editările prin text merg doar pe reguli (edit-claude.ts nu se apelează)
 }
 
 /** Valorile implicite pentru câmpurile opționale. */
@@ -50,5 +51,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       accounts: { instagram: env.BLOTATO_ACCOUNT_INSTAGRAM || undefined, tiktok: env.BLOTATO_ACCOUNT_TIKTOK || undefined },
       tiktokPrivacy: env.BLOTATO_TIKTOK_PRIVACY || undefined,
     } : undefined,
+    anthropicApiKey: env.ANTHROPIC_API_KEY || undefined,
   };
 }

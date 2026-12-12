@@ -1,7 +1,7 @@
 // Proba cap-coadă a montajului pe proiectul Supabase real (rulată de om, din worker/: npm run smoke:montage).
 // Creează un script marcat [TEST] cu două cadre sintetice și o muzică în media/_test/<id>/,
 // pune jobul montage.render pentru varianta A și o variantă B (alt hook, fără muzică), apoi montage.export_xml pe A, așteaptă workerul
-// de pe lab, verifică MP4-urile publice și pachetul Premiere
+// de pe lab, verifică MP4-urile publice și pachetul Premiere, apoi o editare prin text (edits → varianta următoare)
 // și ȘTERGE tot ce a creat (job, clip, assets, script, fișiere), indiferent de rezultat.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -81,10 +81,28 @@ try {
   const list = execFileSync('unzip', ['-Z1', zipFile]).toString();
   if (!list.includes('premiere/proiect.xml') || !list.includes('premiere/media/eticheta-ai-1.png')) throw new Error('pachet Premiere incomplet');
   console.log(`   ZIP public: ${list.trim().split('\n').length} intrări, ${(Number(exp.size_bytes) / 1048576).toFixed(1)} MB`);
+
+  // editarea prin text pe A (D1b): trigger-ul pune edit.apply, workerul scoate varianta următoare
+  const edit = must<{ id: string }>(await db.from('edits').insert({ clip_id: clipIds[0], prompt: 'fără muzică, alt hook' }).select('id').single(), 'edit');
+  const te = Date.now();
+  let er: { status: string; result_clip_id: string | null; note: string | null; error: string | null } | undefined;
+  while (Date.now() - te < TIMEOUT_MS) {
+    er = must(await db.from('edits').select('status, result_clip_id, note, error').eq('id', edit.id).single(), 'edit poll');
+    if (['done', 'failed', 'needs_generation'].includes(er!.status)) break;
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  console.log(`editare: ${er?.status} în ${((Date.now() - te) / 1000).toFixed(1)} s`, er?.note ?? '', er?.error ?? '');
+  const ej = must<{ id: string }[]>(await db.from('jobs').select('id').eq('type', 'edit.apply').eq('input->>edit_id', edit.id), 'edit job');
+  jobIds.push(...ej.map((x) => x.id));
+  if (er?.status !== 'done' || !er.result_clip_id) throw new Error('editarea nu a ajuns done');
+  const ec = must<{ variant: string; video_url: string }>(await db.from('clips').select('variant, video_url').eq('id', er.result_clip_id).single(), 'edit clip');
+  files.push(ec.video_url);
+  console.log(`   varianta nouă ${ec.variant}: ${ec.video_url}`);
   console.log('SMOKE OK');
 } finally {
   // curățenie: tot ce a creat proba
   if (jobIds.length) await db.from('jobs').delete().in('id', jobIds);
+  await db.from('edits').delete().in('clip_id', clipIds);
   await db.from('assets').delete().eq('script_id', sid);
   await db.from('clips').delete().eq('script_id', sid);
   await db.from('scripts').delete().eq('id', sid);

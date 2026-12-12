@@ -7,6 +7,8 @@ import { runOnce } from './runner.js';
 import { createHandlers } from './handlers/index.js';
 import { supabaseMontageStore } from './montage-store.js';
 import { supabasePublishStore } from './publish-store.js';
+import { supabaseEditStore } from './edit-store.js';
+import { claudeInterpreter } from './edit-claude.js';
 import { blotatoClient } from '../../publish/src/blotato.ts';
 
 const cfg = loadConfig();
@@ -14,6 +16,8 @@ const db = supabaseClient(cfg.supabaseUrl, cfg.serviceRoleKey);
 const queue = supabaseQueue(db);
 const handlers = createHandlers({
   montage: supabaseMontageStore(db),
+  edits: supabaseEditStore(db),                                     // edit.apply (D1b)
+  claude: cfg.anthropicApiKey ? claudeInterpreter(cfg.anthropicApiKey) : undefined,
   tmpDir: cfg.tmpDir,
   publish: cfg.blotato && {
     store: supabasePublishStore(db, cfg.supabaseUrl),
@@ -23,6 +27,7 @@ const handlers = createHandlers({
     tiktokPrivacy: cfg.blotato.tiktokPrivacy,
   },
 });
+if (!cfg.anthropicApiKey) console.log('fără ANTHROPIC_API_KEY: edit.apply merge doar pe reguli');
 if (!cfg.blotato) console.log('fără BLOTATO_API_KEY: publish.post și metrics.collect așteaptă în coadă');
 let stopping = false;
 

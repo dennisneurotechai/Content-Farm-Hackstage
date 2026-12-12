@@ -69,3 +69,6 @@ export const PREMIERE = {
  * sub minDropDb diferență nu se consideră drop (piesa rămâne de la începutul ales de storyboard).
  */
 export const MUSIC_ANALYSIS = { rate: 22050, hop: 256, win: 1024, bpmMin: 70, bpmMax: 180, bassHz: 150, dropWindowS: 4, minDropDb: 3 } as const;
+
+/** Editările prin text (edits.ts): „mai scurt” păstrează cel mult această parte din durată (primul și ultimul cadru rămân). */
+export const EDIT_SHORTER_RATIO = 0.75;
