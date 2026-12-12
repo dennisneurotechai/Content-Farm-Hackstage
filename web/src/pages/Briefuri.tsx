@@ -54,7 +54,6 @@ export default function Briefuri() {
           <h1>Brief-uri</h1>
           <p>Fiecare idee, de la brief la clip. Statusul vine din pipeline și se actualizează singur.</p>
         </div>
-        <div className="title-actions"><Link to="/briefuri/nou" className="btn btn-primary">+ Brief</Link></div>
       </div>
 
       {created && <div className="alert alert-ok fade-in" style={{ marginBottom: 16 }}>Brief-ul a pornit. Apare aici cu statusul lui; storyboard-ul vine în câteva minute.</div>}
