@@ -13,6 +13,7 @@ Orele lui Cristian dinainte de 13:45 au fost corectate la 13:45 după orele comm
 
 ## Jurnal
 
+- 22:50, Dennis (Claude): împărțirea refăcută. Cristian preia vocea (`pipeline/voice.py`, job `voice.vo`) și stilul de editing; Dennis preia fluxul cap-coadă din aplicație, regia vizuală, controlul automat al calității și muzica. Cristian testează în ElevenLabs Creative mai multe modele video pe aceleași 3 cadre (cost și calitate) → `docs/10-productie-video.md`.
 - Sâm 22:45 · Cristian · **fix /joburi** („Cannot access 'l' before initialization”): `shown` folosea `q` înainte de `useState` (TDZ în build-ul minificat); mutat după declarații în `web/src/pages/Joburi.tsx`, o singură linie, la cererea lui Cristian · Răzvan: restul paginilor cu căutare (Avatare, Brief-uri, Trenduri) sunt verificate, n-au problema
 - 22:45, Dennis (Claude): Răzvan a plecat; noaptea lucrăm în doi. Împărțirea și punctele de întâlnire (23:30, 01:30, 04:00, 07:00, 09:30) sunt în `docs/16-noaptea-fine-tuning.md`. `web/` se împarte: formularul de brief la Dennis, fișa avatarului la Cristian. Cristian e rugat să facă migrația cu `avatars.voice_id`, `avatars.edit_style` și `briefs.format`.
 - Sâm 22:36 · Cristian · **Video-ul demo pornește și pe iPhone:** `web/functions/neurotech-ai.mp4.js` (funcție Cloudflare Pages) răspunde cu 206 la cererile Range pentru `/neurotech-ai.mp4`; servirea statică dădea mereu 200, iar Safari nu pornește video fără 206. Test: `node docs/video-demo/range.test.mjs`. Răzvan: e singurul fișier din `functions/`, nu atinge restul site-ului

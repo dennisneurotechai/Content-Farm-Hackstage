@@ -56,16 +56,18 @@ Fiecare avatar primește un **stil de editing**, învățat din reel-urile reale
 
 **În aplicație (Răzvan):** pe fișa avatarului apare secțiunea „Stilul de editing”, cu 3–4 cifre (ritm, tranziții, captions) și reel-urile din care a fost învățat.
 
-## Împărțirea pe doi (Răzvan a plecat, 22:40)
+## Împărțirea pe doi (Răzvan a plecat, 22:40; refăcută la 22:46)
 
-Lucrăm în perechi pe aceeași țintă: un brief scris în aplicație iese clip bun, în stilul artistului. Fiecare are o jumătate a lanțului și se întâlnesc în două locuri: avatarul (`voice_id`, `edit_style`) și clipul final.
+Lucrăm pe aceeași țintă: un brief scris în aplicație iese clip bun, în stilul artistului. Cristian se ocupă de cum **sună și curge** clipul, Dennis de cum **arată** și de creierul care îl produce singur. Se întâlnesc în două locuri: vocea gata, cu `timing.json`, și `edit_style` pe avatar.
 
 | | Dennis (cu Claude) | Cristian (cu Claude) |
 | --- | --- | --- |
-| Lanțul | Brief → regie → cadre-cheie → video → voce → muzică → montaj voiceover → `clips` | Reel-uri → analiză → `edit_style` pe avatar → presetele de montaj și clipping-ul care îl aplică |
-| Foldere | `pipeline/`, `engine/` | `worker/`, `montage/`, `publish/`, `supabase/migrations/` |
-| `web/` (Răzvan lipsește) | Formularul de brief: alegerea formatului „voiceover” și a avatarului | Fișa avatarului: „Stilul de editing”, plus orice reparație de UI |
-| Fine-tuning | Identitatea în cadre, mișcarea (fără slow-motion), vocea regizată, muzica cu drop pe cadru | Ritmul tăieturilor, tranzițiile, SFX-urile, captions, culoarea, clipping-ul pe vorbitor |
+| Partea | Fluxul cap-coadă din aplicație: regia vizuală, cadrele-cheie cu fața reală, video, controlul automat al calității (fața, mișcarea, fizica), muzica cu drop, orchestrarea joburilor până la `clips` | **Vocea** (reclonarea curată a lui Selly pe contul în uz, regizorul de voce, tag-urile v3, `timing.json`) și **stilul de editing** (reel-uri → `edit_style` → montaj și clipping) |
+| Fișiere | `pipeline/app.py`, `engine/` | `pipeline/voice.py` (preluat de la Dennis la 22:46), `pipeline/montage_vo.py` (împreună: Cristian adaugă `edit_style`), `worker/`, `montage/`, `publish/`, `supabase/migrations/` |
+| `web/` (Răzvan lipsește) | Formularul de brief: formatul „voiceover” și avatarul | Fișa avatarului: vocea și „Stilul de editing” |
+| Contractul | Cere vocea printr-un job `voice.vo` (input: replicile, contextul, `avatar_id`; output: `vo.mp3`, `timing.json`, `regie_voce.json`) | Livrează jobul `voice.vo`, care rulează `voice.py direct` pe vocea din `avatars.voice_id` |
+
+**Testul de modele video (Cristian, în ElevenLabs Creative, primele 30 de minute):** aceleași 3 cadre-cheie, pe mai multe modele, pentru calitate și cost. Rezultatul intră în `docs/10-productie-video.md`, iar câștigătorul în routerul din `pipeline/app.py` (îl pune Dennis).
 
 **Ce îi cere Dennis lui Cristian, la început (migrația):**
 - `avatars.voice_id text`: clona vocii artistului pe contul ElevenLabs în uz.
