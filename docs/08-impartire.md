@@ -35,7 +35,8 @@ Fiecare micro-sistem are un singur proprietar, un folder și un „gata când”
 ## Dennis: creierul și producția (`pipeline/`, `engine/`)
 
 **M6. Creierul creativ (Claude API)**
-- 11:00–14:00: brief → storyboard în formatul din plan, salvat în `scripts`.
+- **Pasul 0, interpretarea briefului (decis 10:30):** omul scrie ideea cum îi vine, fără prompt engineering („un clip cu Selly care evadează și ajunge la Beach, Please!”). Un model puternic (Claude Opus 5.5) înțelege ce vrea să obțină și o transformă într-un brief creativ complet: scopul, publicul, tonul, structura, cadrele, distribuția, referințele de rol, momentul muzicii, CTA-ul. Pune o întrebare doar dacă lipsește ceva esențial. Omul doar aprobă sau corectează în cuvinte simple. Prompturile tehnice pentru imagine și video le scrie tot sistemul, din brief-ul aprobat; omul nu le vede.
+- 11:00–14:00: brief aprobat → storyboard în formatul din plan, salvat în `scripts`.
 - Seara: documentarea temei și bucla de învățare din cifre.
 
 **M7. Producția vizuală**

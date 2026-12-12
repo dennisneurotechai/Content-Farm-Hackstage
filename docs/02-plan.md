@@ -7,7 +7,7 @@ Planul vizual complet, cu diagramele, e în documentul Claude „HackStage: plan
 Un prototip care face drumul complet, live, în fața juriului:
 
 1. **Avatar:** din câteva poze (sau dintr-o descriere, pentru personaje fictive), sistemul face planșa personajului, fișa lui și vocea; omul aprobă.
-2. **Brief:** artistul sau evenimentul, scopul (lansare de piesă, vânzare de bilete), linkul de bilet, limba.
+2. **Brief:** artistul sau evenimentul, scopul (lansare de piesă, vânzare de bilete), linkul de bilet, limba, distribuția. Omul scrie ideea liber; sistemul o transformă într-un brief creativ complet, pe care omul doar îl aprobă.
 3. **Trend:** sistemul alege 3 formate care merg acum, potrivite cu scopul.
 4. **Documentare:** pentru o temă (ex. „evadare din închisoare”), sistemul face fișa de referințe: ce recunoaște publicul, ce transformăm, ce nu atingem. Omul aprobă fișa.
 5. **Scenariu:** storyboard pe cadre: imagine, mișcare, replici, text pe ecran, momentul sunetului.
