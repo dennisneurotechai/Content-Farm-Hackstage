@@ -144,6 +144,14 @@ REALISMUL (docs/11-realism.md) pentru `image_prompt`, în engleză, ca descriere
 `motion_prompt`, în engleză: acțiunea unică, mișcarea unică de cameră cu capătul ei, ce se aude (ambient sursă cu sursă). Fără muzică în cadru (muzica se pune la montaj). Replicile NU se scriu aici, sunt în `dialogue`.
 Replicile, textul pe ecran și CTA-ul sunt în limba brief-ului (implicit română), scurte, naturale, cu diacritice corecte.
 `kind`: ambient (fără personaj care vorbește), action, dialogue (o replică sau mai multe), documentary (narațiune).
+Lecțiile primului clip (13:35):
+- Personajele trebuie să arate la fel în toate cadrele: în `characters` scrii o singură dată, în engleză, aspectul fix al fiecărui personaj (față, vârstă, păr, barbă, ochelari, corp, tatuaje) și hainele lui, iar în fiecare `image_prompt` în care apare îl copiezi CUVÂNT CU CUVÂNT. Hainele se schimbă doar dacă povestea o cere (murdărie, rupturi) și scrii explicit ce s-a schimbat.
+- Un singur vorbitor pe cadru și cel mult o replică de 2–7 cuvinte; dialogul se face cu shot / reverse shot, nu cu doi oameni care vorbesc în același cadru.
+- `on_screen_text` doar pe cârlig și pe ultimul cadru, cel mult 6 cuvinte; nu scrii niciodată eticheta AI (montajul o pune singur) și nu folosești emoji.
+- Nicio lumină care bate direct în obiectiv (lanternă frontală, spot spre cameră): arde cadrul în alb. Sursa e lateral sau din spate.
+- Acțiunea fiecărui cadru e una clară și citibilă într-o secundă; evită gesturi ambigue (aplecat, mâini care manevrează obiecte mici).
+- Ultimul cadru se termină pe fața sau pe obiectul-cheie, nu pe un detaliu tăiat, și lasă loc sus pentru CTA.
+
 Regulile evenimentului: doar personajele din distribuție; muzică, logo-uri și nume doar din materialele organizatorilor; tot conținutul se etichetează ca AI."""
 
 SHOT_SCHEMA = {
@@ -174,9 +182,12 @@ STORYBOARD_TOOL = {
     "description": "Storyboard-ul regizat al clipului, în formatul docs/02-plan.md.",
     "input_schema": {
         "type": "object",
-        "required": ["title", "hook", "visual_language", "duration_s", "shots", "cta", "caption"],
+        "required": ["title", "hook", "characters", "visual_language", "duration_s", "shots", "cta", "caption"],
         "properties": {
             "title": {"type": "string"}, "hook": {"type": "string"},
+            "characters": {"type": "array", "items": {"type": "object", "required": ["id", "name", "look"],
+                           "properties": {"id": {"type": "string"}, "name": {"type": "string"},
+                                          "look": {"type": "string", "description": "aspectul fix, în engleză, copiat în fiecare image_prompt"}}}},
             "visual_language": {"type": "object", "required": ["palette", "film", "lenses", "light"],
                                 "properties": {k: {"type": "string"} for k in ["palette", "film", "lenses", "light"]}},
             "duration_s": {"type": "number"},
@@ -217,6 +228,16 @@ def claude_storyboard(brief: dict, cast: list[dict], music: list[str]) -> dict:
     return block["input"], round(cost, 4), usage
 
 
+AI_LABEL = re.compile(r"\s*[·|\-–]?\s*con[țt]inut generat (cu|de) ai\.?", re.I)
+EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F]")
+
+
+def clean_text(t: str | None) -> str:
+    """Eticheta AI o pune montajul; emoji nu folosim (standardul Neurotech)."""
+    t = EMOJI.sub("", t or "")
+    return re.sub(r"\s{2,}", " ", AI_LABEL.sub("", t)).strip(" ·")
+
+
 def route(shot: dict, cast_by_id: dict, quality: str) -> dict:
     """Routerul de modele (docs/10-productie-video.md). Întoarce lanțul de modele: primul care merge câștigă."""
     d = float(shot.get("duration_s") or 5)
@@ -253,6 +274,9 @@ def handle_new_briefs(quality: str, auto: bool, log: list):
                 shot["index"] = i
                 shot["avatar_ids"] = [a for a in real_ids(shot.get("avatar_ids")) if a in cast_by_id]
                 shot["route"] = route(shot, cast_by_id, quality)
+            for shot in sb["shots"]:
+                shot["on_screen_text"] = clean_text(shot.get("on_screen_text"))
+            sb["caption"] = clean_text(sb.get("caption"))
             sb["cta"]["url"] = brief.get("ticket_url")
             sb["cta"]["ai_label"] = True
             sb["est_cost_usd"] = round(sum(s["route"]["est_cost_usd"] for s in sb["shots"]), 2)

@@ -51,6 +51,14 @@ Fiecare task are un cod, un proprietar, ce trebuie să existe când e „gata”
 - [x] **D1b (Cristian): editările care nu cer generare.** Un rând în `edits` („mai scurt”, „fără muzică”, „alt hook”, „fără subtitrări”) se transformă în `overrides` pentru `montage.render` (Claude pe lab, cheia ta) și iese ca variantă nouă; ce cere generare nouă se marchează `needs_generation` pentru `pipeline/`. Gata când: un text de editare scos din web produce o variantă nouă în `clips`.
 - [x] **M3b (Cristian, poarta de 18:00):** primul clip produs automat (testul `a880b631`) publicat pe ambele conturi de test, privat, cu eticheta AI; `posts` și `metrics` completate. *(17:40: TikTok privat, publicat automat la aprobare, cu linkul urmărit spre beachplease.ro; `posts` și `metrics` completate. Instagram nu are postare privată: intră la final, decizia Cristian din 17:40.)*
 
+### Cristian, de la 13:45 (după analiza primului clip, `docs/research/analiza-clip-1.md`)
+
+- [ ] **M2d (Cristian): sunetul.** Normalizare la -14 LUFS integrat (vârf -1 dBTP), compresie pe dialog, pat de ambient continuu sub fiecare scenă (room tone din sunetul nativ al cadrului, în buclă, ca să nu existe găuri sub -35 LUFS), ducking-ul muzicii sub replici. Gata când: clipul `a880b631` reluat are -14 ±1 LUFS și niciun cadru sub -30 LUFS.
+- [ ] **M2e (Cristian): subtitrările pe vorbire.** Transcriere pe lab (Whisper, română, timpi pe cuvânt) a sunetului fiecărui cadru; subtitrările urmează vorbirea reală, cel mult 2 rânduri, o replică pe rând, mai mari, cu contur; textul real rostit se scrie în `clips.timeline` (ca să vedem ce a zis modelul). Gata când: pe cadrul 2 replicile apar separat, la momentul lor.
+- [ ] **M2f (Cristian): textul nu acoperă fețe.** Detecție de față (MediaPipe sau OpenCV) pe cadrele cu text; textul se mută în zona liberă, în zona sigură TikTok / Reels. Gata când: pe cadrele 1 și 7 textul nu mai stă pe față.
+- [ ] **M2g (Cristian): cadrele arse și finalul.** Cadrele cu luminanță medie peste prag (flare, alb ars) se taie automat din cadru; card final de 1–1,5 s cu `cta.text` și linkul, în paleta clipului, care se leagă de primul cadru pentru buclă. Gata când: cadrul 4 nu mai are secunda albă și clipul se termină pe card.
+- [ ] **M3c (Cristian): efectele sonore.** Job `sfx.generate` pe lab: din `shot.sfx` (text) face efectul cu ElevenLabs Sound Effects și îl pune pe pista `sfx`, sub sunetul nativ. Gata când: cadrele 3–5 au sunet de tunel (nisip, respirație, bas de departe).
+
 ## Sâmbătă 18:00–22:00: publicare, cifre, documentare
 
 - [x] **C1 (Cristian):** colectarea cifrelor la fiecare oră în `metrics`.
