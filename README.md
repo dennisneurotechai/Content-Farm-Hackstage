@@ -1,57 +1,71 @@
-# Content Farm · Neurotech AI la HackStage
+# Content Farm
 
-**Echipa:** Dennis Borșos (căpitan), Cristian Iosub, Răzvan Filote, Iulian Stoia
-**Categoria:** Content & Production
-**Demo live:** https://hackstage.neurotechagency.net
+### O fabrică de conținut AI: un om scrie o idee, sistemul livrează clipul gata de postat.
 
-> **In English:** Content Farm turns a one-line brief into a published short video. It covers the cast (consented digital avatars), the trend, the directed storyboard, keyframes, video with sound, voiceover, the edit, human approval, publishing and metrics. It also clips full episodes into shorts and runs a viral radar on TikTok RO and international. Everything below was built during the hackathon, between Saturday 10:00 and Sunday 10:00.
+**Neurotech AI la HackStage · 12–13 decembrie 2026 · București · Content & Production**
 
-## Problema
+Demo live: **https://hackstage.neurotechagency.net**
 
-O casă de discuri sau un artist are nevoie de zeci de clipuri pe săptămână pentru TikTok și Reels. Azi le face o echipă: idee, filmare, montaj, postare. E scump, lent și nu învață din ce a mers.
+---
 
-## Ce face sistemul
+## Ideea
 
-| Pas | Ce se întâmplă | Unde în cod |
-| --- | --- | --- |
-| 1. Avatarul | Pozele artistului (cu acordul lui) devin planșe de identitate. Le folosește fiecare cadru, ca fața să rămână aceeași | `engine/`, `pipeline/` |
-| 2. Radarul viral | Ia clipurile care cresc din ultima săptămână, din România și din afară. Claude decide dacă a prins personajul, formatul sau trendul și scrie rețeta pe secunde | `worker/src/trend-claude.ts`, `worker/src/apify.ts` |
-| 3. Scenariul și regia | Claude scrie scenariul și storyboard-ul: fișa fiecărui cadru, unghiul, mișcarea și tăietura, după regulile din `docs/12-regie.md` | `pipeline/app.py` |
-| 4. Cadrele-cheie | Imaginea de start a fiecărui cadru, cu identitatea avatarului din planșe | `pipeline/app.py`, `engine/app.py` |
-| 5. Video | Fiecare cadru-cheie e animat în 9:16, cu sunet. Costul fiecărui apel se scrie în tabela `jobs` | `pipeline/app.py` |
-| 6. Vocea | Vocea artistului e clonată (cu acord) și citește voiceover-ul | `pipeline/voice.py` |
-| 7. Montajul | FFmpeg taie pe pauzele vocii și pune muzica pe drop. Adaugă efecte doar pe mișcări vizibile, subtitrări care nu acoperă fețele, normalizare la -14 LUFS și eticheta „Conținut generat cu AI”. Exportă și XML pentru Premiere | `montage/` |
-| 8. Clipping | Dintr-un episod întreg, Whisper transcrie și Claude alege 5–10 momente, cu titlu și hook-uri. Încadrarea urmărește fața | `montage/py/analyze.py`, `worker/src/clip-claude.ts` |
-| 9. Aprobarea | Omul vede storyboard-ul, cadrele și clipul. Aprobă, cere modificări în text liber sau exportă în Premiere | `web/` |
-| 10. Publicarea și cifrele | TikTok și Instagram prin Blotato, cu link urmărit spre bilet. Cifrele se întorc în sistem | `publish/`, `worker/` |
+Muzica se descoperă astăzi pe TikTok și Reels. Un artist sau un festival are nevoie de clipuri noi în fiecare zi, iar fiecare clip cere idee, filmare, montaj și postare. Echipele de conținut nu țin ritmul.
 
-## Arhitectura, pe scurt
+**Content Farm schimbă ecuația.** Omul rămâne regizorul și decide ce se spune și ce iese în lume. Producția o face o echipă de agenți AI: ei scriu, regizează, filmează, montează, publică și învață din ce a prins.
 
-- **Interfața:** React + Vite + TypeScript pe Cloudflare Pages (`web/`)
-- **Datele și coada de joburi:** Supabase, cu Postgres, storage și tabela `jobs` (`supabase/migrations/`). Fiecare parte ia din coadă doar joburile ei, așa că piesele nu depind una de alta
-- **Generarea:** workeri Python pe Modal (`pipeline/`, `engine/`) și un worker TypeScript pe GPU propriu pentru montaj, clipping și publicare (`worker/`, `montage/`, `publish/`)
+Un singur brief. Un clip gata de feed. Cu fața și vocea artistului, cu acordul lui.
 
-## Tool-urile AI
+## Cum arată, de la brief la clip
 
-Lista completă, cu locul în cod și ce parte e făcută cu AI: `docs/13-predare.md`.
+**Pornim de la un om.** Un brief de câteva rânduri:
 
-- **Claude (`claude-opus-5-5`):** scenariu, regie, clipping, radar
-- **Nano Banana Pro, prin ElevenLabs:** cadre-cheie cu identitate
-- **Z-Image Turbo, pe Modal:** cadre fără personaj
-- **Seedance 2.5, prin Higgsfield API:** video
-- **ElevenLabs:** clonarea vocii, TTS, efecte sonore
-- **Whisper large-v3-turbo și OpenCV YuNet:** local, pe GPU
-- **Claude Code:** codul, la fiecare dintre noi
+> „Clip pentru Beach, Please!: viața de zi cu zi e ca o închisoare, iar Selly are un plan de evadare spre cel mai tare festival din estul Europei. Voiceover cu vocea lui, cadre fără vorbit, muzică și efecte, logoul la final.”
 
-## Regulile evenimentului
+**Sistemul preia de aici:**
 
-- **Persoane reale:** chip și voce doar de la artiștii Global Records care și-au dat acordul la eveniment. Restul conținutului e etichetat AI.
-- **Cheile API:** nu sunt în repo; e doar `.env.example`. Cheile stau în secretele Modal și Supabase.
-- **Cum am lucrat:** tot istoricul de lucru, ora cu ora, e în `docs/STATUS.md`, iar deciziile, cu ora și cine le-a luat, în `docs/DECISIONS.md`.
+1. **Scenariul și regia.** Claude transformă ideea într-un storyboard: replica fiecărui cadru, unghiul, mișcarea camerei, tăietura, momentul în care intră drop-ul.
+2. **Cadrele-cheie.** Fiecare cadru primește imaginea de start, cu identitatea reală a artistului. Selly arată ca Selly în fiecare cadru.
+3. **Aprobarea omului.** Regizorul vede cadrele și le aprobă sau cere schimbări în cuvinte simple.
+4. **Video.** Fiecare cadru prinde viață în 9:16, cu mișcare reală.
+5. **Vocea.** Vocea artistului citește voiceover-ul.
+6. **Montajul.** Tăieturile cad pe respirația vocii, drop-ul muzicii pe festival și efectele pe mișcare. Subtitrările nu acoperă fețele, iar logoul apare la final. Sunetul e calibrat pentru platforme.
+7. **Publicarea.** Clipul pleacă pe TikTok și Instagram cu link spre bilete, iar cifrele se întorc în sistem.
 
-## Unde să citești mai departe
+Tot drumul se vede în aplicație: **Brief-uri → „Evadarea spre Beach, Please!”**. Acolo sunt brief-ul, storyboard-ul, cadrele, video-ul pe fiecare cadru și clipul final.
 
-- **Tot proiectul pe o pagină:** `docs/00-context-complet.md`
-- **Pașii, contractele de date și planul pe ore:** `docs/02-plan.md`
-- **Regia și realismul:** `docs/12-regie.md`, `docs/11-realism.md`
-- **Editing, clipping și radarul viral:** `docs/14-editing-clipping.md`
+## Mai mult decât un clip
+
+- **Radarul viral.** Urmărește ce crește acum pe TikTok, în România și internațional. Claude spune de ce a prins un clip: personajul, formatul sau trendul. Apoi scrie rețeta pe secunde, ca s-o putem folosi.
+- **Clipping.** Dintr-o emisiune întreagă, sistemul găsește cele mai bune 5–10 momente, le taie vertical cu fața în cadru și le scrie titlul și hook-ul.
+- **Avatarii.** Din câteva poze, fiecare artist devine un personaj consistent, gata să joace în orice poveste.
+- **Editare în text liber.** „Fă finalul mai energic” se transformă într-un clip nou, fără timeline și fără editor.
+- **Export pentru Premiere.** Când un editor vrea să pună mâna, primește proiectul complet.
+
+## Cum e construit
+
+| Strat | Ce folosim |
+| --- | --- |
+| Interfața | React, Vite, TypeScript, pe Cloudflare Pages (`web/`) |
+| Creierul | Claude: scenariu, regie, clipping, radarul viral |
+| Imaginea | Nano Banana Pro și Z-Image Turbo pe Modal (`pipeline/`, `engine/`) |
+| Mișcarea | Seedance 2.5 |
+| Vocea și sunetul | ElevenLabs: vocea artistului, efecte sonore |
+| Montajul | FFmpeg, Whisper, detecția fețelor (`montage/`, `pipeline/montage_vo.py`) |
+| Coloana vertebrală | Supabase: date, fișiere și o coadă de joburi în care fiecare agent își ia munca (`supabase/`, `worker/`) |
+| Publicarea | TikTok și Instagram, prin Blotato (`publish/`) |
+
+Fiecare piesă e independentă și comunică doar prin baza de date. Poți schimba modelul de video, vocea sau stilul de montaj fără să atingi restul.
+
+## Responsabil, din prima zi
+
+- **Chip și voce reale:** doar ale artiștilor care și-au dat acordul.
+- **Etichetare:** tot conținutul generat poartă „Conținut generat cu AI”.
+- **Materialele festivalului:** logoul și materialele vin de la organizatori.
+
+## Echipa
+
+**Dennis Borșos** (căpitan) · **Cristian Iosub** · **Răzvan Filote** · **Iulian Stoia**
+Neurotech AI · Cluj-Napoca · [neurotechagency.com](https://neurotechagency.com)
+
+Tot ce e aici a fost construit în 24 de ore, la HackStage. Povestea completă, oră cu oră, e în `docs/STATUS.md`.
