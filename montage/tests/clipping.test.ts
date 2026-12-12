@@ -6,6 +6,7 @@ import { cropExpr, cropX, parseSceneCuts, scenes, snapMoments, transcriptForProm
 import { buildTimeline, track } from '../src/timeline.ts';
 import { buildAss } from '../src/ass.ts';
 import { CLIPPING } from '../src/constants.ts';
+import { ytDlpArgs } from '../src/clip-cut.ts';
 
 const words = Array.from({ length: 300 }, (_, i) => ({ w: `c${i}`, s: i * 0.5, e: i * 0.5 + 0.4 }));   // 150 s de vorbire
 
@@ -50,4 +51,11 @@ test('filmarea reală: tot fișierul, hook doar la început, eticheta clipping-u
   const word = buildAss({ ...tl, subtitle_style: 'word' })!;
   assert.equal(word.match(/,Word,,/g)?.length, 3);
   assert.match(word, /Dialogue: 0,0:00:00.10,0:00:00.60,Word,,0,0,0,,Bună/);   // stă până începe cuvântul următor
+});
+
+test('yt-dlp: selectorul de format chiar urmează după -f, URL-ul după --', () => {
+  const a = ytDlpArgs('https://youtu.be/x', '/tmp/j', '/usr/bin/node');
+  assert.match(a[a.indexOf('-f') + 1], /^bv\*\[height<=1080\]\[vcodec\^=avc1\]/);
+  assert.deepEqual(a.slice(-2), ['--', 'https://youtu.be/x']);
+  assert.equal(a[a.indexOf('--js-runtimes') + 1], 'node:/usr/bin/node');
 });

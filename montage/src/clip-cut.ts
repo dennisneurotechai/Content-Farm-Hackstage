@@ -15,13 +15,22 @@ import type { Speech } from './speech.ts';
 const run = promisify(execFile);
 const ROOT = fileURLToPath(new URL('../', import.meta.url));            // montage/
 
+/**
+ * Argumentele yt-dlp: un singur video (fără playlist), runtime-ul JS cerut de YouTube (Node-ul care rulează workerul),
+ * cel mult CLIPPING.maxHeight, H.264 de preferat (se decodează repede la tăiere), totul într-un mp4 „episod.*” în dir.
+ */
+export function ytDlpArgs(url: string, dir: string, node: string = process.execPath): string[] {
+  const h = CLIPPING.maxHeight;
+  const format = `bv*[height<=${h}][vcodec^=avc1]+ba[ext=m4a]/bv*[height<=${h}][ext=mp4]+ba[ext=m4a]/b[height<=${h}][ext=mp4]/bv*[height<=${h}]+ba/b`;
+  return ['--no-playlist', '--no-progress', '--js-runtimes', `node:${node}`, '-f', format,
+    '--merge-output-format', 'mp4', '-o', join(dir, 'episod.%(ext)s'), '--', url];
+}
+
 /** Descarcă un URL (YouTube etc.) cu yt-dlp, cel mult maxHeight, H.264 de preferat (se decodează repede la tăiere); întoarce calea fișierului. */
 export async function downloadUrl(url: string, dir: string): Promise<string> {
   const bin = join(ROOT, '.venv/bin/yt-dlp');
   if (!existsSync(bin)) throw new Error('lipsește yt-dlp în montage/.venv: rulează bash montage/py/setup.sh');
-  const h = CLIPPING.maxHeight;
-  await run(bin, ['--no-playlist', '--no-progress', '--js-runtimes', `node:${process.execPath}`, '-f',   // YouTube cere un runtime JS: Node-ul workerului `bv*[height<=${h}][vcodec^=avc1]+ba[ext=m4a]/bv*[height<=${h}][ext=mp4]+ba[ext=m4a]/b[height<=${h}][ext=mp4]/bv*[height<=${h}]+ba/b`,
-    '--merge-output-format', 'mp4', '-o', join(dir, 'episod.%(ext)s'), '--', url], { timeout: CLIPPING.transcribeTimeoutMs, maxBuffer: 64 * 1024 * 1024 });
+  await run(bin, ytDlpArgs(url, dir), { timeout: CLIPPING.transcribeTimeoutMs, maxBuffer: 64 * 1024 * 1024 });
   const f = readdirSync(dir).find((x) => x.startsWith('episod.') && !x.endsWith('.part'));
   if (!f) throw new Error(`yt-dlp n-a produs niciun fișier pentru ${url}`);
   return join(dir, f);
