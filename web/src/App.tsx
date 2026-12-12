@@ -15,6 +15,9 @@ import Cifre from './pages/Cifre'
 import Joburi from './pages/Joburi'
 import Job from './pages/Job'
 import Setari from './pages/Setari'
+import Trenduri from './pages/Trenduri'
+import Clipping from './pages/Clipping'
+import Scurtmetraj from './pages/Scurtmetraj'
 import Documentare from './pages/Documentare'
 import BriefDetalii from './pages/BriefDetalii'
 
@@ -43,6 +46,9 @@ export default function App() {
         <Route path="/joburi/:id" element={<Job />} />
         <Route path="/setari" element={<Setari />} />
         <Route path="/documentare" element={<Documentare />} />
+        <Route path="/trenduri" element={<Trenduri />} />
+        <Route path="/clipping" element={<Clipping />} />
+        <Route path="/scurtmetraj" element={<Scurtmetraj />} />
         <Route path="*" element={<Navigate to="/briefuri" replace />} />
       </Route>
     </Routes>

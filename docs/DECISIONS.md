@@ -57,3 +57,7 @@ Orice decizie care îi atinge pe ceilalți: ce s-a decis, de ce, cine, când. Ce
 | Vin 11 dec | Publicarea: modul propriu; Instagram direct, TikTok prin Blotato până la auditul TikTok | TikTok permite doar postări private fără audit | Dennis |
 | Vin 11 dec | Clipul-vedetă: evadare din închisoare pentru Beach, Please!, fără nimic din brandul Prison Break | Regulile 9.1 și 9.2 | Dennis |
 | Mie 2 dec | Direcția: Content Farm. Ticketing-ul doar ca „ce urmează” | Call-ul de echipă #2 | Echipa |
+
+## Sâm 16:26 · Răzvan (propunere, de confirmat cu Dennis): scurtmetrajul fără tabel nou
+
+Un scurtmetraj e un rând în `briefs` cu `theme` = „Scurtmetraj · N min” (N = 1, 3 sau 5), scris de pagina /scurtmetraj. Scenele lui sunt scripturile acelui brief, fiecare cu storyboard-ul ei. Dacă pipeline-ul vede prefixul, poate împărți povestea în scene; până atunci îl tratează ca pe un brief obișnuit. Schema nu se schimbă.

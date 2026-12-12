@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { initialsOf, type Avatar, type CastItem, type Presence } from '../lib/data'
 
@@ -10,7 +10,8 @@ const STEPS = ['Brief creativ, de aprobat', 'Storyboard, aprobat pe cadre', 'Cad
 // Scrie un rând în `briefs` cu status 'new'; pipeline-ul lui Dennis îl ia de acolo.
 export default function BriefNou() {
   const nav = useNavigate()
-  const [idea, setIdea] = useState('')
+  const loc = useLocation()
+  const [idea, setIdea] = useState(() => (loc.state as { idea?: string } | null)?.idea ?? '')
   const [goal, setGoal] = useState<'song' | 'tickets'>('song')
   const [ticketUrl, setTicketUrl] = useState('')
   const [language, setLanguage] = useState('ro')

@@ -5,9 +5,21 @@ import { useAuth } from '../lib/auth'
 import { TOASTS } from '../lib/notify'
 import { money, platformLabel, when } from '../lib/data'
 
+const MODELS: [string, string, string][] = [
+  ['Calitatea', 'Ciornă: Veo 3.1 Fast · Final: Seedance 2.5 sau Veo 3.1', 'Pe cadru'],
+  ['Imaginile', 'Motorul nostru (Z-Image); oamenii pe Nano Banana Pro', 'Automat'],
+  ['Avatarul', 'Pachetul de 4 planșe la calitate maximă', '~1,1 $'],
+]
+const RULES: [string, string][] = [
+  ['Eticheta AI pe tot ce generăm', 'Mereu'],
+  ['Chip și voce reale doar cu acord', 'Mereu'],
+  ['Muzica doar din materialele organizatorilor', 'Mereu'],
+  ['Fără date personale reale în tool-uri AI', 'Mereu'],
+]
+
 type LastPost = { platform: string; status: string; posted_at: string | null; created_at: string }
 
-// Setările (docs/design/ecrane/Secundare.dc.html): contul, echipa, conturile de publicare, costul de azi, notificările.
+// Setările (docs/design/ecrane/Setari.dc.html): contul, echipa, conturile de publicare, bugetul, modelele, notificările, regulile.
 // Cheile API nu apar și nu se cer aici: stau în secretele Supabase și pe lab.
 export default function Setari() {
   const { session } = useAuth()
@@ -41,7 +53,7 @@ export default function Setari() {
       <div className="title-row">
         <div>
           <h1>Setări</h1>
-          <p>Contul tău, echipa, conturile de publicare, costul de azi și notificările.</p>
+          <p>Contul, echipa, publicarea, bugetul, modelele, notificările și regulile.</p>
         </div>
       </div>
 
@@ -91,12 +103,27 @@ export default function Setari() {
           </section>
 
           <section className="card tight">
+            <h2 style={{ marginBottom: 4 }}>Modelele</h2>
+            {MODELS.map(([a, b, c]) => (
+              <div key={a} className="row-line"><span style={{ flex: '1 1 0', minWidth: 0 }}><b style={{ fontSize: 15 }}>{a}</b><span className="muted small" style={{ display: 'block' }}>{b}</span></span><span className="pill pill-gray">{c}</span></div>
+            ))}
+            <p className="muted small" style={{ marginTop: 8 }}>Ruta pe cadru o alege pipeline-ul; costul real apare în Joburi.</p>
+          </section>
+
+          <section className="card tight">
             <h2 style={{ marginBottom: 4 }}>Notificări</h2>
             <div className="row-line">
               <span style={{ flexGrow: 1 }}><b style={{ fontSize: 15 }}>Mesaje scurte în colț</b><span className="muted small" style={{ display: 'block' }}>Clip montat, storyboard gata, job eșuat</span></span>
               <button type="button" role="switch" aria-checked={toasts} aria-label="Mesaje scurte" onClick={toggleToasts} className="switch" data-on={toasts}><span /></button>
             </div>
             <p className="muted small" style={{ marginTop: 8 }}>Setarea rămâne doar pe acest dispozitiv.</p>
+          </section>
+
+          <section className="card tight">
+            <h2 style={{ marginBottom: 4 }}>Regulile</h2>
+            {RULES.map(([a, c]) => (
+              <div key={a} className="row-line"><span style={{ flex: '1 1 0', minWidth: 0, fontSize: 14 }}>{a}</span><span className="pill pill-green">{c}</span></div>
+            ))}
           </section>
         </aside>
       </div>

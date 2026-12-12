@@ -83,7 +83,10 @@ export default function Shell() {
               </div>
               <button type="button" role="menuitem" className="menu-item" onClick={() => go('/setari')}>Setări</button>
               <button type="button" role="menuitem" className="menu-item" onClick={() => go('/joburi')}>Toate joburile</button>
-              <button type="button" role="menuitem" className="menu-item" onClick={() => go('/documentare')}>Documentare și trenduri</button>
+              <button type="button" role="menuitem" className="menu-item" onClick={() => go('/trenduri')}>Trenduri</button>
+              <button type="button" role="menuitem" className="menu-item" onClick={() => go('/clipping')}>Clipping din emisiuni</button>
+              <button type="button" role="menuitem" className="menu-item" onClick={() => go('/scurtmetraj')}>Scurtmetraj</button>
+              <button type="button" role="menuitem" className="menu-item" onClick={() => go('/documentare')}>Documentare</button>
               <div style={{ height: 1, background: 'var(--line)', margin: '6px 10px' }} />
               <button type="button" role="menuitem" className="menu-item" style={{ color: '#b3361f', fontWeight: 600 }} onClick={() => supabase?.auth.signOut()}>Ieși din cont</button>
             </div>
