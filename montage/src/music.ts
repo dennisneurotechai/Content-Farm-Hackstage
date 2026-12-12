@@ -1,11 +1,8 @@
 // Analiza piesei pentru montaj (M2c): beat-urile și drop-ul, fără drop_s dat de mână.
 // analyzeSamples e pură (se testează pe semnal sintetic); analyzeMusic decodează fișierul cu FFmpeg.
 // Folosit de worker/src/handlers/montage-render.ts; rezultatul intră în buildTimeline (timeline.ts).
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
 import { MUSIC_ANALYSIS as A } from './constants.ts';
-
-const run = promisify(execFile);
+import { decodeMono } from './audio.ts';
 
 /** Ce aflăm despre o piesă: durata, beat-urile (secunde din piesă), drop-ul (dacă există unul clar). */
 export interface MusicInfo { duration_s: number; bpm?: number; beats: number[]; drop_s?: number }
@@ -84,9 +81,5 @@ export function analyzeSamples(x: Float32Array, rate: number = A.rate): MusicInf
 
 /** Decodează piesa (mono, MUSIC_ANALYSIS.rate) și o analizează. */
 export async function analyzeMusic(file: string): Promise<MusicInfo> {
-  const { stdout } = await run('ffmpeg', ['-v', 'error', '-i', file, '-ac', '1', '-ar', String(A.rate), '-f', 'f32le', '-'],
-    { encoding: 'buffer', maxBuffer: 256 * 1024 * 1024 });
-  const buf = stdout as unknown as Buffer;
-  const x = new Float32Array(buf.buffer, buf.byteOffset, Math.floor(buf.byteLength / 4));
-  return analyzeSamples(new Float32Array(x), A.rate);
+  return analyzeSamples(await decodeMono(file, A.rate), A.rate);
 }

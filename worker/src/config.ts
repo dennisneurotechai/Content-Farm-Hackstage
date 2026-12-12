@@ -11,11 +11,13 @@ export interface Config {
   staleMinutes: number;                         // după cât timp un job running e considerat abandonat
   retrySeconds: number;                         // amânarea reîncercării după eșec
   tmpDir: string;                               // fișierele temporare ale joburilor (worker/tmp/, în .gitignore)
+  cacheDir: string;                             // analizele cadrelor, păstrate între joburi (worker/.cache/analysis/, în .gitignore)
   blotato?: {                                   // lipsă = workerul nu cere joburile de publicare (așteaptă în coadă)
     apiKey: string;
     accounts: { instagram?: string; tiktok?: string };   // id-urile de cont Blotato (obligatorii pentru platforma folosită)
     tiktokPrivacy?: string;                     // implicit PUBLIC_TO_EVERYONE (publish/src/constants.ts)
   };
+  elevenLabsApiKey?: string;                    // lipsă = fără efecte sonore generate (sfx.generate nu se cere, montajul merge fără)
   anthropicApiKey?: string;                     // lipsă = editările prin text merg doar pe reguli (edit-claude.ts nu se apelează)
 }
 
@@ -23,6 +25,7 @@ export interface Config {
 export const DEFAULTS = {
   workerId: 'lab-1', pollMs: 2000, staleMinutes: 15, retrySeconds: 30,
   tmpDir: fileURLToPath(new URL('../tmp/', import.meta.url)),   // worker/tmp/
+  cacheDir: fileURLToPath(new URL('../.cache/analysis/', import.meta.url)),   // worker/.cache/analysis/
 } as const;
 
 /** Citește un număr întreg pozitiv din mediu sau întoarce valoarea implicită. */
@@ -46,11 +49,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     staleMinutes: positiveInt(env, 'STALE_MINUTES', DEFAULTS.staleMinutes),
     retrySeconds: positiveInt(env, 'RETRY_SECONDS', DEFAULTS.retrySeconds),
     tmpDir: env.TMP_DIR || DEFAULTS.tmpDir,
+    cacheDir: env.CACHE_DIR || DEFAULTS.cacheDir,
     blotato: env.BLOTATO_API_KEY ? {
       apiKey: env.BLOTATO_API_KEY,
       accounts: { instagram: env.BLOTATO_ACCOUNT_INSTAGRAM || undefined, tiktok: env.BLOTATO_ACCOUNT_TIKTOK || undefined },
       tiktokPrivacy: env.BLOTATO_TIKTOK_PRIVACY || undefined,
     } : undefined,
+    elevenLabsApiKey: env.ELEVENLABS_API_KEY || undefined,
     anthropicApiKey: env.ANTHROPIC_API_KEY || undefined,
   };
 }

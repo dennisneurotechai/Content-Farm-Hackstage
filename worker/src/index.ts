@@ -9,6 +9,7 @@ import { supabaseMontageStore } from './montage-store.js';
 import { supabasePublishStore } from './publish-store.js';
 import { supabaseEditStore } from './edit-store.js';
 import { claudeInterpreter } from './edit-claude.js';
+import { elevenLabsSfx } from './sfx.js';
 import { blotatoClient } from '../../publish/src/blotato.ts';
 
 const cfg = loadConfig();
@@ -19,6 +20,10 @@ const handlers = createHandlers({
   edits: supabaseEditStore(db),                                     // edit.apply (D1b)
   claude: cfg.anthropicApiKey ? claudeInterpreter(cfg.anthropicApiKey) : undefined,
   tmpDir: cfg.tmpDir,
+  render: {                                                         // analizele cadrelor (cache pe disc) și efectele sonore
+    cacheDir: cfg.cacheDir,
+    sfx: cfg.elevenLabsApiKey ? elevenLabsSfx(cfg.elevenLabsApiKey) : undefined,
+  },
   publish: cfg.blotato && {
     store: supabasePublishStore(db, cfg.supabaseUrl),
     blotato: blotatoClient(cfg.blotato.apiKey),
@@ -27,6 +32,7 @@ const handlers = createHandlers({
     tiktokPrivacy: cfg.blotato.tiktokPrivacy,
   },
 });
+if (!cfg.elevenLabsApiKey) console.log('fără ELEVENLABS_API_KEY: fără efecte sonore noi (sfx.generate așteaptă în coadă)');
 if (!cfg.anthropicApiKey) console.log('fără ANTHROPIC_API_KEY: edit.apply merge doar pe reguli');
 if (!cfg.blotato) console.log('fără BLOTATO_API_KEY: publish.post și metrics.collect așteaptă în coadă');
 let stopping = false;

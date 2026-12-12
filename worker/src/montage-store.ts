@@ -1,5 +1,5 @@
 // Tot ce are nevoie montajul de la Supabase, ascuns în spatele interfeței MontageStore:
-// storyboard-ul, assets-urile scriptului, descărcarea și urcarea fișierelor, rândul din clips (citit la exportul Premiere).
+// storyboard-ul, assets-urile scriptului (citite și, pentru efectele sonore, scrise), descărcarea și urcarea fișierelor, rândul din clips.
 // Implementarea reală e supabaseMontageStore; testele folosesc una pe fișiere locale.
 import { writeFile, readFile } from 'node:fs/promises';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -12,6 +12,8 @@ export interface AssetRow { id: string; kind: string; shot_index: number | null;
 export interface MontageStore {
   getStoryboard(scriptId: string): Promise<Storyboard>;
   listAssets(scriptId: string): Promise<AssetRow[]>;
+  /** Un asset nou al scriptului (efectele sonore generate, M3c). */
+  insertAsset(row: { script_id: string; shot_index: number | null; kind: string; url: string; meta: Record<string, unknown> }): Promise<void>;
   download(src: string, dest: string): Promise<void>;                // src: cale din media sau URL
   upload(path: string, file: string, contentType: string): Promise<void>;
   /** Clipul (script_id, variant): îl găsește sau îl creează; întoarce id-ul. */
@@ -37,6 +39,10 @@ export function supabaseMontageStore(db: SupabaseClient): MontageStore {
       const { data, error } = await db.from('assets').select('id, kind, shot_index, url, created_at').eq('script_id', scriptId);
       if (error) throw new Error(`assets: ${error.message}`);
       return data as AssetRow[];
+    },
+    async insertAsset(row) {
+      const { error } = await db.from('assets').insert(row);
+      if (error) throw new Error(`assets insert: ${error.message}`);
     },
     async download(src, dest) {
       if (/^https?:\/\//.test(src)) {                                    // URL complet (ex. jobs.output.url de la engine/)

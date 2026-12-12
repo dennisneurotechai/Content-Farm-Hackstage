@@ -22,9 +22,9 @@ export function montageExportXml(store: MontageStore, tmpRoot: string): Handler 
     const dir = join(tmpRoot, job.id);
     await mkdir(dir, { recursive: true });
     try {
-      // fiecare fișier din timeline (cadre și muzică), descărcat o singură dată
+      // fiecare fișier din timeline (cadre, cardul final, efecte, muzică), descărcat o singură dată
       const local: Record<string, string> = {};
-      const srcs = tl.tracks.filter((t) => t.kind === 'video' || t.kind === 'music').flatMap((t) => t.items.map((i) => i.src!)).filter(Boolean);
+      const srcs = tl.tracks.filter((t) => t.kind === 'video' || t.kind === 'music' || t.kind === 'sfx').flatMap((t) => t.items.map((i) => i.src!)).filter(Boolean);
       for (const [n, src] of [...new Set(srcs)].entries()) {
         const file = join(dir, `src-${n}${extname(src.split('?')[0]) || '.mp4'}`);
         await store.download(src, file);

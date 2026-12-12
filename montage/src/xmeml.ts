@@ -69,9 +69,10 @@ export function buildXmeml(tl: Timeline, files: Record<string, XmlFile>, overlay
     ...OVERLAY_TRACKS.map((k) => overlays.filter((o) => o.kind === k).map((o) => clipItem(o.file, o.start_s, 0, o.duration_s, false))),
   ].filter((t, i) => i === 0 || t.length);
   const shotAudio = video.filter((v) => v.audio).map((v: TimelineItem) =>
-    clipItem(v.src!, v.audio_start_s ?? v.start_s, v.audio_in_s ?? v.in_s ?? 0, v.audio_duration_s ?? v.duration_s, true));
+    clipItem(v.src!, v.audio_start_s ?? v.start_s, v.audio_in_s ?? v.in_s ?? 0, v.audio_duration_s ?? v.duration_s, true, v.gain_db));
   const music = track(tl, 'music').map((m) => clipItem(m.src!, m.start_s, m.in_s ?? 0, m.duration_s, true, m.gain_db ?? 0));
-  const aTracks = [shotAudio, music].filter((t) => t.length);
+  const sfx = track(tl, 'sfx').map((x) => clipItem(x.src!, x.start_s, x.in_s ?? 0, x.duration_s, true, x.gain_db ?? 0));
+  const aTracks = [shotAudio, sfx, music].filter((t) => t.length);
 
   const fmtV = `<format><samplecharacteristics>${rate}<width>${tl.width}</width><height>${tl.height}</height>` +
     '<pixelaspectratio>square</pixelaspectratio><fielddominance>none</fielddominance></samplecharacteristics></format>';

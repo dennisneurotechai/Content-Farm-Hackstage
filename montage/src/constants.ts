@@ -23,6 +23,7 @@ export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 
 /** Muzica stă sub vocea nativă a cadrelor. */
 export const MUSIC_GAIN_DB = -14;
+/** Sub replici muzica scade singură (SOUND.duck); MUSIC_GAIN_DB e nivelul ei între replici. */
 export const MUSIC_FADE_OUT_S = 1.5;
 
 /** Eticheta AI, obligatorie pe tot conținutul (regula 9.2). */
@@ -37,10 +38,13 @@ export const FONT = 'Noto Sans';
  * (jos ~25%: descriere și butoane; dreapta: like, comentarii).
  */
 export const TEXT_STYLES = {
-  subtitles: { size: 62, bold: true, align: 2, marginV: 520, marginH: 90, box: false },   // jos, centrat
+  subtitles: { size: 72, bold: true, align: 2, marginV: 520, marginH: 90, box: false },   // jos, centrat, mai mari (M2e)
   text:      { size: 76, bold: true, align: 8, marginV: 300, marginH: 90, box: true },    // sus, centrat, pe fundal
   label:     { size: 30, bold: false, align: 9, marginV: 120, marginH: 40, box: true },   // dreapta sus
 } as const;
+
+/** Geometria textului randat (libass): înălțimea rândului față de mărimea fontului și fundalul casetei (Outline la BorderStyle 3). */
+export const OUTPUT_TEXT = { lineHeight: 1.2, boxPad: 14 } as const;
 
 export const TIMELINE_VERSION = 1;
 
@@ -72,3 +76,62 @@ export const MUSIC_ANALYSIS = { rate: 22050, hop: 256, win: 1024, bpmMin: 70, bp
 
 /** Editările prin text (edits.ts): „mai scurt” păstrează cel mult această parte din durată (primul și ultimul cadru rămân). */
 export const EDIT_SHORTER_RATIO = 0.75;
+
+/**
+ * Sunetul (M2d). Fiecare cadru își aduce vocea spre shotTargetLufs (cel mult maxShotGainDb în plus: nu amplificăm zgomot),
+ * apoi dialogul trece prin compresor, patul de ambient (room tone-ul cadrului, în buclă) umple golurile la bedGainDb sub voce,
+ * muzica scade sub replici (ducking), iar mixul final se normalizează în două treceri la targetLufs, vârf truePeakDb.
+ * roomWindowS / roomHopS: căutarea celei mai liniștite bucăți ne-tăcute din cadru (peste silenceDb).
+ */
+export const SOUND = {
+  targetLufs: -14, truePeakDb: -1, lra: 11,
+  tpMarginDb: 0.5,                 // loudnorm țintește vârful cu atât sub truePeakDb; codarea AAC îl mai poate urca
+  tpFixPasses: 2, tpFixExtraDb: 0.2,   // dacă fișierul final are vârful peste truePeakDb: sunetul recodat mai încet cu depășirea + extra
+  shotTargetLufs: -18, maxShotGainDb: 12,
+  compressor: 'acompressor=threshold=-20dB:ratio=3:attack=5:release=120:makeup=2',
+  bedGainDb: -6, bedFadeS: 0.05, roomWindowS: 1, roomHopS: 0.1, silenceDb: -65, rate: 16000,
+  duck: 'sidechaincompress=threshold=0.02:ratio=8:attack=15:release=350',
+} as const;
+
+/**
+ * Subtitrările pe vorbire (M2e): o replică pe eveniment, cel mult maxLines rânduri de cel mult charsPerLine caractere
+ * (la mărimea stilului subtitles). Replicile mai scurte de minEventS pe axa clipului se sar.
+ * Vorbirea nu se taie: începutul static (headSkipS) se sare doar până la speechLeadS înainte de primul cuvânt, iar finalul cadrului
+ * se lungește până la ultimul cuvânt + speechTailS, cu cel mult maxExtendS în plus față de storyboard.
+ */
+export const SUBS = { maxLines: 2, charsPerLine: 24, minEventS: 0.25, speechLeadS: 0.05, speechTailS: 0.15, maxExtendS: 1.5 } as const;
+
+/**
+ * Locurile posibile pentru textul pe ecran (M2f), în ordinea preferinței: align ASS (8 = sus, 2 = jos, 5 = centru) și marginea verticală.
+ * Se alege primul loc care nu atinge nicio față găsită pe cadru; dacă toate ating, cel cu cea mai mică suprapunere.
+ * „lower” stă deasupra subtitrărilor (care pornesc de la TEXT_STYLES.subtitles.marginV, 2 rânduri), în zona sigură TikTok / Reels.
+ */
+export const TEXT_PLACES = {
+  top:    { align: 8, marginV: 300 },
+  high:   { align: 8, marginV: 150 },
+  lower:  { align: 2, marginV: 760 },
+} as const;
+export type TextPlace = keyof typeof TEXT_PLACES | 'center';
+/** Lățimea medie a unui caracter, ca fracțiune din mărimea fontului (Noto Sans Bold), pentru estimarea înălțimii textului. */
+export const CHAR_WIDTH = 0.56;
+
+/**
+ * Cadrele arse (M2g): lanterna sau flare-ul ridică negrul întregii imagini, deci un frame e ars când percentila de jos
+ * a luminanței (YLOW, signalstats) trece de burnRatio × mediana cadrului și de mediană + burnMinRise.
+ * Calibrat pe a880b631 (12 dec): cadrul 4 cu lanterna 2,9×, festivalul cu lasere (cadrul 6) 1,4×, restul ≤ 1,23×.
+ * Din cadru rămâne cea mai lungă bucată curată, dacă are cel puțin TRANSITIONS.minShotS.
+ */
+export const BURN = { ratio: 1.8, minRise: 15, probeWidth: 180, probeHeight: 320 } as const;
+
+/** Cardul final (M2g): după ultimul cadru, cu cta.text pe fundalul primului cadru (estompat și întunecat), ca bucla să se lege. */
+export const END_CARD = { durationS: 1.2, blur: 20, brightness: -0.1, file: 'card.mp4' } as const;
+
+/** Efectele sonore pe pista sfx (M3c), sub sunetul nativ al cadrului. */
+export const SFX_GAIN_DB = -10;
+export const SFX_FADE_S = 0.1;
+
+/** Versiunea analizelor pe cadru; schimbată = analizele din cache se refac. */
+export const ANALYSIS_VERSION = 1;
+
+/** Analizele Python (py/analyze.py), căi relative la montage/; limba transcrierii; cât poate dura o analiză. */
+export const PY = { python: '.venv/bin/python', script: 'py/analyze.py', language: 'ro', timeoutMs: 180_000 } as const;

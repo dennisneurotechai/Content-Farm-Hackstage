@@ -50,6 +50,12 @@ Fișierele (poze, video, audio) stau în Supabase Storage, în bucket-ul `media`
 - **Ce face:** postarea în `posts` (`pending`), linkul urmărit în `links` (din `briefs.ticket_url` sau `storyboard.cta.url`, cu UTM), video-ul public dat la Blotato, textul (`caption` sau `storyboard.title` + `storyboard.cta.text`, apoi linkul și „Conținut generat cu AI.”), eticheta AI pe platformă. La final `posts.status = 'published'`, `url`, `posted_at`, `external_id` (id-ul Blotato). Un eșec lasă `posts.status = 'failed'` cu `error`; reaprobarea sau reluarea jobului fac o postare nouă.
 - **Cifrele:** `metrics.collect`, din oră în oră, scrie câte un rând nou în `metrics` pentru fiecare postare publicată (istoricul rămâne). Ecranul Cifre ia ultimul rând pe `post_id`.
 
+### Efectele sonore (`sfx.generate`)
+
+- **Jobul:** `insert into jobs (type, input, script_id) values ('sfx.generate', '{"script_id": "<id>"}', '<id>')`, opțional cu `"shot_index": 3`. Din `storyboard.shots[].sfx` (text) face efectul cu ElevenLabs Sound Effects (`eleven_text_to_sound_v3`, durata cadrului + 1 s). Îl urcă în `media/scripts/<id>/sfx/shot-<n>.mp3` și îl scrie în `assets` (`kind = 'sfx'`, `shot_index`, `meta` cu textul, creditele și costul). Costul intră în `jobs.cost_usd`.
+- **Idempotent:** un cadru care are deja asset `sfx` nu se mai generează. `montage.render` face oricum, înainte de montaj, efectele care lipsesc, deci jobul separat e opțional (ca efectele să fie gata mai devreme).
+- **Cheia:** `ELEVENLABS_API_KEY` în `worker/.env` pe lab. Fără ea, `sfx.generate` așteaptă în coadă, iar montajul merge fără efecte noi.
+
 ### Exportul pentru Premiere (`montage.export_xml`)
 
 - **Pornirea:** butonul „Export Premiere” din `web/` pune jobul `montage.export_xml` cu `{ clip_id }` (clipul trebuie să fie randat: are `timeline`).
@@ -110,6 +116,13 @@ O listă de piste (video, voce, efecte, muzică, subtitrări), fiecare cu bucă�
 - Tăieturile (`docs/12-regie.md`, secțiunea 5) vin din `storyboard.shots[].cut_in.type`: `j_cut` (sunetul cadrului nou intră cu 0,5 s înaintea imaginii; imaginea lui pierde 0,5 s din față, buzele rămân sincronizate) și `l_cut` (sunetul cadrului vechi continuă până la 0,6 s peste cel nou, cât are sursa) mută sunetul prin `audio_start_s`, `audio_in_s`, `audio_duration_s` pe cadrul video; `hard`, `on_action`, `match`, `smash`, `jump`, `insert` sunt tăieturi simple (alegerea lor ține de storyboard). Fără fade-uri decorative.
 - **Regia (M2b, M2c):** fiecare video sare primele 0,3 s (modelele pornesc static), apoi se taie la `shot.duration_s`. `smash`: 0,2 s de liniște (sunetul cadrului și muzica, prin `mute` pe muzică) chiar înainte, apoi drop-ul. Drop-ul cade pe `music.drop_at_shot` sau pe primul `smash`; secunda lui vine din `music.drop_s` sau, lipsă, din analiza piesei (beat-uri și creșterea energiei, mai ales a basului). Tăieturile se lipesc de beat-ul cel mai apropiat (±0,25 s), local, fără să miște drop-ul, cât au cadrele material. Ce a găsit analiza stă în `timeline.music_analysis` (`bpm`, `drop_s`) și în `jobs.output`.
 - `audio: true` pe un cadru video: sunetul nativ al cadrului (vocea pe buze, după `docs/10-productie-video.md`) intră în mixaj. Pista `voice` e doar pentru voci separate, puse peste.
+- **Analizele cadrelor (M2d–M2g, Cristian, 12 dec 14:02).** Înainte de montaj, fiecare video trece pe lab prin: transcriere Whisper (`large-v3-turbo`, română, timpi pe cuvânt), detecție de față (OpenCV YuNet), căutarea frame-urilor arse (nivelul umbrelor, YLOW, peste 1,8× mediana cadrului) și măsurarea sunetului. Rezultatul se păstrează pe lab după id-ul asset-ului. O analiză care cade nu oprește montajul: apare în `jobs.output.notes`. Câmpurile noi din timeline:
+  - pe cadrul video: `spoken` (ce s-a rostit de fapt în bucata folosită), `gain_db` (cât se ridică sau coboară vocea cadrului, plafonat la ±12 dB), `room_in_s` / `room_duration_s` (room tone-ul cadrului, pus în buclă ca pat de ambient), `bed_duration_s`, `card: true` (cardul final);
+  - pe textul pe ecran: `place` (`top`, `high`, `lower`, `center`), ales ca să nu acopere fețe;
+  - pista `sfx`: efectul sonor al cadrului (`src`, `start_s`, `duration_s`, `gain_db`).
+- **Subtitrările (M2e)** urmează vorbirea reală: o replică pe eveniment, cel mult 2 rânduri, la momentul ei. Replicile din storyboard nerostite nu mai apar. Începutul static se sare doar până la prima vorbă, iar cadrul se lungește (cel mult +1,5 s, cât are fișierul) ca ultima vorbă să nu fie tăiată.
+- **Sunetul (M2d):** vocea fiecărui cadru adusă spre -18 LUFS și comprimată; patul de ambient sub imagine (se oprește înainte de liniștea unui smash, continuă sub card); efectele sub voce; muzica scade sub replici (ducking). Mixul se normalizează în două treceri la -14 LUFS, iar vârful real se verifică pe fișierul codat (≤ -1 dBTP). Cifrele ies în `jobs.output.lufs` și `true_peak_db`; pe orice clip: `cd worker && npm run -s measure -- <clip_id>`.
+- **Cardul final (M2g):** 1,2 s după ultimul cadru, cu `storyboard.cta.text` în centru, pe primul cadru estompat (bucla). Fișierul e în `media/clips/<clip_id>/<variant>-card.mp4`. Eticheta AI o pune montajul o singură dată, în colț; dacă textul generat o conține, montajul o scoate.
 
 ### Montajul (`montage.render`): ce primește și ce scoate
 
@@ -125,11 +138,13 @@ O listă de piste (video, voce, efecte, muzică, subtitrări), fiecare cu bucă�
   "on_screen_text": { "2": "Planul e pe mine", "4": "" },
   "subtitles": true,
   "music": "music/<alta>.mp3",
-  "drop_s": 12.5
+  "drop_s": 12.5,
+  "sfx": true,
+  "end_card": true
 } }
 ```
 
-  `shot_order`: ordinea cadrelor, primul e hook-ul (cadrele omise nu intră). `hook_text`: textul pe primul cadru. `on_screen_text`: textul pe cadru (`""` = fără). `subtitles: false`: fără subtitrări. `music`: altă piesă din `media`, `null` = fără muzică. `drop_s`: alt moment de drop. Un câmp necunoscut oprește jobul cu eroare clară. Overrides-urile se păstrează în `clips.timeline.overrides`.
+  `shot_order`: ordinea cadrelor, primul e hook-ul (cadrele omise nu intră). `hook_text`: textul pe primul cadru. `on_screen_text`: textul pe cadru (`""` = fără). `subtitles: false`: fără subtitrări. `music`: altă piesă din `media`, `null` = fără muzică. `drop_s`: alt moment de drop. `sfx: false`: fără efecte sonore. `end_card: false`: fără cardul final. Un câmp necunoscut oprește jobul cu eroare clară. Overrides-urile se păstrează în `clips.timeline.overrides`.
 - **Drop-ul muzicii (14:00–18:00):** ca drop-ul să cadă pe `music.drop_at_shot`, trebuie știut și momentul drop-ului în piesă: `storyboard.music.drop_s` (secunda din fișierul audio). Fără el, muzica pornește de la 0.
 
 ## Planul pe ore

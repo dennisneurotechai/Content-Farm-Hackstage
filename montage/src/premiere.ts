@@ -9,7 +9,7 @@ import { PREMIERE } from './constants.ts';
 import { buildAss } from './ass.ts';
 import { buildSrt } from './srt.ts';
 import { probe } from './probe.ts';
-import { track, type Timeline, type TrackKind } from './timeline.ts';
+import { track, type Timeline, type TimelineItem, type TrackKind } from './timeline.ts';
 import { buildXmeml, type Overlay, type XmlFile } from './xmeml.ts';
 
 const run = promisify(execFile);
@@ -24,14 +24,16 @@ const README = (name: string) => [
   `3. Dacă Premiere cere „Link Media”, arăți folderul ${PREMIERE.mediaDir}/: restul fișierelor se leagă singure.`,
   '',
   'Pistele: V1 cadrele, V2 textul pe ecran, V3 subtitrările, V4 eticheta AI (obligatorie, nu o scoate);',
-  'A1 sunetul cadrelor (cu J-cut / L-cut), A2 muzica (nivelul deja coborât).',
+  'A1 sunetul cadrelor (cu J-cut / L-cut și nivelul fiecăruia), A2 efectele sonore, A3 muzica (nivelul deja coborât).',
+  'Patul de ambient, ducking-ul muzicii și normalizarea la -14 LUFS sunt doar în MP4-ul randat; în Premiere le refaci din Essential Sound.',
   `Subtitrările sunt și în ${PREMIERE.srtName} (File > Import le pune ca Captions).`,
   '',
 ].join('\n');
 
 /** Imaginea PNG transparentă a unui text, cu stilul lui din montaj (același ASS, același font). */
-async function textPng(tl: Timeline, kind: Overlay['kind'], text: string, out: string, workDir: string): Promise<void> {
-  const one: Timeline = { ...tl, duration_s: 1, tracks: [{ kind: kind as TrackKind, items: [{ text, start_s: 0, duration_s: 1 }] }] };
+async function textPng(tl: Timeline, kind: Overlay['kind'], item: TimelineItem, out: string, workDir: string): Promise<void> {
+  // același loc pe ecran ca în montaj (M2f)
+  const one: Timeline = { ...tl, duration_s: 1, tracks: [{ kind: kind as TrackKind, items: [{ text: item.text, place: item.place, start_s: 0, duration_s: 1 }] }] };
   const assFile = join(workDir, `${basename(out)}.ass`);       // ASS-ul ajutător stă în afara pachetului
   await writeFile(assFile, buildAss(one)!, 'utf8');
   await run('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', `color=c=black@0:s=${tl.width}x${tl.height}:d=1,format=rgba`,
@@ -49,7 +51,8 @@ export async function exportPremiere(tl: Timeline, local: Record<string, string>
 
   // cadrele și muzica: copiate cu nume clare (cadru-1.mp4, muzica.mp3)
   const sources: [string, string][] = [
-    ...track(tl, 'video').map((v) => [v.src!, `cadru-${v.shot_index}`] as [string, string]),
+    ...track(tl, 'video').map((v) => [v.src!, v.card ? 'card-final' : `cadru-${v.shot_index}`] as [string, string]),
+    ...track(tl, 'sfx').map((x) => [x.src!, `efect-${x.shot_index}`] as [string, string]),
     ...track(tl, 'music').map((m, i) => [m.src!, i ? `muzica-${i + 1}` : 'muzica'] as [string, string]),
   ];
   for (const [src, base] of sources) {
@@ -69,7 +72,7 @@ export async function exportPremiere(tl: Timeline, local: Record<string, string>
     for (const it of track(tl, kind as TrackKind)) {
       if (!it.text?.trim()) continue;
       const fname = `${kind === 'text' ? 'text' : kind === 'subtitles' ? 'subtitrare' : 'eticheta-ai'}-${++n}.png`;
-      await textPng(tl, kind, it.text, join(mediaDir, fname), workDir);
+      await textPng(tl, kind, it, join(mediaDir, fname), workDir);
       const key = `overlay:${fname}`;
       files[key] = { name: fname, duration_s: it.duration_s, video: true, audio: false, still: true };
       overlays.push({ kind, file: key, start_s: it.start_s, duration_s: it.duration_s });

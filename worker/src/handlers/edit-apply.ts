@@ -9,9 +9,9 @@ import type { EditStore } from '../edit-store.js';
 import type { EditInterpreter } from '../edit-claude.js';
 import type { MontageStore } from '../montage-store.js';
 import type { Handler } from '../types.js';
-import { montageRender } from './montage-render.js';
+import { montageRender, type RenderOptions } from './montage-render.js';
 
-export interface EditDeps { edits: EditStore; montage: MontageStore; tmpDir: string; claude?: EditInterpreter }
+export interface EditDeps { edits: EditStore; montage: MontageStore; tmpDir: string; claude?: EditInterpreter; render?: RenderOptions }
 
 /** Prima literă de variantă nefolosită pe script. */
 export function nextVariant(used: string[]): string {
@@ -21,7 +21,7 @@ export function nextVariant(used: string[]): string {
 }
 
 export function editApply(d: EditDeps): Handler {
-  const render = montageRender(d.montage, d.tmpDir);
+  const render = montageRender(d.montage, d.tmpDir, d.render);       // aceleași analize, efecte și card ca montage.render
   return async (job) => {
     const editId = job.input.edit_id as string | undefined;
     if (!editId) throw new Error('edit.apply: lipsește edit_id');

@@ -21,6 +21,7 @@ function stores(prompt: string) {
       .concat([{ id: 'm', kind: 'music', shot_index: null as unknown as number, url: 'music/m.mp3', created_at: 'x' }]); },
     async download(src, dest) { copyFileSync(`${ROOT}${src.split('/').pop()}`, dest); },
     async upload() {},
+    async insertAsset() {},
     async findOrCreateClip(_s, v) { renders.push({ variant: v, overrides: null }); return `c-${v}`; },
     async updateClip(_id, f) { renders[renders.length - 1].overrides = f.timeline.overrides ?? null; },
     async getClip() { throw new Error('nefolosit'); },

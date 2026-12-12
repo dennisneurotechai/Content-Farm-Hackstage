@@ -1,8 +1,12 @@
-// Construiește clips.timeline (formatul din docs/02-plan.md, versiunea 1) din storyboard
-// și din cadrele video găsite. Funcție pură: nu citește fișiere și nu rulează FFmpeg.
+// Construiește clips.timeline (formatul din docs/02-plan.md, versiunea 1) din storyboard, din cadrele video găsite
+// și, opțional, din analizele lor (vorbire, fețe, cadre arse, sunet), efectele sonore și cardul final.
+// Funcție pură: nu citește fișiere și nu rulează FFmpeg.
 // Folosit de worker/src/handlers/montage-render.ts; citit de render.ts și de exportul Premiere.
-import { AI_LABEL_TEXT, MUSIC_GAIN_DB, OUTPUT, TIMELINE_VERSION, TRANSITIONS } from './constants.ts';
+import { AI_LABEL_TEXT, END_CARD, MUSIC_GAIN_DB, OUTPUT, SFX_GAIN_DB, SOUND, SUBS, TIMELINE_VERSION, TRANSITIONS } from './constants.ts';
 import type { MusicInfo } from './music.ts';
+import { placeText, type Face, type TextPlace } from './placement.ts';
+import { noOverlap, speechEvents, speechSpan, spokenIn, type Speech, type SubEvent } from './speech.ts';
+import type { ShotAudio } from './shot-audio.ts';
 
 export interface TimelineItem {
   src?: string;                    // calea din bucket-ul media sau URL
@@ -17,7 +21,13 @@ export interface TimelineItem {
   audio_duration_s?: number;
   cut_in?: string;                 // video: tipul tăieturii spre acest cadru (shot.cut_in.type)
   mute?: [number, number][];       // muzica: intervale pe axa clipului cu liniște (înainte de smash)
-  gain_db?: number;
+  gain_db?: number;                // muzica, sfx: nivelul; video: cât se ridică / coboară sunetul cadrului (M2d)
+  spoken?: string;                 // video: ce s-a rostit de fapt în bucata folosită (Whisper, M2e)
+  room_in_s?: number;              // video: room tone-ul cadrului (bucata liniștită din sursă), pus în buclă ca pat de ambient (M2d)
+  room_duration_s?: number;
+  bed_duration_s?: number;         // video: cât ține patul de ambient de la start_s (se oprește înainte de liniștea unui smash)
+  card?: boolean;                  // video: cardul final cu CTA (M2g)
+  place?: TextPlace;               // text: locul pe ecran, ales ca să nu acopere fețe (M2f)
 }
 export type TrackKind = 'video' | 'voice' | 'sfx' | 'music' | 'subtitles' | 'text' | 'label';
 export interface Track { kind: TrackKind; items: TimelineItem[] }
@@ -28,6 +38,21 @@ export interface Timeline {
   music_analysis?: { bpm?: number; drop_s?: number };  // ce a găsit analiza piesei (music.ts), pentru verificare
 }
 
+/** Ce s-a aflat despre un cadru (montage/src/analysis.ts); orice parte poate lipsi (analiza a căzut sau nu s-a rulat). */
+export interface ShotAnalysis {
+  speech?: Speech;                 // transcrierea, timpi în sursă; prezentă = subtitrările urmează vorbirea
+  faces?: Face[];                  // fețele găsite, t în sursă
+  clean?: [number, number];        // bucata fără frame-uri arse, în sursă (lipsă = tot fișierul e curat)
+  audio?: ShotAudio;               // nivelul și room tone-ul
+}
+
+/** Intrările opționale ale montajului, pe lângă storyboard și cadre. */
+export interface TimelineExtras {
+  analysis?: Record<number, ShotAnalysis>;   // pe shot_index
+  sfx?: Record<number, string>;              // efectul sonor al cadrului (src), pe shot_index
+  endCard?: { src: string; text: string };   // fișierul cardului final și textul lui (cta.text)
+}
+
 /** Un cadru video disponibil: fișierul și ce a aflat ffprobe despre el. */
 export interface ShotMedia { shot_index: number; src: string; duration_s: number; has_audio: boolean }
 
@@ -35,7 +60,9 @@ export interface ShotMedia { shot_index: number; src: string; duration_s: number
 export interface Storyboard {
   music?: { asset?: string; drop_at_shot?: number; drop_s?: number };
   order?: number[];                // ordinea cadrelor (variante: alt hook); lipsă = după index
-  shots: { index: number; duration_s?: number; dialogue?: { line: string }[]; on_screen_text?: string; cut_in?: { type?: string } }[];
+  shots: { index: number; duration_s?: number; dialogue?: { line: string }[]; on_screen_text?: string; cut_in?: { type?: string }; sfx?: string }[];
+  cta?: { text?: string; url?: string };
+  subtitles?: boolean;             // false = fără subtitrări deloc, nici cele din vorbire (variante: overrides.subtitles)
 }
 
 /** Rotunjește la o miime de secundă, ca timpii din JSON să rămână lizibili. */
@@ -48,24 +75,35 @@ const r3 = (n: number) => Math.round(n * 1000) / 1000;
  * music: durata piesei sau analiza ei (music.ts): drop-ul cade pe music.drop_at_shot sau pe primul smash,
  * iar tăieturile se lipesc de cel mai apropiat beat (±beatSnapS), cât permit fișierele.
  */
-export function buildTimeline(sb: Storyboard, media: ShotMedia[], musicSrc?: string, music?: number | MusicInfo): Timeline {
+export function buildTimeline(sb: Storyboard, media: ShotMedia[], musicSrc?: string, music?: number | MusicInfo, extras: TimelineExtras = {}): Timeline {
   const info: MusicInfo | undefined = typeof music === 'number' ? { duration_s: music, beats: [] } : music;
   const { headSkipS, minShotS, smashSilenceS } = TRANSITIONS;
+  const an = extras.analysis ?? {};
   const byShot = new Map(media.map((m) => [m.shot_index, m]));
+  const usable = new Map<number, ShotMedia>();                           // cadrele cu sfârșitul curat (fără arsura de la final)
   const order = sb.order ? sb.order.map((index) => ({ index, duration_s: sb.shots.find((s) => s.index === index)?.duration_s }))
     : sb.shots.length ? [...sb.shots].sort((a, b) => a.index - b.index) : media.map((m) => ({ index: m.shot_index }));
   const video: TimelineItem[] = [], subtitles: TimelineItem[] = [], text: TimelineItem[] = [];
   for (const shot of order) {
     const m = byShot.get(shot.index);
     if (!m) continue;                                                    // cadru fără video: sărit
-    const inS = m.duration_s - headSkipS >= minShotS ? headSkipS : 0;    // începutul static, sărit dacă rămâne destul
-    const want = (shot as { duration_s?: number }).duration_s || m.duration_s;   // fără durată în storyboard: tot fișierul
-    const d = r3(Math.min(m.duration_s - inS, want));
+    const a = an[shot.index];
+    // bucata curată (M2g): fără frame-urile arse, dacă rămâne destul din ea
+    const [lo, hi] = a?.clean && a.clean[1] - a.clean[0] >= minShotS ? a.clean : [0, m.duration_s];
+    usable.set(shot.index, { ...m, duration_s: hi });
+    const span = a?.speech && m.has_audio ? speechSpan(a.speech) : undefined;
+    let inS = hi - lo - headSkipS >= minShotS ? r3(lo + headSkipS) : lo;    // începutul static, sărit dacă rămâne destul
+    if (span && span[0] - SUBS.speechLeadS < inS) inS = r3(Math.max(lo, span[0] - SUBS.speechLeadS));   // fără să taie prima vorbă
+    let want = (shot as { duration_s?: number }).duration_s || hi - inS;   // fără durată în storyboard: tot fișierul
+    if (span && span[1] + SUBS.speechTailS > inS + want) want = Math.min(span[1] + SUBS.speechTailS - inS, want + SUBS.maxExtendS);  // nici ultima
+    const d = r3(Math.min(hi - inS, want));
     video.push({ src: m.src, start_s: 0, in_s: inS, duration_s: d, shot_index: shot.index, audio: m.has_audio });
     const full = sb.shots.find((s) => s.index === shot.index);
     const lines = (full?.dialogue ?? []).map((x) => x.line).filter(Boolean);
-    if (lines.length) subtitles.push({ text: lines.join(' '), start_s: 0, duration_s: d, shot_index: shot.index });
-    if (full?.on_screen_text) text.push({ text: full.on_screen_text, start_s: 0, duration_s: d, shot_index: shot.index });
+    // fără transcriere: replicile din storyboard, pe tot cadrul; cu transcriere, subtitrările se fac după vorbire (mai jos)
+    if (lines.length && !span && !a?.speech) subtitles.push({ text: lines.join(' '), start_s: 0, duration_s: d, shot_index: shot.index });
+    const ost = stripAiLabel(full?.on_screen_text);                      // eticheta AI o pune montajul o singură dată, în colț
+    if (ost) text.push({ text: ost, start_s: 0, duration_s: d, shot_index: shot.index });
   }
   if (!video.length) throw new Error('niciun cadru video pentru montaj');
   const kind = video.map((v) => sb.shots.find((s) => s.index === v.shot_index)?.cut_in?.type ?? 'hard');
@@ -83,13 +121,11 @@ export function buildTimeline(sb: Storyboard, media: ShotMedia[], musicSrc?: str
     let inS = dropAt !== undefined && dropS !== undefined ? Math.max(0, dropS - dropAt) : 0;
     if (info && inS >= info.duration_s) inS = 0;                         // drop în afara piesei: de la început
     // tăieturile pe beat: beat-urile piesei mutate pe axa clipului; tăietura drop-ului rămâne fixă
-    if (info?.beats.length) snapToBeats(video, info.beats.map((b) => b - inS), byShot, dropShot);
+    if (info?.beats.length) snapToBeats(video, info.beats.map((b) => b - inS), usable, dropShot);
     out.push({ src: musicSrc, start_s: 0, in_s: r3(inS), duration_s: 0, gain_db: MUSIC_GAIN_DB });
   }
   layout(video);
-  const total = r3(video.reduce((t, v) => t + v.duration_s, 0));
-  if (out.length) out[0].duration_s = total;
-  applyAudioCuts(video, kind, byShot);
+  applyAudioCuts(video, kind, usable);
   // smash: liniște scurtă (sunetul cadrului vechi și muzica) chiar înainte de tăietură
   video.forEach((v, i) => {
     if (i === 0 || kind[i] !== 'smash') return;
@@ -100,12 +136,62 @@ export function buildTimeline(sb: Storyboard, media: ShotMedia[], musicSrc?: str
   if (out.length && mute.length) out[0].mute = mute;
   realign(video, subtitles, text);
 
+  // subtitrările pe vorbirea reală (M2e): replicile auzite, la momentul lor, plus ce s-a rostit de fapt pe fiecare cadru
+  const heard: SubEvent[] = [];
+  for (const v of video) {
+    const sp = an[v.shot_index!]?.speech;
+    if (!sp || !v.audio) continue;
+    v.spoken = spokenIn(sp, v.audio_in_s!, v.audio_duration_s!);
+    heard.push(...speechEvents(sp, v.audio_in_s!, v.audio_start_s!, v.audio_duration_s!).map((e) => ({ ...e, shot_index: v.shot_index })));
+  }
+  if (sb.subtitles !== false) for (const e of noOverlap(heard) as (SubEvent & { shot_index?: number })[])
+    subtitles.push({ text: e.text, start_s: e.start_s, duration_s: r3(e.end_s - e.start_s), shot_index: e.shot_index });
+  subtitles.sort((x, y) => x.start_s - y.start_s);
+
+  // textul pe ecran nu acoperă fețe (M2f): fețele din bucata folosită a cadrului
+  for (const it of text) {
+    const v = video.find((x) => x.shot_index === it.shot_index);
+    const faces = an[it.shot_index!]?.faces;
+    if (!v || !faces) continue;
+    const used = faces.filter((f) => f.t === undefined || (f.t >= (v.in_s ?? 0) && f.t <= (v.in_s ?? 0) + v.duration_s));
+    it.place = placeText(it.text ?? '', used.length ? used : faces, OUTPUT.width, OUTPUT.height);
+  }
+
+  // sunetul (M2d): fiecare cadru adus spre SOUND.shotTargetLufs (plafonat), room tone-ul lui ca pat continuu sub imagine
+  video.forEach((v, i) => {
+    const au = an[v.shot_index!]?.audio;
+    if (!v.audio || !au) return;
+    if (Number.isFinite(au.lufs)) v.gain_db = r3(Math.max(-SOUND.maxShotGainDb, Math.min(SOUND.maxShotGainDb, SOUND.shotTargetLufs - au.lufs)));
+    if (au.room_in_s !== undefined) {
+      v.room_in_s = au.room_in_s; v.room_duration_s = au.room_duration_s;
+      v.bed_duration_s = r3(Math.max(0, v.duration_s - (kind[i + 1] === 'smash' ? smashSilenceS : 0)));   // liniștea dinaintea smash-ului rămâne
+    }
+  });
+  // efectele sonore (M3c): pe durata imaginii cadrului, sub sunetul lui
+  const sfx: TimelineItem[] = [];
+  video.forEach((v, i) => {
+    const src = extras.sfx?.[v.shot_index!];
+    if (src) sfx.push({ src, start_s: v.start_s, in_s: 0, duration_s: r3(Math.max(0, v.duration_s - (kind[i + 1] === 'smash' ? smashSilenceS : 0))),
+      gain_db: SFX_GAIN_DB, shot_index: v.shot_index });
+  });
+
+  // cardul final (M2g): după ultimul cadru, cu cta.text în centru
+  let total = r3(video.reduce((t, v) => t + v.duration_s, 0));
+  if (extras.endCard) {
+    const last = video[video.length - 1];
+    if (last.bed_duration_s !== undefined) last.bed_duration_s = r3(last.bed_duration_s + END_CARD.durationS);   // ambientul continuă sub card
+    video.push({ src: extras.endCard.src, start_s: total, in_s: 0, duration_s: END_CARD.durationS, audio: false, cut_in: 'hard', card: true });
+    text.push({ text: extras.endCard.text, start_s: total, duration_s: END_CARD.durationS, place: 'center' });
+    total = r3(total + END_CARD.durationS);
+  }
+  if (out.length) out[0].duration_s = total;
+
   return {
     version: TIMELINE_VERSION, width: OUTPUT.width, height: OUTPUT.height, fps: OUTPUT.fps, duration_s: total,
     tracks: [
       { kind: 'video', items: video },
       { kind: 'voice', items: [] },
-      { kind: 'sfx', items: [] },
+      { kind: 'sfx', items: sfx },
       { kind: 'music', items: out },
       { kind: 'subtitles', items: subtitles },
       { kind: 'text', items: text },
@@ -113,6 +199,13 @@ export function buildTimeline(sb: Storyboard, media: ShotMedia[], musicSrc?: str
     ],
     ...(info?.beats.length && { music_analysis: { bpm: info.bpm, drop_s: info.drop_s } }),
   };
+}
+
+/** Textul de pe ecran fără eticheta AI scrisă în el (ex. „Titlu · Conținut generat cu AI”); gol = fără text. */
+export function stripAiLabel(t?: string): string | undefined {
+  if (!t) return undefined;
+  const out = t.split('·').map((x) => x.trim()).filter((x) => x && x.toLowerCase() !== AI_LABEL_TEXT.toLowerCase()).join(' · ');
+  return out || undefined;
 }
 
 /** Așază cadrele unul după altul (start_s din durate). */

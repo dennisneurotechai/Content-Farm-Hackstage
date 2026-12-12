@@ -1,2 +1,4 @@
 # Fișierele temporare ale joburilor (montaj)
 tmp/
+# Analizele cadrelor păstrate între joburi (vorbire, fețe, cadre arse)
+.cache/

@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { latestPerShot, montageRender } from '../src/handlers/montage-render.js';
 import { montageExportXml } from '../src/handlers/montage-export.js';
-import type { Timeline } from '../../montage/src/timeline.ts';
+import type { Storyboard, Timeline } from '../../montage/src/timeline.ts';
+import type { SfxClient } from '../src/sfx.js';
 import type { AssetRow, MontageStore } from '../src/montage-store.js';
 import type { Job } from '../src/types.js';
 
@@ -16,11 +17,16 @@ const FIX = `${ROOT}fixtures/`, OUT = `${ROOT}uploaded/`, WORK = `${ROOT}work/`;
 const ff = (...a: string[]) => execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...a]);
 
 /** Store fals: „bucket-ul” e folderul FIX, urcările merg în OUT. */
-function fakeStore(assets: AssetRow[]) {
-  const calls = { clips: [] as string[], updates: [] as { clipId: string; video_url: string }[], uploads: [] as string[], timeline: null as Timeline | null };
+function fakeStore(assets: AssetRow[], sb: Storyboard = { shots: [{ index: 1, duration_s: 2, dialogue: [{ line: 'Planul e pe mine.' }] }, { index: 2, duration_s: 2 }] }) {
+  const calls = { clips: [] as string[], updates: [] as { clipId: string; video_url: string }[], uploads: [] as string[], timeline: null as Timeline | null,
+    inserted: [] as { shot_index: number | null; kind: string; url: string; meta: Record<string, unknown> }[] };
   const store: MontageStore = {
-    async getStoryboard() { return { shots: [{ index: 1, duration_s: 2, dialogue: [{ line: 'Planul e pe mine.' }] }, { index: 2, duration_s: 2 }] }; },
+    async getStoryboard() { return structuredClone(sb); },
     async listAssets() { return assets; },
+    async insertAsset(r) {                                               // efectul generat devine asset (îl vede următoarea citire)
+      calls.inserted.push(r); assets.push({ id: `sfx-${r.shot_index}`, kind: r.kind, shot_index: r.shot_index, url: r.url, created_at: '2026-12-12T13:00' });
+      copyFileSync(`${FIX}sfx.mp3`, `${FIX}${r.url.split('/').pop()}`);
+    },
     async download(src, dest) { copyFileSync(FIX + src.split('/').pop(), dest); },
     async upload(path, file) { mkdirSync(OUT, { recursive: true }); copyFileSync(file, OUT + path.replaceAll('/', '_')); calls.uploads.push(path); },
     async findOrCreateClip(s, v) { calls.clips.push(`${s}:${v}`); return 'clip-1'; },
@@ -39,6 +45,7 @@ beforeAll(() => {
   ff('-f', 'lavfi', '-i', 'testsrc=s=720x1280:r=30:d=3', `${FIX}b.mp4`);
   ff('-f', 'lavfi', '-i', 'color=red:s=720x1280:d=2', `${FIX}old.mp4`);
   ff('-f', 'lavfi', '-i', 'sine=f=220:d=10', `${FIX}m.mp3`);
+  ff('-f', 'lavfi', '-i', 'anoisesrc=d=3:c=brown:a=0.2', `${FIX}sfx.mp3`);
 }, 60_000);
 
 describe('latestPerShot', () => {
@@ -98,12 +105,52 @@ describe('montage.render', () => {
   });
 });
 
+describe('montage.render: efecte sonore, card final, analize (M2d–M2g, M3c)', () => {
+  const sb: Storyboard = { shots: [{ index: 1, duration_s: 1.5, sfx: 'neon care bâzâie' }, { index: 2, duration_s: 2, sfx: 'pași pe beton' }],
+    cta: { text: 'Ia-ți bilet de pe beachplease.ro' } };
+  const gen = () => {
+    const asked: string[] = [];
+    const client: SfxClient = { async generate(text, d) { asked.push(`${text}:${d}`); return { audio: Buffer.from('mp3'), credits: d * 40, costUsd: d * 0.002 }; } };
+    return { client, asked };
+  };
+
+  it('generează doar efectele lipsă, o singură dată; costul intră în job; cardul final la capăt; sunetul la -14 LUFS', async () => {
+    const assets = [row('a1', 'video', 1, 'scripts/s/a.mp4', '2026-12-12T10:00'), row('b2', 'video', 2, 'scripts/s/b.mp4', '2026-12-12T10:00'),
+      row('x2', 'sfx', 2, 'scripts/s/sfx/shot-2.mp3', '2026-12-12T10:00')];
+    copyFileSync(`${FIX}sfx.mp3`, `${FIX}shot-2.mp3`);
+    const { store, calls } = fakeStore(assets, sb);
+    const { client, asked } = gen();
+    const r = await montageRender(store, WORK, { sfx: client })(job({ script_id: 's1' }));
+    expect(asked).toEqual(['neon care bâzâie:2.5']);                    // cadrul 2 avea deja efect: nu se mai cumpără
+    expect(calls.inserted.map((x) => [x.shot_index, x.kind, x.url])).toEqual([[1, 'sfx', 'scripts/s1/sfx/shot-1.mp3']]);
+    expect(r.costUsd).toBeCloseTo(0.005);
+    expect(r.output.sfx).toEqual([1, 2]);
+    expect(r.output.end_card).toBe(true);
+    expect(calls.uploads).toContain('clips/clip-1/A-card.mp4');
+    const v = calls.timeline!.tracks[0].items;
+    expect(v[v.length - 1].card).toBe(true);
+    expect(calls.timeline!.tracks.find((t) => t.kind === 'sfx')!.items.map((x) => x.shot_index)).toEqual([1, 2]);
+    expect(Math.abs((r.output.lufs as number) + 14)).toBeLessThanOrEqual(1);
+    // a doua randare: nimic nou de cumpărat
+    const again = await montageRender(store, WORK, { sfx: client })(job({ script_id: 's1', variant: 'B' }));
+    expect(asked).toHaveLength(1); expect(again.costUsd).toBe(0);
+  }, 180_000);
+
+  it('varianta fără efecte și fără card: nu generează, nu pune card', async () => {
+    const { store, calls } = fakeStore([row('a1', 'video', 1, 'scripts/s/a.mp4', '2026-12-12T10:00')], sb);
+    const { client, asked } = gen();
+    const r = await montageRender(store, WORK, { sfx: client })(job({ script_id: 's1', overrides: { sfx: false, end_card: false } }));
+    expect(asked).toEqual([]); expect(r.output.end_card).toBe(false); expect(r.output.sfx).toEqual([]);
+    expect(calls.timeline!.tracks[0].items.some((v) => v.card)).toBe(false);
+  }, 180_000);
+});
+
 describe('montage.export_xml', () => {
   it('după randare: pachetul Premiere din timeline-ul clipului, urcat lângă MP4, folder temporar șters', async () => {
     const { store, calls } = fakeStore([row('2', 'video', 1, 'scripts/s/shot-1/a.mp4', '2026-12-12T11:00'),
       row('3', 'video', 2, 'scripts/s/shot-2/b.mp4', '2026-12-12T11:00'), row('4', 'music', null, 'music/m.mp3', '2026-12-12T11:00')]);
     await expect(montageExportXml(store, WORK)(job({ clip_id: 'clip-1' }))).rejects.toThrow(/nu are timeline/);
-    await montageRender(store, WORK)(job({ script_id: 's', variant: 'B' }));
+    await montageRender(store, WORK, { analyze: false })(job({ script_id: 's', variant: 'B' }));   // subtitrările din storyboard: SRT-ul există
     const r = await montageExportXml(store, WORK)({ ...job({ clip_id: 'clip-1' }), id: 'job-2', type: 'montage.export_xml' });
     expect(r).toMatchObject({ costUsd: 0, output: { clip_id: 'clip-1', variant: 'B', zip_url: 'clips/clip-1/B-premiere.zip' } });
     expect(calls.uploads).toContain('clips/clip-1/B-premiere.zip');

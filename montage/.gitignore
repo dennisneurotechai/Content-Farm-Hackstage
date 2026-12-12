@@ -1,2 +1,5 @@
 # Fișiere temporare ale testelor de montaj
 tmp/
+# Mediul Python al analizelor (py/setup.sh) și modelele descărcate (Whisper, YuNet)
+.venv/
+.cache/

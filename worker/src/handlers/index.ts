@@ -3,24 +3,27 @@
 // deci workerul nu ia niciodată joburile lui pipeline/ sau engine/ (Dennis).
 // Publicarea (publish.post, metrics.collect) intră doar cu cheia Blotato: fără ea, joburile așteaptă în coadă.
 // Editările prin text (edit.apply) intră cu store-ul lor; Claude e opțional (fără cheie merg doar regulile).
+// Efectele sonore (sfx.generate) intră doar cu cheia ElevenLabs; montajul le folosește oricum pe cele existente.
 import type { Handler } from '../types.js';
 import type { MontageStore } from '../montage-store.js';
 import { noop } from './noop.js';
-import { montageRender } from './montage-render.js';
+import { montageRender, type RenderOptions } from './montage-render.js';
+import { sfxGenerate } from './sfx-generate.js';
 import { montageExportXml } from './montage-export.js';
 import { editApply } from './edit-apply.js';
 import type { EditStore } from '../edit-store.js';
 import type { EditInterpreter } from '../edit-claude.js';
 import { metricsCollect, publishPost, type PublishDeps } from './publish.js';
 
-export interface HandlerDeps { montage: MontageStore; tmpDir: string; publish?: PublishDeps; edits?: EditStore; claude?: EditInterpreter }
+export interface HandlerDeps { montage: MontageStore; tmpDir: string; publish?: PublishDeps; edits?: EditStore; claude?: EditInterpreter; render?: RenderOptions }
 
 export function createHandlers(deps: HandlerDeps): Record<string, Handler> {
   return {
     noop,
-    'montage.render': montageRender(deps.montage, deps.tmpDir),
+    'montage.render': montageRender(deps.montage, deps.tmpDir, deps.render),
     'montage.export_xml': montageExportXml(deps.montage, deps.tmpDir),
-    ...(deps.edits && { 'edit.apply': editApply({ edits: deps.edits, montage: deps.montage, tmpDir: deps.tmpDir, claude: deps.claude }) }),
+    ...(deps.edits && { 'edit.apply': editApply({ edits: deps.edits, montage: deps.montage, tmpDir: deps.tmpDir, claude: deps.claude, render: deps.render }) }),
+    ...(deps.render?.sfx && { 'sfx.generate': sfxGenerate(deps.montage, deps.render.sfx, deps.tmpDir) }),
     ...(deps.publish && { 'publish.post': publishPost(deps.publish), 'metrics.collect': metricsCollect(deps.publish) }),
   };
 }
