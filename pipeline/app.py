@@ -616,8 +616,8 @@ def kie_submit(model: str, inp: dict, d: float) -> str:
                                                   "duration": max(4, min(30, round(d))), "aspect_ratio": "9:16"}}
     if model == "kie-wan-3":
         body["input"].update({"resolution": "720P", "audio": True})
-    else:
-        body["input"].update({"resolution": "720p", "generate_audio": True})
+    else:  # Seedance 2.5 cu prim-cadru acceptă doar „adaptive”; cadrul-cheie e deja 9:16
+        body["input"].update({"resolution": "720p", "generate_audio": True, "aspect_ratio": "adaptive"})
     if inp.get("end"):
         body["input"]["last_frame_url"] = public_url(inp["end"])
     return kie("POST", "/jobs/createTask", body)["taskId"]
