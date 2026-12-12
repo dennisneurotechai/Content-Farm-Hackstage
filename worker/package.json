@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "description": "Workerul de joburi Content Farm (M1): ia joburile queued din Supabase și le rulează. Rulează pe lab.",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "tsx src/index.ts",
     "typecheck": "tsc --noEmit",
@@ -15,6 +17,7 @@
   },
   "devDependencies": {
     "@types/node": "26.6.12",
+    "supabase": "3.6.0",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
   }

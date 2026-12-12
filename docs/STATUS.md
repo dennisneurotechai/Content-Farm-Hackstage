@@ -13,6 +13,7 @@ Format pentru jurnal: `- Sâm 11:42 · Cristian · ce s-a schimbat · ce înseam
 
 ## Jurnal
 
+- Sâm 10:50 · Cristian · CLI-ul Supabase 3.6.0 în `worker/` (local, `npx supabase`), pentru aplicarea migrărilor pe `docfztvbvctrnqzhnsqt` · nimic de făcut pentru ceilalți
 - Sâm 11:00 · Dennis · vocea în ghidul de avatar (`docs/09-avatar.md`) și routerul de modele (`docs/10-productie-video.md`) · Cristian: migrarea 2 cu `voice_source`, `voice_sample` în `avatar_assets.kind`; apoi M2 (`montage.render`). Răzvan: pasul de voce în ghidul de avatar și modelul plus costul estimat pe fiecare cadru în Storyboard
 - Sâm 10:52 · Dennis · `docs/10-productie-video.md`: fluxul pe cadru și testul Kling 4 / Seedance 2.5 / Veo 3.1 pornit · `engine/` face și cadrele-cheie (job `keyframe`); Cristian: `jobs.type` primește `keyframe` și `avatar_sheet`
 - Sâm 10:42 · Dennis · proiectul Supabase există: `docfztvbvctrnqzhnsqt`, eu-west-1, organizația „HackStage Content Farm” · Cristian, Răzvan: acceptați invitația din email; Cristian aplică migrarea M1 aici
