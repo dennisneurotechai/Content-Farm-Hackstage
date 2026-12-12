@@ -5,37 +5,52 @@ import { when } from '../lib/data'
 import FilterBar from '../components/FilterBar'
 import Icon from '../components/Icon'
 
-type Trend = { id: string; name: string; structure: unknown; hook: string | null; sound_cue: string | null; source_url: string | null; created_at: string }
-type Kind = 'all' | 'sound' | 'format' | 'hook'
-
-// Câmpurile din `structure` sunt libere: citim tipul, platforma și descrierea dacă există.
-function meta(t: Trend) {
-  const s = (t.structure && typeof t.structure === 'object' ? t.structure : {}) as Record<string, unknown>
-  const text = typeof t.structure === 'string' ? t.structure : (s.description ?? s.what ?? s.format ?? s.text) as string | undefined
-  const declared = String(s.type ?? s.kind ?? '').toLowerCase()
-  const kind: Exclude<Kind, 'all'> = /sun|sound|audio/.test(declared) ? 'sound' : /hook/.test(declared) ? 'hook' : /format/.test(declared) ? 'format' : t.sound_cue && !t.hook ? 'sound' : t.hook && !text ? 'hook' : 'format'
-  const platform = (s.platform as string) || (t.source_url?.includes('tiktok') ? 'TikTok' : t.source_url?.includes('instagram') ? 'Reels' : null)
-  return { text, kind, platform }
+// Ce scrie trends.scan în `structure` (docs/DECISIONS.md, 16:56 și 17:10, Cristian).
+type Struct = {
+  type?: 'video' | 'sound'; platform?: string; account?: string; accounts?: string[]
+  score?: number; potential?: string; why?: string; class?: 'personaj' | 'format' | 'trend' | null; region?: 'RO' | 'INT' | null
+  recipe?: string; reuse?: string; hook_type?: string; source?: string; age_h?: number; duration_s?: number; scanned_at?: string
+  metrics?: { views?: number; views_per_hour?: number; outperformance?: number; engagement_rate?: number }
 }
-const KIND: Record<Exclude<Kind, 'all'>, [string, string]> = { sound: ['Sunet', 'blue'], format: ['Format', 'green'], hook: ['Hook', 'amber'] }
+type Trend = { id: string; name: string; structure: Struct | null; hook: string | null; sound_cue: string | null; source_url: string | null; created_at: string }
+type Kind = 'all' | 'personaj' | 'format' | 'trend' | 'sound'
+type Region = 'all' | 'RO' | 'INT'
 
-// Trenduri / Internet Intelligence (docs/design/ecrane/Trenduri.dc.html): ce prinde acum, cu sursa; din tabela `trends`.
+const CLASS: Record<string, [string, string]> = { personaj: ['Personaj', 'blue'], format: ['Format', 'green'], trend: ['Trend', 'amber'], sound: ['Sunet', 'gray'] }
+const n = (v?: number) => (v == null ? '–' : v >= 1e6 ? `${(v / 1e6).toLocaleString('ro-RO', { maximumFractionDigits: 1 })} mil.` : v >= 1e3 ? `${(v / 1e3).toLocaleString('ro-RO', { maximumFractionDigits: 1 })} mii` : String(Math.round(v)))
+const scoreTone = (s?: number) => (s == null ? 'gray' : s >= 70 ? 'green' : s >= 45 ? 'blue' : 'gray')
+const kindOf = (t: Trend): Exclude<Kind, 'all'> | null => (t.structure?.type === 'sound' ? 'sound' : t.structure?.class ?? null)
+
+// Trenduri / radarul viral (docs/design/ecrane/Trenduri.dc.html, T4): din tabela `trends`, ordonate după scor.
 export default function Trenduri() {
   const nav = useNavigate()
   const [rows, setRows] = useState<Trend[] | null>(null)
   const [q, setQ] = useState('')
   const [kind, setKind] = useState<Kind>('all')
+  const [region, setRegion] = useState<Region>('all')
 
   useEffect(() => {
-    supabase?.from('trends').select('*').order('created_at', { ascending: false }).limit(100).then(({ data }) => setRows((data as Trend[]) ?? []))
+    const sb = supabase
+    if (!sb) return
+    const load = () => sb.from('trends').select('*').limit(200).then(({ data }) => {
+      const list = ((data as Trend[]) ?? []).sort((a, b) => (b.structure?.score ?? -1) - (a.structure?.score ?? -1))
+      setRows(list)
+    })
+    load()
+    const ch = sb.channel('trends').on('postgres_changes', { event: '*', schema: 'public', table: 'trends' }, () => load()).subscribe()
+    return () => { sb.removeChannel(ch) }
   }, [])
 
-  const shown = (rows ?? []).map((t) => ({ t, m: meta(t) }))
-    .filter(({ t, m }) => (kind === 'all' || m.kind === kind) && (!q.trim() || [t.name, t.hook, t.sound_cue, m.text].join(' ').toLowerCase().includes(q.trim().toLowerCase())))
-  const last = rows?.[0]?.created_at
+  const all = rows ?? []
+  const count = (k: Kind) => all.filter((t) => k === 'all' || kindOf(t) === k).length
+  const shown = all.filter((t) => (kind === 'all' || kindOf(t) === kind) && (region === 'all' || t.structure?.region === region)
+    && (!q.trim() || [t.name, t.hook, t.sound_cue, t.structure?.account, t.structure?.reuse, t.structure?.recipe].join(' ').toLowerCase().includes(q.trim().toLowerCase())))
+  const picks = all.filter((t) => (t.structure?.class === 'format' || t.structure?.class === 'trend') && t.structure?.reuse).slice(0, 3)
+  const last = all.map((t) => t.structure?.scanned_at ?? t.created_at).sort().pop()
 
   function toBrief(t: Trend) {
-    const parts = [`Folosește formatul de trend „${t.name}”.`, t.hook ? `Hook: ${t.hook}.` : '', t.sound_cue ? `Sunet: ${t.sound_cue}.` : '']
+    const s = t.structure ?? {}
+    const parts = [`Pornim de la trendul „${t.name.slice(0, 90)}”${s.account ? ` (@${s.account})` : ''}.`, s.reuse ? `Cum îl folosim: ${s.reuse}` : '', s.recipe ? `Rețeta: ${s.recipe}` : '', t.hook ? `Hook: ${t.hook}` : '']
     nav('/briefuri/nou', { state: { idea: parts.filter(Boolean).join(' ') } })
   }
 
@@ -43,40 +58,78 @@ export default function Trenduri() {
     <>
       <div className="title-row">
         <div><h1>Trenduri</h1></div>
-        {last && <div className="title-actions hide-mobile"><span className="chip-live" style={{ display: 'flex' }}>Actualizat {when(last)}</span></div>}
+        {last && <div className="title-actions hide-mobile"><span className="chip-live" style={{ display: 'flex' }}>Scanat {when(last)}</span></div>}
       </div>
-      <label className="search"><Icon name="search" size={18} /><input type="search" aria-label="Caută un trend" placeholder="Caută un sunet, un format, un hook" value={q} onChange={(e) => setQ(e.target.value)} /></label>
-      <FilterBar value={kind} onChange={setKind} options={[['all', 'Toate'], ['sound', 'Sunete'], ['format', 'Formate'], ['hook', 'Hook-uri']]} />
+      <label className="search"><Icon name="search" size={18} /><input type="search" aria-label="Caută un trend" placeholder="Caută un cont, un format, un hook" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-start' }}>
+        <FilterBar value={kind} onChange={setKind} options={[['all', `Toate · ${count('all')}`], ['personaj', `Personaj · ${count('personaj')}`], ['format', `Format · ${count('format')}`], ['trend', `Trend · ${count('trend')}`], ['sound', `Sunete · ${count('sound')}`]]} />
+        <FilterBar value={region} onChange={setRegion} options={[['all', 'Peste tot'], ['RO', 'România'], ['INT', 'Internațional']]} />
+      </div>
+
+      {picks.length > 0 && kind === 'all' && !q && (
+        <section className="card tight" style={{ marginBottom: 16 }}>
+          <h2 style={{ marginBottom: 4 }}>Propuneri pentru noi</h2>
+          <p className="muted small" style={{ marginBottom: 8 }}>Formatele și trendurile cu cel mai mare scor, cu felul în care le putem folosi.</p>
+          {picks.map((t) => (
+            <div key={t.id} className="row-line" style={{ alignItems: 'flex-start' }}>
+              <span className={`score score-${scoreTone(t.structure?.score)}`}>{t.structure?.score ?? '–'}</span>
+              <span style={{ flex: '1 1 0', minWidth: 0 }}>
+                <b className="one-line" style={{ display: 'block', fontSize: 15 }}>{t.structure?.reuse}</b>
+                <span className="muted small one-line" style={{ display: 'block' }}>{CLASS[kindOf(t) ?? 'format'][0]} · @{t.structure?.account} · {t.structure?.region === 'INT' ? 'internațional' : 'România'}</span>
+              </span>
+              <button type="button" className="btn btn-tint btn-sm" onClick={() => toBrief(t)}>În brief</button>
+            </div>
+          ))}
+        </section>
+      )}
 
       {rows === null ? (
-        <div className="clip-grid">{[0, 1, 2].map((i) => <div key={i} className="skeleton" style={{ height: 220 }} />)}</div>
+        <div className="clip-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))' }}>{[0, 1, 2].map((i) => <div key={i} className="skeleton shimmer" style={{ height: 260 }} />)}</div>
       ) : shown.length === 0 ? (
         <section className="card empty">
           <span className="bubble"><Icon name="bars" size={30} /></span>
           <h2 style={{ fontSize: 20 }}>{rows.length ? 'Niciun trend cu filtrul ăsta' : 'Niciun trend încă'}</h2>
-          <p className="muted">Trendurile le adaugă analiza de internet (Dennis, Iulian) în tabela trends, cu sursa fiecăruia.</p>
+          <p className="muted">Radarul (jobul trends.scan) scrie aici clipurile care o iau în sus, cu scorul și sursa lor.</p>
         </section>
       ) : (
         <div className="clip-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))', alignItems: 'start' }}>
-          {shown.map(({ t, m }) => (
-            <article key={t.id} className="card" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
-              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                <span className={`pill pill-${KIND[m.kind][1]}`}>{KIND[m.kind][0]}</span>
-                {m.platform && <span className="pill pill-gray">{m.platform}</span>}
-                <span className="spacer" />
-                <span className="muted" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{when(t.created_at)}</span>
-              </div>
-              <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.01em' }}>{t.name}</div>
-              {m.text && <p style={{ fontSize: 14, color: 'var(--text-2)', lineHeight: 1.45 }}>{m.text}</p>}
-              {(t.hook || t.sound_cue) && <div className="soft" style={{ padding: '10px 14px', fontSize: 14 }}>{t.hook ? `„${t.hook}”` : t.sound_cue}</div>}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span className="one-line muted" style={{ flex: '1 1 0', fontSize: 12 }}>
-                  {t.source_url ? <a href={t.source_url} target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>Sursa: {t.source_url.replace(/^https?:\/\/(www\.)?/, '')}</a> : 'Fără sursă'}
-                </span>
-                <button type="button" className="btn btn-tint btn-sm" onClick={() => toBrief(t)}>Folosește în brief</button>
-              </div>
-            </article>
-          ))}
+          {shown.map((t) => {
+            const s = t.structure ?? {}
+            const k = kindOf(t)
+            const m = s.metrics ?? {}
+            return (
+              <article key={t.id} className="card trend-card">
+                <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+                  <span className={`score score-${scoreTone(s.score)}`} title="Scorul radarului, 0–100">{s.score ?? '–'}</span>
+                  <div style={{ flex: '1 1 0', minWidth: 0 }}>
+                    <div className="one-line" style={{ fontSize: 14, fontWeight: 600 }}>{s.account ? `@${s.account}` : s.accounts?.length ? `${s.accounts.length} conturi` : 'TikTok'}</div>
+                    <div className="muted one-line" style={{ fontSize: 12 }}>{[s.potential, s.age_h != null ? `acum ${s.age_h < 48 ? `${Math.round(s.age_h)} h` : `${Math.round(s.age_h / 24)} zile`}` : null].filter(Boolean).join(' · ')}</div>
+                  </div>
+                  <div style={{ display: 'flex', gap: 4 }}>
+                    {k && <span className={`pill pill-${CLASS[k][1]}`}>{CLASS[k][0]}</span>}
+                    {s.region && <span className="pill pill-gray">{s.region}</span>}
+                  </div>
+                </div>
+                <div className="trend-name">{t.name || t.sound_cue}</div>
+                {s.type !== 'sound' && (
+                  <div className="trend-stats">
+                    <span><b>{n(m.views)}</b>vizualizări</span>
+                    <span><b>{n(m.views_per_hour)}</b>pe oră</span>
+                    <span><b>{m.outperformance != null ? `${m.outperformance.toLocaleString('ro-RO', { maximumFractionDigits: 1 })}×` : '–'}</b>peste reper</span>
+                  </div>
+                )}
+                {s.recipe && <div className="soft" style={{ padding: '10px 14px', fontSize: 13, lineHeight: 1.45 }}><b style={{ display: 'block', fontSize: 12, color: 'var(--muted)', marginBottom: 2 }}>Rețeta</b>{s.recipe}</div>}
+                {s.reuse && <p style={{ fontSize: 14, color: 'var(--text-2)', lineHeight: 1.45 }}><b>Cum îl folosim: </b>{s.reuse}</p>}
+                {!s.recipe && !s.reuse && s.why && <p className="muted small">{s.why}</p>}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span className="one-line muted" style={{ flex: '1 1 0', fontSize: 12 }}>
+                    {t.source_url ? <a href={t.source_url} target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>{s.source ?? 'Sursa'} · vezi clipul</a> : s.source ?? 'Fără sursă'}
+                  </span>
+                  <button type="button" className="btn btn-tint btn-sm" onClick={() => toBrief(t)}>Folosește în brief</button>
+                </div>
+              </article>
+            )
+          })}
         </div>
       )}
     </>

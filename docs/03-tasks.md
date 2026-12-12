@@ -90,7 +90,7 @@ Fiecare task are un cod, un proprietar, ce trebuie să existe când e „gata”
 - [x] **T1 (Cristian):** `trends.scan` pe conturile urmărite, cu scor, fără migrare (16:56). De adăugat în `structure`: class, region, recipe.
 - [ ] **T2 (Cristian):** Apify pe hashtag-uri și căutări, RO + internațional, ultimele 7 zile, baseline pe creator, scoruri. Gata = 50+ clipuri cu scor în tabelă.
 - [ ] **T3 (Cristian):** clasificarea cu Claude pentru top 20, după regulile din `02-plan.md`, cu propuneri doar pentru „format” și „trend”. Gata = 3 propuneri vizibile pe pagina Trenduri.
-- [ ] **T4 (Răzvan):** pagina Trenduri: lista cu scor, clasă, regiune, sursă, plus butonul „Folosește în brief”.
+- [x] **T4 (Răzvan):** pagina Trenduri: lista cu scor, clasă, regiune, sursă, plus butonul „Folosește în brief”.
 - [ ] **T5 (Cristian):** a doua citire după 4–6 ore, pentru velocity. Dacă nu încape până la predare, intră la „pașii următori”.
 
 ## Mini-proiect: clipping curat (sâmbătă 17:15, cerut de Dennis)
