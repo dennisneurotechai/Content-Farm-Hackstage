@@ -43,6 +43,12 @@ Toate părțile vorbesc prin aceste tabele. Le creează Cristian sâmbătă la 1
 
 Fișierele (poze, video, audio) stau în Supabase Storage, în bucket-ul `media`, pe căi `avatars/<id>/`, `scripts/<id>/shot-<n>/`, `clips/<id>/`.
 
+### Publicarea (`publish.post`) și cifrele (`metrics.collect`)
+
+- **Pornirea:** omul aprobă clipul în `web/` (`clips.status = 'approved'`); trigger-ul pune câte un job `publish.post` cu `{ clip_id, platform }` pentru `instagram` și `tiktok`. Se poate pune și de mână, cu `caption` opțional (textul scris de creier).
+- **Ce face:** postarea în `posts` (`pending`), linkul urmărit în `links` (din `briefs.ticket_url` sau `storyboard.cta.url`, cu UTM), video-ul public dat la Blotato, textul (`caption` sau `storyboard.title` + `storyboard.cta.text`, apoi linkul și „Conținut generat cu AI.”), eticheta AI pe platformă. La final `posts.status = 'published'`, `url`, `posted_at`, `external_id` (id-ul Blotato). Un eșec lasă `posts.status = 'failed'` cu `error`; reaprobarea sau reluarea jobului fac o postare nouă.
+- **Cifrele:** `metrics.collect`, din oră în oră, scrie câte un rând nou în `metrics` pentru fiecare postare publicată (istoricul rămâne). Ecranul Cifre ia ultimul rând pe `post_id`.
+
 ### Formatul storyboard-ului (`scripts.storyboard`)
 
 ```json

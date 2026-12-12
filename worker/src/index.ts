@@ -6,11 +6,24 @@ import { supabaseClient, supabaseQueue } from './queue.js';
 import { runOnce } from './runner.js';
 import { createHandlers } from './handlers/index.js';
 import { supabaseMontageStore } from './montage-store.js';
+import { supabasePublishStore } from './publish-store.js';
+import { blotatoClient } from '../../publish/src/blotato.ts';
 
 const cfg = loadConfig();
 const db = supabaseClient(cfg.supabaseUrl, cfg.serviceRoleKey);
 const queue = supabaseQueue(db);
-const handlers = createHandlers({ montage: supabaseMontageStore(db), tmpDir: cfg.tmpDir });
+const handlers = createHandlers({
+  montage: supabaseMontageStore(db),
+  tmpDir: cfg.tmpDir,
+  publish: cfg.blotato && {
+    store: supabasePublishStore(db, cfg.supabaseUrl),
+    blotato: blotatoClient(cfg.blotato.apiKey),
+    supabaseUrl: cfg.supabaseUrl,
+    accounts: cfg.blotato.accounts,
+    tiktokPrivacy: cfg.blotato.tiktokPrivacy,
+  },
+});
+if (!cfg.blotato) console.log('fără BLOTATO_API_KEY: publish.post și metrics.collect așteaptă în coadă');
 let stopping = false;
 
 // Oprire curată: termină jobul curent, apoi iese (systemd trimite SIGTERM)

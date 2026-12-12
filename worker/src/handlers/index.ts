@@ -1,17 +1,19 @@
 // Registrul handlerelor: tipul de job → funcția care îl rulează.
 // Cheile de aici sunt SINGURA listă de tipuri pe care workerul le cere din coadă,
 // deci workerul nu ia niciodată joburile lui pipeline/ sau engine/ (Dennis).
-// M3 adaugă 'publish.instagram', 'publish.tiktok', 'metrics.collect'.
+// Publicarea (publish.post, metrics.collect) intră doar cu cheia Blotato: fără ea, joburile așteaptă în coadă.
 import type { Handler } from '../types.js';
 import type { MontageStore } from '../montage-store.js';
 import { noop } from './noop.js';
 import { montageRender } from './montage-render.js';
+import { metricsCollect, publishPost, type PublishDeps } from './publish.js';
 
-export interface HandlerDeps { montage: MontageStore; tmpDir: string }
+export interface HandlerDeps { montage: MontageStore; tmpDir: string; publish?: PublishDeps }
 
 export function createHandlers(deps: HandlerDeps): Record<string, Handler> {
   return {
     noop,
     'montage.render': montageRender(deps.montage, deps.tmpDir),
+    ...(deps.publish && { 'publish.post': publishPost(deps.publish), 'metrics.collect': metricsCollect(deps.publish) }),
   };
 }

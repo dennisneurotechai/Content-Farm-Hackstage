@@ -11,6 +11,11 @@ export interface Config {
   staleMinutes: number;                         // după cât timp un job running e considerat abandonat
   retrySeconds: number;                         // amânarea reîncercării după eșec
   tmpDir: string;                               // fișierele temporare ale joburilor (worker/tmp/, în .gitignore)
+  blotato?: {                                   // lipsă = workerul nu cere joburile de publicare (așteaptă în coadă)
+    apiKey: string;
+    accounts: { instagram?: string; tiktok?: string };   // id-uri de cont Blotato; lipsă = primul conectat
+    tiktokPrivacy?: string;                     // implicit PUBLIC_TO_EVERYONE (publish/src/constants.ts)
+  };
 }
 
 /** Valorile implicite pentru câmpurile opționale. */
@@ -40,5 +45,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     staleMinutes: positiveInt(env, 'STALE_MINUTES', DEFAULTS.staleMinutes),
     retrySeconds: positiveInt(env, 'RETRY_SECONDS', DEFAULTS.retrySeconds),
     tmpDir: env.TMP_DIR || DEFAULTS.tmpDir,
+    blotato: env.BLOTATO_API_KEY ? {
+      apiKey: env.BLOTATO_API_KEY,
+      accounts: { instagram: env.BLOTATO_ACCOUNT_INSTAGRAM || undefined, tiktok: env.BLOTATO_ACCOUNT_TIKTOK || undefined },
+      tiktokPrivacy: env.BLOTATO_TIKTOK_PRIVACY || undefined,
+    } : undefined,
   };
 }

@@ -85,5 +85,19 @@ begin
     raise exception 'destinație non-http acceptată';
   exception when check_violation then null;
   end;
+
+  -- 11. migrarea 4: aprobarea pune câte un publish.post pe platformă, o singură dată
+  update clips set status = 'approved' where id = j.clip_id;
+  select count(*) into n from jobs where type = 'publish.post' and clip_id = j.clip_id;
+  if n <> 1 then raise exception 'aprobare: % joburi (tiktok are deja postare pending din pasul 10, trebuia doar instagram)', n; end if;
+  update clips set status = 'draft' where id = j.clip_id;
+  update clips set status = 'approved' where id = j.clip_id;
+  select count(*) into n from jobs where type = 'publish.post' and clip_id = j.clip_id;
+  if n <> 1 then raise exception 'reaprobarea a dublat jobul: %', n; end if;
+  begin
+    insert into posts(clip_id, platform, status) values (j.clip_id, 'tiktok', 'published');
+    raise exception 'a doua postare activă tiktok acceptată';
+  exception when unique_violation then null;
+  end;
 end $$;
 select 'ASSERTIONS_OK';

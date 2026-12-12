@@ -1,0 +1,13 @@
+{
+  "name": "content-farm-publish",
+  "private": true,
+  "type": "module",
+  "description": "Publicarea Content Farm (M3): clientul Blotato (Instagram, TikTok), textul postării, linkul urmărit, cifrele. Fără dependențe la rulare; folosit de worker/.",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --import tsx --test \"tests/**/*.test.ts\""
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}
