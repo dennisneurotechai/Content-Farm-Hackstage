@@ -15,6 +15,12 @@ const NAV: { to: string; label: string; icon: IconName }[] = [
   { to: '/clipuri', label: 'Clipuri', icon: 'clip' },
   { to: '/cifre', label: 'Cifre', icon: 'bars' },
 ]
+// Paginile noi: în bara de sus pe desktop; pe mobil, sub „Mai mult” din bara de jos (încap doar cinci).
+const MORE: { to: string; label: string }[] = [
+  { to: '/trenduri', label: 'Trenduri' },
+  { to: '/clipping', label: 'Clipping' },
+  { to: '/scurtmetraj', label: 'Scurtmetraj' },
+]
 
 const NOTE_ICON: Record<Note['tone'], IconName> = { blue: 'clip', green: 'check', red: 'warn', gray: 'user', amber: 'warn' }
 
@@ -23,7 +29,7 @@ export default function Shell() {
   const { session } = useAuth()
   const { state, detail } = useConnection()
   const { notes, unread, markRead, toasts, dismiss } = useNotify()
-  const [open, setOpen] = useState<'notes' | 'menu' | null>(null)
+  const [open, setOpen] = useState<'notes' | 'menu' | 'more' | null>(null)
   const nav = useNavigate()
   const loc = useLocation()
   const scrolled = useScrolled()
@@ -38,6 +44,7 @@ export default function Shell() {
         <Link to="/briefuri" className="brand"><Logo size={28} />Content Farm</Link>
         <nav className="nav" aria-label="Navigare">
           {NAV.map((n) => <NavLink key={n.to} to={n.to}>{n.label}</NavLink>)}
+          {MORE.map((n) => <NavLink key={n.to} to={n.to}>{n.label}</NavLink>)}
         </nav>
         <div className="spacer" />
         <span className="chip-live" title={detail}>
@@ -115,7 +122,15 @@ export default function Shell() {
 
       <nav className="tabbar" aria-label="Navigare">
         {NAV.map((n) => <NavLink key={n.to} to={n.to}><Icon name={n.icon} size={22} />{n.label}</NavLink>)}
+        <button type="button" className={MORE.some((m) => loc.pathname.startsWith(m.to)) || open === 'more' ? 'active' : ''} onClick={() => setOpen(open === 'more' ? null : 'more')} aria-haspopup="menu"><Icon name="more" size={22} />Mai mult</button>
       </nav>
+      {open === 'more' && (
+        <div className="menu more-sheet" role="menu">
+          {[...MORE, { to: '/documentare', label: 'Documentare' }, { to: '/joburi', label: 'Toate joburile' }, { to: '/setari', label: 'Setări' }].map((m) => (
+            <button key={m.to} type="button" role="menuitem" className="menu-item" onClick={() => go(m.to)}>{m.label}</button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

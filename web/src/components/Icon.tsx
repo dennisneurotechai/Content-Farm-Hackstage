@@ -16,6 +16,7 @@ const PATHS = {
   filter: <path d="M4 6h16M7 12h10M10 18h4" />,
   chev: <path d="M7 10l5 5 5-5" />,
   expand: <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" />,
+  more: <><circle cx="5" cy="12" r="1.4" /><circle cx="12" cy="12" r="1.4" /><circle cx="19" cy="12" r="1.4" /></>,
 } as const
 
 export type IconName = keyof typeof PATHS

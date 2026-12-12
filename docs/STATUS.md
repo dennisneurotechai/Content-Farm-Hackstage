@@ -13,6 +13,7 @@ Orele lui Cristian dinainte de 13:45 au fost corectate la 13:45 după orele comm
 
 ## Jurnal
 
+- Sâm 16:37 · Răzvan · bara de sus are acum și Trenduri, Clipping, Scurtmetraj; pe mobil, al cincilea buton „Mai mult” din bara de jos le deschide (plus Documentare, Joburi, Setări) · nimic pentru ceilalți
 - Sâm 16:29 · Răzvan · nume de citit pentru joburile keyframe.pro („Cadru-cheie cu personaj”) și clip.extract („Clipping din emisiune”) în Joburi, Clipuri și notificări · nimic pentru ceilalți
 - Sâm 16:26 · Răzvan · paginile noi în cod: /trenduri (tabela trends, „Folosește în brief” precompletează Brief nou), /clipping (pune jobul clip.extract cu url sau fișier în media/uploads, rights obligatoriu, count; arată momentele = scripturile cu storyboard.source.job_id și variantele A/B/C), /scurtmetraj (brief cu tema „Scurtmetraj · N min”, scenele = scripturile brief-ului), Setări cu Modelele și Regulile; intră din meniul de profil · Cristian: Clipping scrie exact inputul din handlers/clip-extract.ts; Dennis: vezi propunerea pentru scurtmetraj în DECISIONS; Iulian/Dennis: Trenduri e goală până scrie cineva în trends
 - Sâm 16:30 · Dennis · scenariul regizat al clipului-vedetă cu Selly și Dizo (`docs/research/scenariu-evadare-selly.md`, 8 cadre, omagiu de structură fără elemente din serial); brief-ul din aplicație primește tratamentul și rolurile · Cristian: pentru K1, materialul de test îl filmăm noi la eveniment (conversație cu acord), cheia Anthropic ți-o dă Dennis pe privat

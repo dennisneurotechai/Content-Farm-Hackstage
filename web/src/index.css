@@ -284,3 +284,11 @@ textarea.input { border-radius: 20px; resize: vertical; line-height: 1.5; }
   .title-row.multi .title-actions { width: 100%; }
   .title-row.multi .title-actions .btn { flex: 1; }
 }
+
+/* Bara de sus cu 7 pagini și „Mai mult” pe mobil */
+.nav a { white-space: nowrap; }
+@media (max-width: 1240px) { .topbar .chip-live { display: none; } .nav a { padding: 8px 13px; font-size: 14px; } }
+@media (max-width: 960px) { .brand { font-size: 0; gap: 0; } .nav a { padding: 7px 10px; } }
+.tabbar button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0; border: 0; background: transparent; cursor: pointer; border-radius: 999px; color: var(--muted); font: inherit; font-size: 11px; }
+.tabbar button.active { color: var(--royal); font-weight: 600; background: rgba(46, 68, 206, 0.1); }
+.more-sheet { position: fixed; right: 12px; left: auto; top: auto; bottom: calc(86px + env(safe-area-inset-bottom)); width: 220px; z-index: 45; }
