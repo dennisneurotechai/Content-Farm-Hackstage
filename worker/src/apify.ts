@@ -7,7 +7,7 @@ import type { TikTokEntry } from './trends.js';
 /** Un rezultat al actorului (câmpurile folosite). */
 interface ApifyItem {
   id?: string; text?: string; createTime?: number; webVideoUrl?: string; playCount?: number; diggCount?: number; shareCount?: number;
-  commentCount?: number; collectCount?: number; authorMeta?: { name?: string; fans?: number }; videoMeta?: { duration?: number };
+  commentCount?: number; collectCount?: number; authorMeta?: { name?: string; fans?: number }; videoMeta?: { duration?: number; coverUrl?: string; originalCoverUrl?: string };
   musicMeta?: { musicName?: string; musicAuthor?: string; musicOriginal?: boolean };
 }
 
@@ -17,7 +17,8 @@ export function fromApify(it: ApifyItem, region: string, source: string): TikTok
   return { id: it.id, url: it.webVideoUrl, uploader: it.authorMeta?.name, description: it.text ?? '', timestamp: it.createTime,
     track: it.musicMeta?.musicOriginal ? 'original sound' : it.musicMeta?.musicName, artists: it.musicMeta?.musicAuthor ? [it.musicMeta.musicAuthor] : undefined,
     duration: it.videoMeta?.duration, view_count: it.playCount, like_count: it.diggCount, comment_count: it.commentCount,
-    repost_count: it.shareCount, save_count: it.collectCount, followers: it.authorMeta?.fans, region, source };
+    repost_count: it.shareCount, save_count: it.collectCount, followers: it.authorMeta?.fans, region, source,
+    cover: it.videoMeta?.coverUrl ?? it.videoMeta?.originalCoverUrl };
 }
 
 /** O căutare: hashtag (#x) sau text; region: RO / INT. */

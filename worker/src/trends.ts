@@ -8,8 +8,16 @@ export interface TikTokEntry {
   followers?: number;                                                    // urmăritorii autorului (doar din Apify)
   region?: string;                                                       // RO sau INT (de unde vine căutarea)
   source?: string;                                                       // cont:@x, hashtag:#x sau căutare:„x”
+  cover?: string;                                                        // coperta (din Apify: videoMeta.coverUrl)
+  thumbnails?: { id?: string; url: string }[];                           // copertele din yt-dlp: id cover / originCover / dynamicCover
   id: string; url?: string; uploader?: string; channel?: string; title?: string; description?: string; track?: string; artists?: string[];
   duration?: number; timestamp?: number; view_count?: number; like_count?: number; comment_count?: number; repost_count?: number; save_count?: number;
+}
+
+/** Coperta clipului: cea dată de Apify, altfel „cover” din yt-dlp, altfel „originCover”, altfel prima; fără, null. */
+export function coverOf(e: TikTokEntry): string | null {
+  const t = e.thumbnails ?? [];
+  return e.cover ?? t.find((x) => x.id === 'cover')?.url ?? t.find((x) => x.id === 'originCover')?.url ?? t[0]?.url ?? null;
 }
 
 /** Clipul cu cifrele calculate și scorul. */
@@ -19,6 +27,7 @@ export interface ScoredVideo {
   views_per_hour: number; outperformance: number; engagement_rate: number; share_rate: number; score: number;
   potential: 'în creștere' | 'peste medie' | 'normal'; why: string;
   region?: string; source?: string; followers?: number;
+  cover?: string | null;                                                 // URL-ul coperții de pe CDN-ul TikTok (semnat, ~2 zile; fiecare scanare îl reîmprospătează)
 }
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
@@ -60,7 +69,7 @@ export function scoreAccount(entries: TikTokEntry[], nowS: number, baseline?: (e
       `implicare ${r(eng * 100, 1)}%`, `distribuiri + salvări ${r(shr * 100, 1)}%`, rising ? `postat acum ${Math.round(ageH)} h` : ''].filter(Boolean).join(' · ');
     const desc = (e.description ?? e.title ?? '').trim();
     const account = e.uploader ?? e.channel ?? '';
-    out.push({ id: e.id, url: e.url ?? `https://www.tiktok.com/@${account}/video/${e.id}`, account, description: desc, hashtags: hashtags(desc),
+    out.push({ id: e.id, url: e.url ?? `https://www.tiktok.com/@${account}/video/${e.id}`, account, cover: coverOf(e), description: desc, hashtags: hashtags(desc),
       sound: soundOf(e), duration_s: e.duration ?? null, posted_at: new Date(ts * 1000).toISOString(), age_h: r(ageH, 1), views: v, likes, comments, shares, saves,
       views_per_hour: Math.round(vph), outperformance: r(outp, 2), engagement_rate: r(eng, 4), share_rate: r(shr, 4), score,
       potential: rising ? 'în creștere' : outp >= 1.5 ? 'peste medie' : 'normal', why,
@@ -89,6 +98,7 @@ export function trendRow(v: ScoredVideo, scannedAt: string) {
     sound_cue: v.sound, source_url: v.url,
     structure: { type: 'video', platform: 'TikTok', account: v.account, region: v.region ?? 'RO', source: v.source ?? `cont:@${v.account}`, score: v.score, potential: v.potential, why: v.why, hashtags: v.hashtags,
       posted_at: v.posted_at, age_h: v.age_h, duration_s: v.duration_s, scanned_at: scannedAt,
+      cover: v.cover ?? null,                                            // anteprima din pagina Trenduri (web/)
       metrics: { views: v.views, likes: v.likes, comments: v.comments, shares: v.shares, saves: v.saves, views_per_hour: v.views_per_hour,
         outperformance: v.outperformance, engagement_rate: v.engagement_rate, share_rate: v.share_rate } },
   };

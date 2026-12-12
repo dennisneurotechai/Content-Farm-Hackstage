@@ -1,7 +1,7 @@
 // Testele modulului de trend (partea pură): scorul pe cont, filtrul de vârstă după timestamp (nu după ordinea listei),
 // potențialul „în creștere”, sunetele comune la două conturi și rândurile pentru tabela trends.
 import { describe, expect, it } from 'vitest';
-import { hashtags, median, risingSounds, scoreAccount, soundOf, trendRow, type TikTokEntry } from '../src/trends.js';
+import { coverOf, hashtags, median, risingSounds, scoreAccount, soundOf, trendRow, type TikTokEntry } from '../src/trends.js';
 
 const NOW = 1_800_000_000;
 const e = (id: string, hAgo: number, views: number, extra: Partial<TikTokEntry> = {}): TikTokEntry => ({ id, uploader: 'cont', timestamp: NOW - hAgo * 3600,
@@ -70,6 +70,7 @@ describe('radarul pe tot TikTok-ul (Apify) și clasificarea', () => {
     const it0 = { id: 'x1', text: 'POV: #fyp', createTime: NOW - 5 * 3600, webVideoUrl: 'https://t/x1', playCount: 300_000, diggCount: 30_000,
       shareCount: 3000, commentCount: 500, collectCount: 2000, authorMeta: { name: 'mic', fans: 10_000 }, musicMeta: { musicName: 'Piesa', musicAuthor: 'X', musicOriginal: false } };
     expect(fromApify(it0, 'INT', 'hashtag:#fyp')?.followers).toBe(10_000);
+    expect(fromApify({ ...it0, videoMeta: { duration: 20, coverUrl: 'https://cdn/c.jpg' } }, 'RO', 's')?.cover).toBe('https://cdn/c.jpg');
     const written: TrendRow[] = [];
     const store: TrendStore = { async accounts() { return []; }, async setting(k) { return k === 'trend_hashtags' ? 'int:#fyp' : ''; },
       async upsert(rows) { written.push(...rows); return { inserted: rows.length, updated: 0 }; } };
@@ -83,4 +84,16 @@ describe('radarul pe tot TikTok-ul (Apify) și clasificarea', () => {
     expect(s.why).toMatch(/urmăritorii autorului/);
     expect(r.costUsd).toBe(0.02);
   });
+
+describe('copertele clipurilor (anteprima din Trenduri)', () => {
+  it('coverOf: Apify înainte, apoi cover / originCover din yt-dlp, altfel prima, altfel null; ajunge în structure.cover', () => {
+    expect(coverOf({ id: '1', cover: 'a', thumbnails: [{ id: 'cover', url: 'b' }] })).toBe('a');
+    expect(coverOf({ id: '1', thumbnails: [{ id: 'dynamicCover', url: 'd' }, { id: 'originCover', url: 'o' }, { id: 'cover', url: 'c' }] })).toBe('c');
+    expect(coverOf({ id: '1', thumbnails: [{ id: 'dynamicCover', url: 'd' }, { id: 'originCover', url: 'o' }] })).toBe('o');
+    expect(coverOf({ id: '1', thumbnails: [{ url: 'x' }] })).toBe('x');
+    expect(coverOf({ id: '1' })).toBeNull();
+    const [v] = scoreAccount([{ id: '9', timestamp: Math.floor(Date.now() / 1000) - 3600, view_count: 5000, thumbnails: [{ id: 'cover', url: 'https://cdn/9.jpg' }] }], Math.floor(Date.now() / 1000));
+    expect(trendRow(v, 'x').structure.cover).toBe('https://cdn/9.jpg');
+  });
+});
 });
