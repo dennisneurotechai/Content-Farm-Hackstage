@@ -194,13 +194,15 @@ def claude_storyboard(brief: dict, cast: list[dict], music: list[str]) -> dict:
         "x-api-key": os.environ["ANTHROPIC_API_KEY"], "anthropic-version": "2023-06-01",
         "content-type": "application/json"}, json={
         "model": CLAUDE_MODEL, "max_tokens": 16000, "system": SYSTEM,
-        "tools": [STORYBOARD_TOOL], "tool_choice": {"type": "tool", "name": "storyboard"},
-        "messages": [{"role": "user", "content": "Scrie storyboard-ul pentru:\n" +
+        "tools": [STORYBOARD_TOOL], "tool_choice": {"type": "auto"},
+        "messages": [{"role": "user", "content": "Scrie storyboard-ul și trimite-l prin unealta `storyboard` (doar prin ea, fără text):\n" +
                       json.dumps(user, ensure_ascii=False, indent=1)}]})
     if r.status_code >= 400:
         raise RuntimeError(f"Claude {r.status_code}: {r.text[:300]}")
     data = r.json()
-    block = next(b for b in data["content"] if b["type"] == "tool_use")
+    block = next((b for b in data["content"] if b["type"] == "tool_use"), None)
+    if not block:  # modelul nu acceptă tool_choice forțat; îi cerem în prompt să folosească unealta
+        raise RuntimeError("Claude nu a folosit unealta storyboard: " + json.dumps(data["content"])[:300])
     usage = data.get("usage", {})
     # Opus: 5 $ / M intrare, 25 $ / M ieșire (de verificat pe factură)
     cost = usage.get("input_tokens", 0) / 1e6 * 5 + usage.get("output_tokens", 0) / 1e6 * 25
@@ -263,7 +265,10 @@ def handle_new_briefs(quality: str, auto: bool, log: list):
 # ───────────── 2. Cadrele-cheie pe motorul nostru ─────────────
 def handle_approved_scripts(auto: bool, log: list):
     statuses = "(approved,draft)" if auto else "(approved)"
-    for script in db("GET", "scripts", {"status": f"in.{statuses}", "order": "created_at", "limit": "3"}):
+    for script in db("GET", "scripts", {"status": f"in.{statuses}", "order": "created_at", "limit": "10"}):
+        shots = (script.get("storyboard") or {}).get("shots") or []
+        if not shots or not all(s.get("image_prompt") and s.get("route") for s in shots):
+            continue  # scripturi scrise de mână sau de probele altora: nu sunt ale pipeline-ului
         if not take("scripts", script["id"], script["status"], "keyframes"):
             continue
         sb = script["storyboard"]
