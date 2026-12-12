@@ -1,5 +1,5 @@
 -- Migrarea 7: pe ce platforme publică singură aprobarea unui clip, într-un singur loc (settings.auto_publish_platforms).
--- Decizia lui Cristian, 12 dec 17:40: cât testăm, doar TikTok (privat, BLOTATO_TIKTOK_PRIVACY=SELF_ONLY pe lab);
+-- Decizia lui Cristian, 12 dec 13:36: cât testăm, doar TikTok (privat, BLOTATO_TIKTOK_PRIVACY=SELF_ONLY pe lab);
 -- la final, Instagram și TikTok: update settings set value = 'instagram,tiktok' where key = 'auto_publish_platforms';
 -- Instagram nu are postare privată, deci orice postare acolo e publică.
 

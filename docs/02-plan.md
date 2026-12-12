@@ -82,7 +82,7 @@ Fișierele (poze, video, audio) stau în Supabase Storage, în bucket-ul `media`
 
 ### Formatul listei de piste (`clips.timeline`)
 
-O listă de piste (video, voce, efecte, muzică, subtitrări), fiecare cu bucăți care au fișier, început și durată. Din ea se face și montajul FFmpeg, și exportul pentru Premiere. Fixată de Cristian sâmbătă, 11:35 (versiunea 1):
+O listă de piste (video, voce, efecte, muzică, subtitrări), fiecare cu bucăți care au fișier, început și durată. Din ea se face și montajul FFmpeg, și exportul pentru Premiere. Fixată de Cristian sâmbătă, 11:16 (versiunea 1):
 
 ```json
 {

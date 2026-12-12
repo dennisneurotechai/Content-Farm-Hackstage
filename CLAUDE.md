@@ -48,7 +48,7 @@ Fiecare scrie doar în folderul lui. Așa nu ne călcăm pe cod.
 | `pipeline/` | Dennis | Documentare, scenariu, imagini, video, voce, variante |
 | `engine/` | Dennis | Motorul nostru de imagini pe Modal (Z-Image Turbo, LoRA, fișa de avatar), rescris la eveniment după `docs/07-motor-imagini.md` |
 | `montage/` | Cristian | Montajul cu FFmpeg, lista de piste, exportul XML pentru Premiere |
-| `publish/` | Cristian | Modulul de publicare: Instagram și TikTok, ambele prin Blotato (decizia din 12 dec, 13:30); colectarea cifrelor |
+| `publish/` | Cristian | Modulul de publicare: Instagram și TikTok, ambele prin Blotato (decizia din 12 dec, 12:05); colectarea cifrelor |
 | `worker/` | Cristian | Workerul de joburi pe lab: ia din `jobs` doar tipurile lui (montaj, publicare, cifre) |
 | `supabase/migrations/` | Cristian | Schema bazei de date. Orice schimbare se anunță în `docs/DECISIONS.md` |
 | `docs/design/` | Răzvan | Capturile ecranelor aprobate în Claude Design |
