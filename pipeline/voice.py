@@ -1,13 +1,12 @@
 # Vocea lui Selly (acord complet dat la eveniment). Clona există deja (VOICE_ID); aici facem voiceover-ul cu ton controlat.
 #
-# Trei moduri, de la cel mai controlat la cel mai automat:
-#   sts    - cineva din echipă citește replica exact cu tonul dorit, iar ElevenLabs o transformă în vocea lui Selly.
-#            python3 -m modal run voice.py --mode sts --audio ~/Downloads/inregistrare.m4a
-#   takes  - TTS pe fiecare frază, cu frazele vecine ca și context (ton constant), 3 variante pe frază, alegi tu.
-#            python3 -m modal run voice.py --mode takes
-#   v3     - Eleven v3, tot textul dintr-o bucată, cu indicații de ton în paranteze drepte.
-#            python3 -m modal run voice.py --mode v3
-# Clonare nouă din alt material (doar dacă trebuie):  --mode clone --audio ~/Downloads/<reel>.mp4
+# Modul principal, complet automat:
+#   direct - creierul regizor (Claude) citește scenariul, împarte voiceover-ul în momente cu aceeași emoție,
+#            scrie pentru fiecare indicațiile de ton (tag-uri Eleven v3, ca la un agent vocal), apoi v3 generează
+#            2 variante pe moment, transcrierea automată o alege pe cea care spune exact textul, iar momentele
+#            se lipesc cu pauze naturale.
+#            python3 -m modal run voice.py
+# Alte moduri: --mode takes (TTS stabil pe frază), --mode v3 (text fix cu tag-uri), --mode clone --audio <fișier>
 import modal
 
 app = modal.App("content-farm-voice")
@@ -78,23 +77,86 @@ def v3(n: int = 2) -> dict:
     return out
 
 
-@app.function(image=image, secrets=secrets, timeout=600)
-def sts(audio: bytes) -> bytes:
-    """Înregistrarea unui om din echipă, cu tonul dorit, devine vocea lui Selly (ritmul și intonația rămân)."""
-    import json, subprocess, tempfile, requests
+CONTEXT = ("Clip vertical de 20-25 s pentru festivalul Beach, Please!. Selly, în voiceover, peste cadre fără dialog: "
+           "o celulă de închisoare noaptea, o evadare prin ploaie, apoi drop-ul muzicii pe festival. "
+           "Tonul urcă de la resemnare calmă la mister, apoi la hotărâre și la entuziasm pe final.")
+
+DIRECTOR = """Ești regizorul de voce al unui clip scurt. Primești contextul și replicile voiceover-ului, în ordine.
+Împarte replicile în 3-5 momente: replici consecutive care au aceeași emoție. Pentru fiecare moment scrie textul
+pentru ElevenLabs Eleven v3: replicile exact cum sunt (nu schimba, nu adăuga și nu scoate niciun cuvânt), cu
+tag-uri de interpretare în engleză, între paranteze drepte, puse înaintea frazei pe care o colorează.
+Tag-uri bune: [calm], [serious], [low voice], [whispers], [thoughtful], [mysterious], [determined], [confident],
+[excited], [building energy], [smiles], [sighs], [exhales], [pause]. Cel mult 2 tag-uri pe frază; vocea trebuie
+să rămână naturală, de om real, nu de actor de teatru. Folosește „...” pentru pauze în frază.
+Răspunde doar cu JSON: {"beats": [{"emotion": "<ce transmite, 3-6 cuvinte, în română>",
+"lines": [<indicii replicilor, de la 0>], "v3_text": "<textul cu tag-uri>"}]}"""
+
+
+def _claude(system: str, user: str) -> dict:
+    import json, os, re, requests
+    r = requests.post("https://api.anthropic.com/v1/messages", timeout=120,
+                      headers={"x-api-key": os.environ["ANTHROPIC_API_KEY"], "anthropic-version": "2023-06-01",
+                               "content-type": "application/json"},
+                      json={"model": "claude-opus-5-5", "max_tokens": 2000, "system": system,
+                            "messages": [{"role": "user", "content": user}]})
+    r.raise_for_status()
+    txt = "".join(b.get("text", "") for b in r.json()["content"])
+    return json.loads(re.search(r"\{.*\}", txt, re.S).group(0))
+
+
+def _words(t: str) -> str:
+    import re, unicodedata
+    t = re.sub(r"\[[^\]]*\]", " ", t).lower()
+    t = "".join(c for c in unicodedata.normalize("NFD", t) if unicodedata.category(c) != "Mn")
+    return " ".join(re.findall(r"[a-z]+", t))
+
+
+def _transcript(mp3: bytes) -> str:
+    import requests
+    r = requests.post(f"{API}/speech-to-text", headers={"xi-api-key": _key()}, timeout=120,
+                      data={"model_id": "scribe_v1", "language_code": "ro"},
+                      files={"file": ("take.mp3", mp3, "audio/mpeg")})
+    return r.json().get("text", "") if r.status_code < 300 else ""
+
+
+@app.function(image=image, secrets=secrets, timeout=900)
+def direct(lines: list = None, context: str = CONTEXT, takes_per_beat: int = 2) -> dict:
+    import difflib, json, subprocess, tempfile, requests
+    lines = lines or LINES
+    plan = _claude(DIRECTOR, json.dumps({"context": context, "lines": lines}, ensure_ascii=False))
     d = tempfile.mkdtemp()
-    open(f"{d}/in", "wb").write(audio)
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", f"{d}/in", "-ac", "1", "-ar", "44100",
-                    "-af", "highpass=f=80,loudnorm=I=-18", f"{d}/rec.mp3"], check=True)
-    r = requests.post(f"{API}/speech-to-speech/{VOICE_ID}?output_format=mp3_44100_192",
-                      headers={"xi-api-key": _key()},
-                      data={"model_id": "eleven_multilingual_sts_v2", "remove_background_noise": "true",
-                            "voice_settings": json.dumps({"stability": 0.5, "similarity_boost": 0.95, "style": 0.0,
-                                                          "use_speaker_boost": True})},
-                      files={"audio": ("rec.mp3", open(f"{d}/rec.mp3", "rb"), "audio/mpeg")}, timeout=300)
-    if r.status_code >= 300:
-        raise RuntimeError(f"sts: {r.status_code} {r.text[:300]}")
-    return r.content
+    parts, report = [], []
+    for bi, beat in enumerate(plan["beats"]):
+        target = _words(" ".join(lines[i] for i in beat["lines"]))
+        best = None
+        for k in range(takes_per_beat):
+            r = requests.post(f"{API}/text-to-speech/{VOICE_ID}?output_format=mp3_44100_192", timeout=300,
+                              headers={"xi-api-key": _key(), "Content-Type": "application/json"},
+                              json={"text": beat["v3_text"], "model_id": "eleven_v3", "language_code": "ro",
+                                    "seed": 3000 + 10 * bi + k, "voice_settings": {"stability": 0.5,
+                                                                                    "similarity_boost": 0.9}})
+            if r.status_code >= 300:
+                raise RuntimeError(f"v3 moment {bi + 1}: {r.status_code} {r.text[:300]}")
+            heard = _words(_transcript(r.content))
+            score = difflib.SequenceMatcher(None, target, heard).ratio()
+            if not best or score > best[0]:
+                best = (score, r.content, heard)
+        path = f"{d}/b{bi}.wav"
+        open(f"{d}/b{bi}.mp3", "wb").write(best[1])
+        # liniștea de la capete tăiată, apoi o pauză scurtă între momente
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", f"{d}/b{bi}.mp3", "-af",
+                        "silenceremove=start_periods=1:start_threshold=-45dB,areverse,"
+                        "silenceremove=start_periods=1:start_threshold=-45dB,areverse,apad=pad_dur=0.45",
+                        "-ar", "44100", "-ac", "1", path], check=True)
+        parts.append(path)
+        report.append({"moment": bi + 1, "emotie": beat["emotion"], "text": beat["v3_text"],
+                       "potrivire_text": round(best[0], 3)})
+    open(f"{d}/list.txt", "w").write("".join(f"file '{p}'\n" for p in parts))
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", f"{d}/list.txt",
+                    "-af", "loudnorm=I=-16:TP=-1.5", "-b:a", "192k", f"{d}/vo.mp3"], check=True)
+    return {"selly_vo.mp3": open(f"{d}/vo.mp3", "rb").read(),
+            "regie_voce.json": json.dumps(report, ensure_ascii=False, indent=2).encode()}
+
 
 
 @app.function(image=image, secrets=secrets, timeout=600)
@@ -124,13 +186,12 @@ def upload(data: bytes, dest: str, mime: str) -> str:
 
 
 @app.local_entrypoint()
-def main(mode: str = "takes", audio: str = "", outdir: str = "~/Downloads/selly_voce"):
+def main(mode: str = "direct", audio: str = "", outdir: str = "~/Downloads/selly_voce"):
     import os
     outdir = os.path.expanduser(outdir)
     os.makedirs(outdir, exist_ok=True)
-    if mode == "sts":
-        mp3 = sts.remote(open(os.path.expanduser(audio), "rb").read())
-        files = {"selly_sts.mp3": mp3}
+    if mode == "direct":
+        files = direct.remote()
     elif mode == "v3":
         files = v3.remote()
     elif mode == "clone":
@@ -140,4 +201,6 @@ def main(mode: str = "takes", audio: str = "", outdir: str = "~/Downloads/selly_
         files = takes.remote()
     for name, data in files.items():
         open(f"{outdir}/{name}", "wb").write(data)
+    if "regie_voce.json" in files:
+        print(files["regie_voce.json"].decode())
     print(f"{len(files)} fișiere în {outdir}")
