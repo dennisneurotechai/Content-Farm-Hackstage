@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { CLIP_STATUS, JOB_STATUS, duration, jobLabel, mediaUrl, money, type Clip, type Job } from '../lib/data'
+import { CLIP_STATUS, JOB_STATUS, duration, jobLabel, mediaUrl, modelLabel, money, type Clip, type Job } from '../lib/data'
 import Icon from '../components/Icon'
 
 type Filter = 'all' | Clip['status']
@@ -79,7 +79,7 @@ export default function Clipuri() {
             return (
               <Link key={c.id} to={`/clipuri/${c.id}`} className="clip-card">
                 <div className="clip-media">
-                  {url ? <video src={url} muted playsInline preload="metadata" /> : (
+                  {url ? <video src={`${url}#t=0.5`} muted playsInline preload="metadata" /> : (
                     <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,0.8)', fontSize: 13 }}>Se montează…</div>
                   )}
                   {c.ai_label && <span className="glass-tag">Generat cu AI</span>}
@@ -126,7 +126,7 @@ export default function Clipuri() {
                   return (
                     <tr key={j.id}>
                       <th scope="row">{jobLabel(j)}</th>
-                      <td className="muted">{j.model ?? j.provider ?? '–'}</td>
+                      <td className="muted">{j.model ? modelLabel(j.model) : j.provider ?? '–'}</td>
                       <td>
                         <span className={`pill pill-${tone}`} title={j.error ?? undefined}>{label}{j.status === 'failed' || j.attempts > 1 ? ` · ${j.attempts}/${j.max_attempts}` : ''}</span>
                       </td>

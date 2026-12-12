@@ -139,3 +139,74 @@ export function briefStage(b: Brief, s: Script | undefined, hasClip: boolean): [
   if (b.status === 'scripting') return ['Se scrie', 'blue', 'Claude scrie storyboard-ul']
   return ['Nou', 'gray', 'În coadă']
 }
+
+// ───────────── Storyboard, progres, clip, cifre ─────────────
+export type Shot = {
+  index: number
+  kind?: string
+  duration_s?: number
+  avatar_ids?: string[]
+  size?: string
+  angle?: string
+  camera_move?: string
+  action?: string
+  dialogue?: { avatar_id: string; line: string }[]
+  on_screen_text?: string
+  sfx?: string
+  cut_in?: { type: string; motive?: string }
+  route?: { model: string; chain?: string[]; resolution?: string; duration_s?: number; est_cost_usd?: number; voice_from?: string[] }
+}
+export type Storyboard = {
+  title?: string
+  hook?: string
+  duration_s?: number
+  shots?: Shot[]
+  music?: { asset?: string; drop_at_shot?: number }
+  cta?: { text?: string; url?: string | null }
+  caption?: string
+  est_cost_usd?: number
+  quality?: string
+}
+export type ScriptFull = { id: string; brief_id: string | null; status: string; storyboard: Storyboard | null; created_at: string; updated_at: string }
+
+export type Progress = {
+  script_id: string
+  shot_index: number
+  keyframe_status: string | null
+  keyframe_url: string | null
+  video_status: string | null
+  video_url: string | null
+  video_model: string | null
+  video_cost_usd: number | null
+  error: string | null
+  script_cost_usd: number | null
+}
+
+export type Edit = { id: string; clip_id: string; prompt: string; status: string; result_clip_id: string | null; note: string | null; error: string | null; created_at: string }
+export type Post = { id: string; clip_id: string; platform: string; url: string | null; posted_at: string | null; status: 'pending' | 'published' | 'failed'; error: string | null; created_at: string }
+export type Metric = { post_id: string; views: number | null; likes: number | null; shares: number | null; sound_uses: number | null; clicks: number | null; captured_at: string }
+
+const MODEL: Record<string, string> = {
+  'bytedance-seedance-v2-fast': 'Seedance 2 Fast',
+  'bytedance-seedance-v2.5': 'Seedance 2.5',
+  'veo-3.1-generate-001': 'Veo 3.1',
+  'veo-3.1-fast-generate-001': 'Veo 3.1 Fast',
+}
+export const modelLabel = (m: string | null | undefined) => (m ? MODEL[m] ?? m : '–')
+
+export const CUT: Record<string, string> = {
+  hard: 'Tăietură simplă', on_action: 'Pe acțiune', match: 'Pe potrivire', j_cut: 'J-cut', l_cut: 'L-cut',
+  smash: 'Bruscă', jump: 'Jump cut', insert: 'Insert',
+}
+export const KIND: Record<string, string> = { ambient: 'Ambient', action: 'Acțiune', dialogue: 'Dialog', documentary: 'Documentar' }
+
+export const SCRIPT_STEPS: [string, string][] = [['draft', 'Draft'], ['approved', 'Aprobat'], ['keyframes', 'Cadre-cheie'], ['videos', 'Video'], ['montage', 'Montaj']]
+
+export const POST_STATUS: Record<Post['status'], [string, Tone]> = {
+  pending: ['În așteptare', 'blue'], published: ['Publicat', 'green'], failed: ['Eșuat', 'red'],
+}
+export const EDIT_STATUS: Record<string, [string, Tone]> = {
+  queued: ['În coadă', 'gray'], running: ['Se lucrează', 'blue'], done: ['Gata', 'green'],
+  needs_generation: ['Cere generare nouă', 'amber'], failed: ['Eșuat', 'red'],
+}
+export const platformLabel = (p: string) => (p === 'instagram' ? 'Instagram' : p === 'tiktok' ? 'TikTok' : p)

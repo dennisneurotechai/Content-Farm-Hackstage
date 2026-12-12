@@ -39,7 +39,7 @@ Fiecare task are un cod, un proprietar, ce trebuie să existe când e „gata”
 - [ ] **B2 (Dennis):** vocea: sunet nativ din model, apoi vocea separată și trecută prin Voice Changer, apoi pusă la loc.
 - [x] **B3 (Cristian):** subtitrări din replici, muzica cu drop-ul pe cadrul ales, eticheta AI în colț.
 - [ ] **B4 (Dennis):** variantele: același clip cu alt hook, alt text sau alt sunet.
-- [ ] **B5 (Răzvan):** ecranele Avatare (planșa, fișa, vocea), Storyboard (cadrele, cu aprobare) și Aprobare clip (aprobă / respinge).
+- [x] **B5 (Răzvan):** ecranele Avatare (planșa, fișa, vocea), Storyboard (cadrele, cu aprobare) și Aprobare clip (aprobă / respinge).
 - [x] **B6 (Cristian):** modulul de publicare: Instagram prin API pe contul nostru, cu `is_ai_generated`; TikTok prin Blotato; link urmărit spre bilet. *(Făcut cu Instagram tot prin Blotato, decizia din 12 dec, 13:30; prima postare TikTok privată la 14:10.)*
 - **Poarta de la 18:00:** cel puțin 3 clipuri publicate pe contul de test.
 
@@ -62,7 +62,7 @@ Fiecare task are un cod, un proprietar, ce trebuie să existe când e „gata”
 ## Sâmbătă 18:00–22:00: publicare, cifre, documentare
 
 - [x] **C1 (Cristian):** colectarea cifrelor la fiecare oră în `metrics`.
-- [ ] **C2 (Răzvan):** ecranul de cifre: vizualizări, utilizări ale sunetului, clicuri, cost pe clip.
+- [x] **C2 (Răzvan):** ecranul de cifre: vizualizări, utilizări ale sunetului, clicuri, cost pe clip.
 - [ ] **C3 (Dennis):** documentarea: tema → fișa de referințe cu surse → aprobare → intră în scenariu.
 - [ ] **C4 (Dennis):** bucla de învățare: cifrele clipurilor publicate intră în promptul următorului scenariu.
 - [ ] **C5 (Iulian):** lotul de demo: brief-urile rulate, clipurile verificate, cele bune aprobate.

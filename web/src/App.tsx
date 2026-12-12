@@ -5,7 +5,12 @@ import Login from './pages/Login'
 import BriefNou from './pages/BriefNou'
 import Briefuri from './pages/Briefuri'
 import Clipuri from './pages/Clipuri'
-import Placeholder from './pages/Placeholder'
+import Storyboard from './pages/Storyboard'
+import Clip from './pages/Clip'
+import Avatare from './pages/Avatare'
+import AvatarNou from './pages/AvatarNou'
+import AvatarFisa from './pages/AvatarFisa'
+import Cifre from './pages/Cifre'
 
 // Toate rutele cer login: RLS deschide datele doar pentru `authenticated`.
 export default function App() {
@@ -20,11 +25,13 @@ export default function App() {
         <Route index element={<Navigate to="/briefuri" replace />} />
         <Route path="/briefuri" element={<Briefuri />} />
         <Route path="/briefuri/nou" element={<BriefNou />} />
-        <Route path="/briefuri/:id" element={<Placeholder title="Storyboard" note="Aprobare pe cadre, cu modelul, rezoluția și costul din route." back={{ to: '/briefuri', label: 'Brief-uri' }} />} />
+        <Route path="/briefuri/:id" element={<Storyboard />} />
         <Route path="/clipuri" element={<Clipuri />} />
-        <Route path="/clipuri/:id" element={<Placeholder title="Clipul" note="Variante, modificare prin text, aprobă sau respinge, export Premiere." back={{ to: '/clipuri', label: 'Clipuri' }} />} />
-        <Route path="/avatare" element={<Placeholder title="Avatare" note="Biblioteca, ghidul pas cu pas, planșele, vocea și acordul." />} />
-        <Route path="/cifre" element={<Placeholder title="Cifre" note="Vizualizări, utilizări ale sunetului, clicuri spre bilet, cost pe clip." />} />
+        <Route path="/clipuri/:id" element={<Clip />} />
+        <Route path="/avatare" element={<Avatare />} />
+        <Route path="/avatare/nou" element={<AvatarNou />} />
+        <Route path="/avatare/:id" element={<AvatarFisa />} />
+        <Route path="/cifre" element={<Cifre />} />
         <Route path="*" element={<Navigate to="/briefuri" replace />} />
       </Route>
     </Routes>
