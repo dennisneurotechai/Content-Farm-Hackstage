@@ -117,8 +117,9 @@ export default function Clipuri() {
                     <div className="muted small" style={{ fontWeight: 600 }}>Clipping din emisiune</div>
                     <h2 className="one-line" style={{ marginTop: 2 }}>{p.title}</h2>
                     <div className="muted small one-line" style={{ marginTop: 4 }}>{p.moments.length} {p.moments.length === 1 ? 'moment' : 'momente'} · {variants} {variants === 1 ? 'variantă' : 'variante'}</div>
+                    <span className={`pill pill-${tone} show-mobile`} style={{ marginTop: 6, width: 'fit-content' }}>{st}</span>
                   </div>
-                  <span className={`pill pill-${tone}`}>{st}</span>
+                  <span className={`pill pill-${tone} hide-mobile`}>{st}</span>
                   <Link to={`/clipping?ep=${p.id}`} className="btn btn-secondary btn-sm hide-mobile">Deschide</Link>
                 </div>
                 <div className="moments" style={{ marginTop: 12 }}>
