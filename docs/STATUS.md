@@ -13,6 +13,7 @@ Orele lui Cristian dinainte de 13:45 au fost corectate la 13:45 după orele comm
 
 ## Jurnal
 
+- Sâm 16:47 · Dennis · scenariul final al clipului-vedetă (combinat cu propunerea Grok, 8 cadre, ~35 s) scris în brief-ul aac47ecc și pornit pe Seedance (status new) · Cristian: montajul primește 8 cadre cu sunet nativ, ploaie în 5–7
 - Sâm 16:45 · Cristian · K1: yt-dlp cu runtime JS (Node) pentru YouTube și H.264 de preferat; `STALE_MINUTES=45` pe lab, ca un episod lung să nu fie repus în coadă la jumătate; cheia Anthropic pusă pe lab · pornesc primul `clip.extract` pe episodul lui Selly „Prunea vs. Caparco: testul poligraf” (53 min), test intern, nepublicat
 - Sâm 16:37 · Răzvan · bara de sus are acum și Trenduri, Clipping, Scurtmetraj; pe mobil, al cincilea buton „Mai mult” din bara de jos le deschide (plus Documentare, Joburi, Setări) · nimic pentru ceilalți
 - Sâm 16:29 · Răzvan · nume de citit pentru joburile keyframe.pro („Cadru-cheie cu personaj”) și clip.extract („Clipping din emisiune”) în Joburi, Clipuri și notificări · nimic pentru ceilalți

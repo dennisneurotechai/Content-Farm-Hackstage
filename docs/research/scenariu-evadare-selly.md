@@ -19,3 +19,9 @@ Sâmbătă 12 decembrie, 16:25. Regia după `docs/12-regie.md`. Omagiu de struct
 
 **Text pe ecran:** doar pe cadrul 1 („Planul era pe el.”) și cardul final („Bilete: beachplease.ro”). Eticheta AI o pune montajul.
 **Muzica:** piesa organizatorilor, drop-ul pe cadrul 7.
+
+## Versiunea finală (16:45): combinată cu propunerea Grok
+
+Din Grok am păstrat biblia de stil (teal și portocaliu desaturat, trepied, slow push-in, doar hard cuts), tatuajul cu harta festivalului și numerele de bilet, ploaia și scena checkpoint-ului cu oferta. Am scos: personajul „Andres” (folosim doar Selly și Dizo, cu acord), orice referință la serial în prompturi, flare-urile anamorfice (lumină în obiectiv), durata de 1:42 și cele 8 locații. Oferta „Mac Days 40%” nu intră până nu confirmăm că e în materialele organizatorilor; finalul e „Bilete: beachplease.ro”.
+
+8 cadre, ~35 s: celula cu tatuajul („Am desenat fiecare detaliu.”), Dizo („Acum?”), placa din perete, tunelul, ușa încuiată care se deschide, checkpoint-ul în ploaie („Puteți să acceptați oferta… sau consecințele.”), bariera care se ridică, plaja („Planul e gata.”).
