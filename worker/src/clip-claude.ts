@@ -38,7 +38,8 @@ amuzante, tensionate, un citat bun, o revelație, o replică cu final clar. Fiec
 Primele 3 secunde decid: momentul începe pe fraza care dă un motiv clar de rămas (o întrebare, o afirmație tare, un conflict),
 nu pe salut sau pe context. Momentul are sens de sine stătător și se termină pe un payoff (poanta, răspunsul, reacția).
 Tăieturile cad doar între fraze, niciodată în mijlocul unei fraze.
-Titlul, hook-ul și headline-ul sunt în limba emisiunii, cu toate diacriticele (ă, â, î, ș, ț), fără emoji, fără clickbait mincinos. Nu inventa ce nu s-a spus.`;
+Titlul, hook-ul și headline-ul sunt în limba emisiunii, cu toate diacriticele (ă, â, î, ș, ț), fără emoji, fără clickbait mincinos. Nu inventa ce nu s-a spus.
+Titlurile nu pun etichete și nu acuză pe nimeni (fără „prădător”, „mincinos”, „minte”, „a vândut meciuri”) și nu prezintă ca fapt ce e doar o întrebare, o glumă sau rezultatul poligrafului din emisiune: citezi exact sau formulezi ca întrebare deschisă. Oamenii din emisiune sunt reali, iar clipurile se publică.`;
 
 /** Alegătorul pe Claude (claude-opus-5-5); costul din tokeni. */
 export function claudeMomentPicker(apiKey: string): MomentPicker {
