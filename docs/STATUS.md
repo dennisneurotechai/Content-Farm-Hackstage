@@ -13,6 +13,7 @@ Orele lui Cristian dinainte de 13:45 au fost corectate la 13:45 după orele comm
 
 ## Jurnal
 
+- Sâm 18:38 · Dennis · pipeline: al doilea bug, inserarea cadrelor-cheie amestecate (keyframe.pro + image.t2i) pica la PostgREST (chei diferite); acum câte un rând · clipul-vedetă reluat de la `characters`
 - Sâm 18:30 · Dennis · pipeline: bug reparat, scripturile noi rămâneau `approved` pentru că primele 10 scripturi `draft` erau ale clipping-ului; acum se citesc cele mai noi întâi · clipul-vedetă pornit pe Seedance (Higgsfield): script 9957fc5d, 8 cadre
 - Sâm 18:25 · Cristian · Promptul clipping-ului interzice titlurile cu etichete sau acuzații („prădător”, „minte”) și faptele prezentate din glume sau din poligraf; cele două variante cu astfel de titluri (`6ad6ee73`, `9f434464`) sunt `rejected`
 - Sâm 18:22 · Cristian · **Cele 5 clipuri Headline pentru demo** (job `c6045f5b`, 3 variante cu titluri diferite fiecare): Prunea și Stelea, Calitate nu cantitate, Dopingul după Argentina, Ai vândut vreun meci, Prunea fără fotbal. -14 LUFS, vârf ≤ -1,8 dBTP, ciorne. Setul de la 18:05 (`5beab3c0`, 8 clipuri) e `replaced`. De nu folosit: `headline-3` de la „Calitate” („prădător”) și `headline-2` de la „Ai vândut” (poligraful „spune că minte”), afirmații pe care nu le-am verificat

@@ -410,8 +410,9 @@ def handle_character_scripts(log: list):
                 rows.append({"type": "keyframe", "input": {**base, "prompt": prompt.replace(s["image_prompt"], s["end_frame_prompt"]),
                                                            "refs": refs, "role": "end", "seed": s["index"] * 101 + 7,
                              "out_path": f"scripts/{script['id']}/shot-{s['index']}/end.jpg"}})
-        db("POST", "jobs", body=[{"provider": "engine", **r, "script_id": script["id"]} for r in rows],
-           prefer="return=minimal")
+        # câte un rând pe rând: PostgREST cere aceleași chei pe toate rândurile unui insert, iar keyframe.pro are în plus model și max_attempts
+        for r in rows:
+            db("POST", "jobs", body={"provider": "engine", **r, "script_id": script["id"]}, prefer="return=minimal")
         n_ref = sum(1 for r in rows if r["type"] in ("keyframe", "keyframe.pro"))
         log.append(f"script {script['id'][:8]}: {len(rows)} cadre-cheie în coadă ({n_ref} cu personajele ca referință)")
         kick_engine()
