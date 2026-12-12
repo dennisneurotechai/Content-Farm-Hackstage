@@ -1,6 +1,6 @@
 # Designul aprobat
 
-Desenat în Claude Design (canvasul „Content Farm: ecranele interfeței”, al lui Răzvan) și aprobat de Dennis sâm 12 dec, 11:57. `ecrane/` are sursa fiecărei planșe (`.dc.html`): layoutul, culorile, textele și stările exacte. Codul din `web/` le urmează.
+Desenat în Claude Design (canvasul „Content Farm: ecranele interfeței”, pe contul Neurotech al lui Răzvan: https://claude.ai/artifact/T1UrQdUTD6EL2ZR9KFwP1n) și aprobat de Dennis sâm 12 dec, 11:57. `ecrane/` are sursa fiecărei planșe (`.dc.html`): layoutul, culorile, textele și stările exacte. Codul din `web/` le urmează.
 
 | Planșa | Ecranul | Ruta în `web/` |
 | --- | --- | --- |
