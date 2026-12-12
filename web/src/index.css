@@ -232,3 +232,55 @@ textarea.input { border-radius: 20px; resize: vertical; line-height: 1.5; }
 .switch span { position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 999px; background: #fff; box-shadow: 0 2px 6px rgba(7, 11, 30, 0.2); transition: transform 0.2s; }
 .switch[data-on='true'] { background: var(--royal); }
 .switch[data-on='true'] span { transform: translateX(20px); }
+
+/* ───── Feedback Dennis 15:24 ───── */
+/* Bara de sus fixă pe toate paginile; liquid glass mai puternic după scroll. */
+.topbar { position: fixed; top: 0; left: 0; right: 0; transition: background 0.2s, box-shadow 0.2s; }
+.topbar.scrolled { background: rgba(255, 255, 255, 0.72); box-shadow: 0 1px 0 rgba(7, 11, 30, 0.06), 0 8px 24px rgba(7, 11, 30, 0.06); }
+.page { padding-top: 104px; }
+.brand { font-family: 'SF Pro Display', 'SF Pro Text', 'SF Pro', -apple-system, BlinkMacSystemFont, sans-serif; font-weight: 600; letter-spacing: -0.025em; }
+/* Profilul: cerc perfect. */
+.profile-btn { width: 40px; height: 40px; flex-shrink: 0; border: 0; cursor: pointer; border-radius: 50%; padding: 0; background: var(--royal); color: #fff; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(7, 11, 30, 0.12); }
+/* Titlul singur, cu acțiunea „+ …” pe același rând, în dreapta. */
+.title-row { flex-wrap: nowrap; align-items: center; }
+.title-row > div:first-child { flex: 1 1 0; min-width: 0; }
+.title-row h1 { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.title-row p { display: none; }
+.title-actions { display: flex; gap: 8px; flex-shrink: 0; }
+/* Căutarea pe toată lățimea, sub titlu. */
+.search { display: flex; align-items: center; gap: 10px; padding: 0 18px; background: var(--surface); border-radius: 999px; box-shadow: 0 2px 8px rgba(7, 11, 30, 0.06); margin-bottom: 16px; color: var(--muted); }
+.search input { border: 0; background: transparent; padding: 14px 0; flex-grow: 1; min-width: 0; outline: none; }
+/* Filtrul ca iconiță pe mobil. */
+.filter-wrap { position: relative; margin-bottom: 16px; }
+.filter-mobile { display: none; }
+.filter-btn { border: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; background: var(--surface); box-shadow: 0 2px 8px rgba(7, 11, 30, 0.08); font-size: 15px; font-weight: 600; color: var(--text); }
+/* Text pe un singur rând, cu „…”. */
+.one-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* Imagine pe tot ecranul. */
+.lightbox { position: fixed; inset: 0; z-index: 60; background: rgba(7, 11, 30, 0.88); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; padding: 24px; animation: fade 0.2s ease; cursor: zoom-out; }
+.lightbox img { max-width: 100%; max-height: 100%; border-radius: 20px; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.4); }
+.thumb-btn { border: 0; padding: 0; cursor: zoom-in; background: transparent; display: block; width: 100%; }
+/* Storyline-ul de producție. */
+.story { display: flex; flex-direction: column; gap: 0; }
+.story-step { display: flex; gap: 16px; }
+.story-rail { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; width: 32px; }
+.story-dot { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; background: rgba(7, 11, 30, 0.06); color: var(--muted); }
+.story-dot.done { background: rgba(31, 157, 85, 0.14); color: #157a41; }
+.story-dot.active { background: var(--royal); color: #fff; }
+.story-dot.fail { background: rgba(214, 69, 44, 0.14); color: #b3361f; }
+.story-line { flex-grow: 1; width: 2px; background: rgba(7, 11, 30, 0.08); margin: 4px 0; min-height: 16px; }
+.story-body { flex-grow: 1; min-width: 0; padding-bottom: 20px; }
+.strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.strip::-webkit-scrollbar { display: none; }
+.strip-item { flex: 0 0 64px; aspect-ratio: 9 / 16; border-radius: 12px; background: #1b2554; overflow: hidden; position: relative; }
+.strip-item img, .strip-item video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.face { border-radius: 50%; object-fit: cover; background: #e9ebf2; flex-shrink: 0; display: block; }
+@media (max-width: 720px) {
+  .page { padding-top: 84px; }
+  .filter-wrap .seg { display: none; }
+  .filter-mobile { display: block; }
+  .title-actions .btn { padding: 10px 14px; font-size: 14px; box-shadow: none; }
+  .title-row.multi { flex-wrap: wrap; }
+  .title-row.multi .title-actions { width: 100%; }
+  .title-row.multi .title-actions .btn { flex: 1; }
+}

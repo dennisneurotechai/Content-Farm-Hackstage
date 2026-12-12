@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { when } from '../lib/data'
+import FilterBar from '../components/FilterBar'
 
 type Element = { element?: string; use?: string; avoid?: string; source?: string }
 type Sheet = { id: string; theme: string; elements: Element[]; status: string; approved_by: string | null; created_at: string }
@@ -43,14 +44,14 @@ export default function Documentare() {
           <h1>Documentare și trend</h1>
           <p>Fișa de referințe pe temă: ce recunoaște publicul, cum îl folosim, ce nu atingem. Apoi formatele care merg acum.</p>
         </div>
-        {sheet && sheet.status !== 'approved' && <button type="button" className="btn btn-primary" onClick={() => approve(sheet)}>Aprobă fișa</button>}
-        {sheet?.status === 'approved' && <span className="pill pill-green" style={{ fontSize: 14, padding: '8px 14px' }}>Aprobată{sheet.approved_by ? ` de ${sheet.approved_by}` : ''}</span>}
+        <div className="title-actions">
+          {sheet && sheet.status !== 'approved' && <button type="button" className="btn btn-primary" onClick={() => approve(sheet)}>Aprobă fișa</button>}
+          {sheet?.status === 'approved' && <span className="pill pill-green" style={{ fontSize: 14, padding: '8px 14px' }}>Aprobată</span>}
+        </div>
       </div>
 
-      {sheets && sheets.length > 1 && (
-        <div className="seg" style={{ marginBottom: 16 }}>
-          {sheets.slice(0, 5).map((s) => <button key={s.id} type="button" className={s.id === open ? 'on' : ''} onClick={() => setOpen(s.id)}>{s.theme}</button>)}
-        </div>
+      {sheets && sheets.length > 1 && open && (
+        <FilterBar value={open} onChange={setOpen} options={sheets.slice(0, 8).map((s) => [s.id, s.theme] as [string, string])} />
       )}
 
       {sheets === null ? (
@@ -64,14 +65,14 @@ export default function Documentare() {
         <section className="card" style={{ padding: '20px 8px 8px', marginBottom: 24 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 16px 10px' }}>
             <h2 style={{ flexGrow: 1 }}>Fișa: {sheet.theme}</h2>
-            <span className="pill pill-gray">{sheet.elements.length} elemente</span>
+            <span className="pill pill-gray">{(Array.isArray(sheet.elements) ? sheet.elements : []).length} elemente</span>
             <span className="muted small">{when(sheet.created_at)}</span>
           </div>
           <div className="table-wrap">
             <table className="table">
               <thead><tr><th scope="col" style={{ width: '26%' }}>Ce recunoaște publicul</th><th scope="col" style={{ width: '26%' }}>Cum îl folosim</th><th scope="col" style={{ width: '28%' }}>Ce nu atingem</th><th scope="col" style={{ width: '20%' }}>Sursa</th></tr></thead>
               <tbody>
-                {sheet.elements.map((e, i) => (
+                {(Array.isArray(sheet.elements) ? sheet.elements : []).map((e, i) => (
                   <tr key={i}><th scope="row">{e.element}</th><td>{e.use}</td><td style={{ color: '#b3361f' }}>{e.avoid}</td><td className="muted">{e.source}</td></tr>
                 ))}
               </tbody>

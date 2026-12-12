@@ -57,7 +57,7 @@ export default function BriefNou() {
           <h1>Brief nou</h1>
           <p>Scrie ideea cum îți vine. Sistemul o transformă într-un brief creativ complet, iar tu doar îl aprobi.</p>
         </div>
-        <button type="submit" className="btn btn-primary" disabled={!canSubmit}>{busy ? 'Se trimite…' : 'Pornește brief-ul'}</button>
+        <div className="title-actions"><button type="submit" className="btn btn-primary" disabled={!canSubmit}>{busy ? 'Se trimite…' : 'Pornește'}</button></div>
       </div>
       {error && <div className="alert alert-error" style={{ marginBottom: 16 }}>{error}</div>}
 

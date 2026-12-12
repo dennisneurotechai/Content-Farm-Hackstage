@@ -13,6 +13,9 @@ const PATHS = {
   close: <path d="M6 6l12 12M18 6L6 18" />,
   gear: <><circle cx="12" cy="12" r="3" /><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" /></>,
   search: <><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></>,
+  filter: <path d="M4 6h16M7 12h10M10 18h4" />,
+  chev: <path d="M7 10l5 5 5-5" />,
+  expand: <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" />,
 } as const
 
 export type IconName = keyof typeof PATHS

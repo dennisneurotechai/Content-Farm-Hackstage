@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { NavLink, Outlet, Link, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, Link, useLocation, useNavigate } from 'react-router-dom'
+import { ErrorBoundary, useScrolled } from './Safe'
 import Logo from './Logo'
 import Icon, { type IconName } from './Icon'
 import { supabase } from '../lib/supabase'
@@ -24,6 +25,8 @@ export default function Shell() {
   const { notes, unread, markRead, toasts, dismiss } = useNotify()
   const [open, setOpen] = useState<'notes' | 'menu' | null>(null)
   const nav = useNavigate()
+  const loc = useLocation()
+  const scrolled = useScrolled()
   const email = session?.user.email ?? ''
 
   const go = (to: string) => { setOpen(null); nav(to) }
@@ -31,7 +34,7 @@ export default function Shell() {
 
   return (
     <div className="shell">
-      <header className="topbar" style={open ? { zIndex: 42 } : undefined}>
+      <header className={`topbar${scrolled ? ' scrolled' : ''}`} style={open ? { zIndex: 42 } : undefined}>
         <Link to="/briefuri" className="brand"><Logo size={28} />Content Farm</Link>
         <nav className="nav" aria-label="Navigare">
           {NAV.map((n) => <NavLink key={n.to} to={n.to}>{n.label}</NavLink>)}
@@ -69,9 +72,8 @@ export default function Shell() {
           )}
         </div>
         <div style={{ position: 'relative', zIndex: open === 'menu' ? 41 : undefined }}>
-          <button type="button" className="user-pill" onClick={() => setOpen(open === 'menu' ? null : 'menu')} aria-haspopup="menu">
-            <span className="avatar-dot">{(email[0] ?? 'E').toUpperCase()}</span>
-            <span className="label-text">Echipa</span>
+          <button type="button" className="profile-btn" aria-label="Contul tău" onClick={() => setOpen(open === 'menu' ? null : 'menu')} aria-haspopup="menu">
+            {(email[0] ?? 'E').toUpperCase()}
           </button>
           {open === 'menu' && (
             <div className="menu" role="menu" style={{ right: 0, width: 260 }}>
@@ -92,7 +94,7 @@ export default function Shell() {
       {open && <div className="menu-back" onClick={() => { if (open === 'notes') markRead(); setOpen(null) }} />}
 
       <main className="page fade-in">
-        <Outlet />
+        <ErrorBoundary key={loc.pathname}><Outlet /></ErrorBoundary>
       </main>
 
       <div className="toasts" aria-live="polite">

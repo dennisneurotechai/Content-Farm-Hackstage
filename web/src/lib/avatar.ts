@@ -9,7 +9,8 @@ export type AvatarRow = {
   personality: string | null
   voice_id: string | null
   sheet_url: string | null
-  consent: { cine?: string; pana_cand?: string; ce_e_permis?: string[] } | null
+  // Câmpurile reale (Dennis): cine, cum, data, ce_e_permis, pana_cand, regula; tipurile pot varia, interfața le citește tolerant.
+  consent: Record<string, unknown> | null
   created_at: string
 }
 export type Asset = { id: string; avatar_id: string; kind: string; label: string | null; url: string; status: 'pending' | 'approved' | 'rejected'; created_at: string; qc?: unknown }
@@ -32,10 +33,12 @@ export const SOURCE_REQUESTS: { label: string; ask: string; set: string }[] = [
   { label: 'hand_right_back', ask: 'Mâna dreaptă, dosul palmei.', set: 'Detalii' },
 ]
 
-export const SHEET_KINDS = ['sheet_general', 'sheet_face', 'sheet_expressions', 'sheet_hands', 'sheet_detail', 'outfit'] as const
+export const SHEET_KINDS = ['sheet_detail', 'sheet_face', 'sheet_general', 'sheet_expressions', 'sheet_hands', 'outfit'] as const
+// Pachetul de calitate maximă (pipeline/app.py, AVATAR_PACK): portretul, fața, corpul, expresiile.
+export const PRO_KINDS = ['sheet_detail', 'sheet_face', 'sheet_general', 'sheet_expressions'] as const
 
 export const SHEET_LABEL: Record<string, string> = {
-  sheet_general: 'Planșa generală', sheet_face: 'Fața', sheet_expressions: 'Expresiile', sheet_hands: 'Mâinile', sheet_detail: 'Detaliile', outfit: 'Ținuta',
+  sheet_detail: 'Portretul', sheet_general: 'Corpul întreg', sheet_face: 'Fața', sheet_expressions: 'Expresiile', sheet_hands: 'Mâinile', outfit: 'Ținuta',
 }
 
 // Textul tehnic pentru motor (Qwen-Image-Edit, job avatar.sheet). Omul nu îl vede și nu îl scrie (pasul 0 al creierului).
@@ -70,4 +73,37 @@ export async function requestSheets(avatarId: string, refs: string[], kinds: rea
   }))
   const { error } = await supabase.from('jobs').insert(rows)
   if (error) throw error
+}
+
+// Același pachet ca pipeline-ul lui Dennis (job `avatar.sheet.pro`, Nano Banana Pro prin ElevenLabs, decizia de la 15:24).
+// Textul tehnic e copia celui din pipeline/app.py; omul nu îl vede.
+const PRO_PACK: [string, string, string, string, string][] = [
+  ['sheet_detail', 'portret de profil', '3:4', '2K', 'Professional profile photo of exactly this person, head and shoulders, facing the camera, relaxed natural expression, eyes sharp.'],
+  ['sheet_face', 'planșa feței', '16:9', '4K', 'Head-and-shoulders identity reference sheet of exactly this person, four photos side by side on one plain light grey background, left to right: front, three-quarter left, left profile, right profile. Same lighting in all four.'],
+  ['sheet_general', 'planșa generală', '16:9', '4K', 'Full-body identity reference sheet of exactly this person, four photos side by side on one plain light grey background, left to right: front, three-quarter, side profile, back. Whole body visible head to shoes.'],
+  ['sheet_expressions', 'planșa expresiilor', '3:2', '4K', 'Expression reference sheet of exactly this person, six head-and-shoulders photos in a 3x2 grid on a plain light grey background: neutral, warm smile, laughing, serious, surprised, talking mid-sentence.'],
+]
+const PRO_STYLE = ' Identity must match the reference photos exactly: face shape, eyes, eyebrows, nose, lips, ears, hairline and haircut, facial hair, skin tone and marks, and only the accessories visible in the references. Same clothes as in the references. Soft natural window light, true-to-life colors, tack-sharp focus, high detail, natural skin texture with pores, no retouching, no beautification, no blur. Photorealistic photograph shot on a full-frame camera with an 85mm lens. Not a render, not CGI, not an illustration.'
+
+export async function requestProPack(avatar: AvatarRow, refs: string[]) {
+  if (!supabase) throw new Error('Supabase neconfigurat')
+  const slug = refs[0]?.split('/')[1] ?? avatar.id
+  const rows = PRO_PACK.map(([kind, label, ar, res, prompt]) => ({
+    type: 'avatar.sheet.pro', provider: 'elevenlabs', model: 'gemini-3-pro-image', avatar_id: avatar.id, max_attempts: 200,
+    input: { avatar_id: avatar.id, kind, label, aspect_ratio: ar, resolution: res, refs: refs.slice(0, 10), replace: true,
+      prompt: `${prompt} Person: ${avatar.description || avatar.name}.${PRO_STYLE}`, out_path: `avatars/${slug}/sheets/pro_${kind}.jpg` },
+  }))
+  const { error } = await supabase.from('jobs').insert(rows)
+  if (error) throw error
+}
+
+// Acordul afișat câmp cu câmp, orice formă ar avea valorile.
+export const CONSENT_LABEL: Record<string, string> = {
+  cine: 'Cine', cum: 'Cum', data: 'Data', ce_e_permis: 'Ce e permis', pana_cand: 'Până când', regula: 'Regula',
+}
+export function consentText(v: unknown): string {
+  if (v == null || v === '') return '–'
+  if (Array.isArray(v)) return v.map(consentText).join(', ')
+  if (typeof v === 'object') return Object.entries(v as Record<string, unknown>).map(([k, x]) => `${k}: ${consentText(x)}`).join('; ')
+  return String(v)
 }

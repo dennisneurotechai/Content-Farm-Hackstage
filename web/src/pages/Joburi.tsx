@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import FilterBar from '../components/FilterBar'
+import Icon from '../components/Icon'
 import { JOB_STATUS, duration, jobLabel, modelLabel, money, when, type Job } from '../lib/data'
 
 const PAGE = 25
@@ -50,16 +52,24 @@ export default function Joburi() {
         </div>
       </div>
 
-      <section className="card" style={{ padding: '20px 8px 8px' }}>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '0 16px 12px', flexWrap: 'wrap' }}>
-          <div className="seg">
-            {([['all', 'Toate'], ['running', 'Rulează'], ['queued', 'În coadă'], ['failed', 'Eșuate'], ['done', 'Gata']] as [typeof status, string][]).map(([k, l]) => (
-              <button key={k} type="button" className={status === k ? 'on' : ''} onClick={() => { setPage(0); setStatus(k) }}>{l}</button>
-            ))}
-          </div>
-          <span className="spacer" />
-          <input className="input" type="search" aria-label="Caută după tip" placeholder="Caută după tip" value={q} onChange={(e) => { setPage(0); setQ(e.target.value) }} style={{ maxWidth: 240, padding: '10px 16px' }} />
-        </div>
+      <label className="search"><Icon name="search" size={18} /><input type="search" aria-label="Caută după tip" placeholder="Caută după tip" value={q} onChange={(e) => { setPage(0); setQ(e.target.value) }} /></label>
+      <FilterBar value={status} onChange={(k) => { setPage(0); setStatus(k) }}
+        options={[['all', 'Toate'], ['running', 'Rulează'], ['queued', 'În coadă'], ['failed', 'Eșuate'], ['done', 'Gata']]} />
+      <div className="show-mobile" style={{ flexDirection: 'column', gap: 10, marginBottom: 12 }}>
+        {(rows ?? []).map((j) => {
+          const [l, t] = JOB_STATUS[j.status]
+          return (
+            <Link key={j.id} to={`/joburi/${j.id}`} className="card" style={{ padding: 14, textDecoration: 'none', color: 'inherit', display: 'flex', alignItems: 'center', gap: 12 }}>
+              <span style={{ flexGrow: 1, minWidth: 0 }}>
+                <span className="one-line" style={{ display: 'block', fontSize: 15, fontWeight: 600 }}>{jobLabel(j)}</span>
+                <span className="one-line muted" style={{ display: 'block', fontSize: 12, marginTop: 2 }}>{j.model ? modelLabel(j.model) : j.provider ?? '–'} · {money(j.cost_usd)} · {when(j.created_at)}</span>
+              </span>
+              <span className={`pill pill-${t}`}>{l}</span>
+            </Link>
+          )
+        })}
+      </div>
+      <section className="card hide-mobile" style={{ padding: '12px 8px 8px' }}>
         <div className="table-wrap">
           <table className="table">
             <thead>
@@ -91,8 +101,10 @@ export default function Joburi() {
             </tbody>
           </table>
         </div>
-        {rows && rows.length === 0 && <p className="muted" style={{ padding: '12px 16px 20px' }}>Niciun job cu filtrul ăsta.</p>}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 16px 6px', fontSize: 13 }} className="muted">
+      </section>
+      {rows && rows.length === 0 && <p className="muted" style={{ padding: '12px 16px 20px' }}>Niciun job cu filtrul ăsta.</p>}
+      <section>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 8px 6px', fontSize: 13 }} className="muted">
           <span style={{ flexGrow: 1 }}>{total} joburi · pagina {page + 1} din {pages}</span>
           <button type="button" className="btn btn-secondary btn-sm" disabled={page === 0} onClick={() => setPage(page - 1)}>Înapoi</button>
           <button type="button" className="btn btn-secondary btn-sm" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>Înainte</button>

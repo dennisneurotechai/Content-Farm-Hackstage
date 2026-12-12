@@ -54,7 +54,7 @@ export default function Cifre() {
           <h1>Cifre</h1>
           <p>Ce a prins din clipurile publicate. Se colectează la fiecare oră și intră în următorul scenariu.</p>
         </div>
-        <span className="chip-live" style={{ display: 'flex' }}>{lastAt ? `Ultima colectare: ${when(lastAt)}` : 'Nicio colectare încă'}</span>
+        <span className="chip-live hide-mobile" style={{ display: 'flex', flexShrink: 0 }}>{lastAt ? `Ultima colectare: ${when(lastAt)}` : 'Nicio colectare încă'}</span>
       </div>
 
       <div className="clip-grid" style={{ marginBottom: 24 }}>

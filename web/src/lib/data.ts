@@ -125,6 +125,7 @@ export const CLIP_STATUS: Record<Clip['status'], [string, Tone]> = {
 // Statusul unui brief, din brief (new → scripting → scripted / failed) și din scriptul lui (docs/DECISIONS.md, 12:55).
 export function briefStage(b: Brief, s: Script | undefined, hasClip: boolean): [string, Tone, string] {
   if (b.status === 'failed') return ['Eșuat', 'red', 'Scenariul nu s-a scris']
+  if (s?.status === 'hold') return ['Oprit de om', 'amber', 'Oprit înainte de producție']
   if (hasClip) return ['Clip montat', 'green', 'Gata de aprobat în Clipuri']
   if (s) {
     const map: Record<string, [string, Tone, string]> = {

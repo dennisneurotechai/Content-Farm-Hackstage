@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { briefStage, when, type Brief, type Script } from '../lib/data'
 import Icon from '../components/Icon'
+import FilterBar from '../components/FilterBar'
 
 type Row = { b: Brief; s?: Script; clip: boolean }
 type Filter = 'all' | 'review' | 'work' | 'failed'
@@ -13,6 +14,7 @@ export default function Briefuri() {
   const [rows, setRows] = useState<Row[] | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
+  const [q, setQ] = useState('')
 
   useEffect(() => {
     let alive = true
@@ -39,7 +41,7 @@ export default function Briefuri() {
   }, [])
 
   const staged = (rows ?? []).map((r) => ({ ...r, st: briefStage(r.b, r.s, r.clip) }))
-  const shown = staged.filter((r) =>
+  const shown = staged.filter((r) => !q.trim() || (r.s?.storyboard?.title || r.b.subject).toLowerCase().includes(q.trim().toLowerCase())).filter((r) =>
     filter === 'all' ? true : filter === 'failed' ? r.st[1] === 'red' : filter === 'review' ? r.st[0] === 'Storyboard de aprobat' || r.st[0] === 'Clip montat' : r.st[1] === 'blue' && r.st[0] !== 'Storyboard de aprobat')
   const count = (f: Filter) => staged.filter((r) => f === 'failed' ? r.st[1] === 'red' : f === 'review' ? r.st[0] === 'Storyboard de aprobat' || r.st[0] === 'Clip montat' : r.st[1] === 'blue' && r.st[0] !== 'Storyboard de aprobat').length
   const link = (r: Row) => (r.s ? `/briefuri/${r.b.id}` : '/briefuri')
@@ -51,19 +53,15 @@ export default function Briefuri() {
           <h1>Brief-uri</h1>
           <p>Fiecare idee, de la brief la clip. Statusul vine din pipeline și se actualizează singur.</p>
         </div>
-        <Link to="/briefuri/nou" className="btn btn-primary">+ Brief</Link>
+        <div className="title-actions"><Link to="/briefuri/nou" className="btn btn-primary">+ Brief</Link></div>
       </div>
 
       {created && <div className="alert alert-ok fade-in" style={{ marginBottom: 16 }}>Brief-ul a pornit. Apare aici cu statusul lui; storyboard-ul vine în câteva minute.</div>}
       {err && <div className="alert alert-error" style={{ marginBottom: 16 }}>Nu se încarcă lista: {err}</div>}
 
-      <div className="seg" style={{ marginBottom: 16 }}>
-        {([['all', 'Toate'], ['review', 'De aprobat'], ['work', 'În lucru'], ['failed', 'Eșuate']] as [Filter, string][]).map(([f, l]) => (
-          <button key={f} type="button" className={filter === f ? 'on' : ''} onClick={() => setFilter(f)}>
-            {l}{f !== 'all' && rows ? ` · ${count(f)}` : ''}
-          </button>
-        ))}
-      </div>
+      <label className="search"><Icon name="search" size={18} /><input type="search" aria-label="Caută un brief" placeholder="Caută un brief" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+      <FilterBar value={filter} onChange={setFilter}
+        options={([['all', 'Toate'], ['review', 'De aprobat'], ['work', 'În lucru'], ['failed', 'Eșuate']] as [Filter, string][]).map(([f, l]) => [f, f !== 'all' && rows ? `${l} · ${count(f)}` : l] as [Filter, string])} />
 
       {rows === null ? (
         <div className="card"><div className="skeleton" style={{ height: 180 }} /></div>

@@ -54,12 +54,11 @@ export default function Job() {
     <>
       <Link to="/joburi" className="crumb">Toate joburile</Link>
       <div className="title-row" style={{ marginTop: 8 }}>
-        <div>
-          <h1>{jobLabel(job)}</h1>
-          <p>{job.script_id ? 'Din producția unui clip.' : job.avatar_id ? 'Din pachetul unui avatar.' : 'Job de sistem.'}</p>
+        <div><h1>{jobLabel(job)}</h1></div>
+        <div className="title-actions">
+          <span className={`pill pill-${t}`} style={{ fontSize: 14, padding: '8px 14px', alignSelf: 'center' }}>{l}</span>
+          {job.status === 'failed' && <button type="button" className="btn btn-primary" onClick={() => setAsk(true)}>Reîncearcă</button>}
         </div>
-        <span className={`pill pill-${t}`} style={{ fontSize: 14, padding: '8px 14px' }}>{l}</span>
-        {job.status === 'failed' && <button type="button" className="btn btn-primary" onClick={() => setAsk(true)}>Reîncearcă</button>}
       </div>
       {err && <div className="alert alert-error" style={{ marginBottom: 16 }}>{err}</div>}
 

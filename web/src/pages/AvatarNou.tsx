@@ -31,7 +31,12 @@ export default function AvatarNou() {
       kind,
       description: description.trim() || null,
       personality: personality.trim() || null,
-      consent: kind === 'artist' ? { cine: cine.trim(), pana_cand: pana, ce_e_permis: Object.keys(perms).filter((k) => perms[k]) } : null,
+      // Aceleași câmpuri ca acordurile puse de Dennis: cine, cum, data, ce_e_permis, pana_cand, regula.
+      consent: kind === 'artist' ? {
+        cine: cine.trim(), cum: 'acord scris, înregistrat în aplicație', data: new Date().toISOString().slice(0, 10),
+        ce_e_permis: Object.keys(perms).filter((k) => perms[k]), pana_cand: pana,
+        regula: 'Art. 9.2 HackStage: doar artiști Global Records, cu materialele organizatorilor',
+      } : null,
     }).select('id').single()
     setBusy(false)
     if (error) setErr('Nu s-a salvat: ' + error.message)
@@ -46,7 +51,7 @@ export default function AvatarNou() {
           <h1>Avatar nou</h1>
           <p>Pasul 1 din 5. Numele, pentru cine e și, la oameni reali, acordul.</p>
         </div>
-        <button type="submit" className="btn btn-primary" disabled={!ready}>{consentOk ? 'Continuă cu pozele' : 'Completează acordul'}</button>
+        <div className="title-actions"><button type="submit" className="btn btn-primary" disabled={!ready}>{consentOk ? 'Continuă' : 'Acordul'}</button></div>
       </div>
       {err && <div className="alert alert-error" style={{ marginBottom: 16 }}>{err}</div>}
 

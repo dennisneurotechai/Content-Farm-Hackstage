@@ -98,16 +98,13 @@ export default function Clip() {
   return (
     <>
       <Link to="/clipuri" className="crumb">Clipuri</Link>
-      <div className="title-row" style={{ marginTop: 8 }}>
-        <div>
-          <h1>{title}</h1>
-          <p>Alege varianta, cere modificări, apoi aprobă. Aprobarea pornește singură publicarea.</p>
-        </div>
+      <div className={`title-row${clip.status === 'draft' && url ? ' multi' : ''}`} style={{ marginTop: 8 }}>
+        <div><h1>{title}</h1></div>
         {clip.status === 'draft' && url && (
-          <>
+          <div className="title-actions">
             <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => setModal('reject')}>Respinge</button>
-            <button type="button" className="btn btn-primary" disabled={busy} onClick={() => setModal('approve')}>Aprobă varianta {clip.variant}</button>
-          </>
+            <button type="button" className="btn btn-primary" disabled={busy} onClick={() => setModal('approve')}>Aprobă</button>
+          </div>
         )}
       </div>
       {err && <div className="alert alert-error" style={{ marginBottom: 16 }}>{err}</div>}
@@ -123,7 +120,7 @@ export default function Clip() {
           {siblings.length > 1 && (
             <div className="seg" style={{ display: 'flex' }}>
               {siblings.map((s) => (
-                <button key={s.id} type="button" style={{ flex: 1 }} className={s.id === clip.id ? 'on' : ''} onClick={() => nav(`/clipuri/${s.id}`)}>Varianta {s.variant}</button>
+                <button key={s.id} type="button" style={{ flex: 1 }} className={s.id === clip.id ? 'on' : ''} onClick={() => nav(`/clipuri/${s.id}`)}>{siblings.length > 3 ? s.variant : `Varianta ${s.variant}`}</button>
               ))}
             </div>
           )}
@@ -132,11 +129,11 @@ export default function Clip() {
         <div style={{ flex: '1 1 440px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
           <section className="card tight">
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-              <span className="muted small" style={{ flexGrow: 1, fontWeight: 600 }}>Varianta {clip.variant} · {when(clip.created_at)}</span>
+              <span className="muted small one-line" style={{ flex: '1 1 0', fontWeight: 600 }}>Varianta {clip.variant} · {when(clip.created_at)}</span>
               <span className={`pill pill-${tone}`}>{label}</span>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
-              <div className="soft" style={{ padding: '14px 16px' }}><div className="muted" style={{ fontSize: 12 }}>Cost măsurat, tot clipul</div><div style={{ fontSize: 20, fontWeight: 600, marginTop: 2 }}>{money(cost)}</div></div>
+              <div className="soft" style={{ padding: '14px 16px' }}><div className="muted one-line" style={{ fontSize: 12 }}>Cost măsurat</div><div style={{ fontSize: 20, fontWeight: 600, marginTop: 2 }}>{money(cost)}</div></div>
               <div className="soft" style={{ padding: '14px 16px' }}><div className="muted" style={{ fontSize: 12 }}>Joburi</div><div style={{ fontSize: 20, fontWeight: 600, marginTop: 2 }}>{jobs.length}</div></div>
             </div>
           </section>
@@ -146,7 +143,7 @@ export default function Clip() {
               <label className="label" htmlFor="ed">Cere o modificare</label>
               <div style={{ display: 'flex', gap: 8 }}>
                 <input id="ed" className="input" value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="De exemplu: taie secundele 3–5" />
-                <button type="submit" className="btn btn-tint" disabled={busy || !prompt.trim()}>Trimite</button>
+                <button type="submit" className="btn btn-tint" style={{ flexShrink: 0 }} disabled={busy || !prompt.trim()}>Trimite</button>
               </div>
               <div style={{ display: 'flex', gap: 6, marginTop: 12, flexWrap: 'wrap' }}>
                 {['Alt hook', 'Fără muzică', 'Subtitrări mai mari'].map((x) => (
@@ -161,7 +158,7 @@ export default function Clip() {
                   const [l, t] = EDIT_STATUS[e.status] ?? [e.status, 'gray']
                   return (
                     <div key={e.id} className="row-line" style={{ flexWrap: 'wrap' }}>
-                      <span style={{ flexGrow: 1, fontSize: 15 }}>„{e.prompt}”</span>
+                      <span className="one-line" style={{ flex: '1 1 0', fontSize: 15 }}>„{e.prompt}”</span>
                       {e.result_clip_id && <Link to={`/clipuri/${e.result_clip_id}`} className="small">Vezi varianta</Link>}
                       <span className={`pill pill-${t}`}>{l}</span>
                       {(e.note || e.error) && <div className="muted" style={{ width: '100%', fontSize: 13 }}>{e.error ?? e.note}</div>}
@@ -190,7 +187,7 @@ export default function Clip() {
               const [l, t] = POST_STATUS[p.status]
               return (
                 <div key={p.id} className="row-line">
-                  <span style={{ flexGrow: 1 }}>{platformLabel(p.platform)}<span className="muted small"> · {when(p.posted_at ?? p.created_at)}</span></span>
+                  <span className="one-line" style={{ flex: '1 1 0' }}>{platformLabel(p.platform)}<span className="muted small"> · {when(p.posted_at ?? p.created_at)}</span></span>
                   {p.url && <a href={p.url} target="_blank" rel="noreferrer" className="small">Vezi postarea</a>}
                   <span className={`pill pill-${t}`} title={p.error ?? undefined}>{l}</span>
                 </div>
@@ -205,7 +202,7 @@ export default function Clip() {
                 const [l, t] = JOB_STATUS[j.status]
                 return (
                   <div key={j.id} className="row-line">
-                    <span style={{ flexGrow: 1, fontSize: 14 }}>{jobLabel(j)}</span>
+                    <span className="one-line" style={{ flex: '1 1 0', fontSize: 14 }}>{jobLabel(j)}</span>
                     <span className="muted small">{money(j.cost_usd)}</span>
                     <span className={`pill pill-${t}`} title={j.error ?? undefined}>{l}</span>
                   </div>

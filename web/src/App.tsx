@@ -16,6 +16,7 @@ import Joburi from './pages/Joburi'
 import Job from './pages/Job'
 import Setari from './pages/Setari'
 import Documentare from './pages/Documentare'
+import BriefDetalii from './pages/BriefDetalii'
 
 // Toate rutele cer login: RLS deschide datele doar pentru `authenticated`.
 export default function App() {
@@ -31,6 +32,7 @@ export default function App() {
         <Route path="/briefuri" element={<Briefuri />} />
         <Route path="/briefuri/nou" element={<BriefNou />} />
         <Route path="/briefuri/:id" element={<Storyboard />} />
+        <Route path="/briefuri/:id/detalii" element={<BriefDetalii />} />
         <Route path="/clipuri" element={<Clipuri />} />
         <Route path="/clipuri/:id" element={<Clip />} />
         <Route path="/avatare" element={<Avatare />} />

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { CLIP_STATUS, JOB_STATUS, duration, jobLabel, mediaUrl, modelLabel, money, type Clip, type Job } from '../lib/data'
 import Icon from '../components/Icon'
+import FilterBar from '../components/FilterBar'
 
 type Filter = 'all' | Clip['status']
 
@@ -49,15 +50,11 @@ export default function Clipuri() {
           <h1>Clipuri</h1>
           <p>Clipurile montate, gata de aprobat, și fiecare job din spatele lor, cu costul măsurat.</p>
         </div>
-        <Link to="/briefuri/nou" className="btn btn-primary">+ Brief</Link>
+        <div className="title-actions"><Link to="/briefuri/nou" className="btn btn-primary">+ Brief</Link></div>
       </div>
       {err && <div className="alert alert-error" style={{ marginBottom: 16 }}>Nu se încarcă: {err}</div>}
 
-      <div className="seg" style={{ marginBottom: 20 }}>
-        {([['all', 'Toate'], ['draft', 'De aprobat'], ['approved', 'Aprobate'], ['rejected', 'Respinse']] as [Filter, string][]).map(([f, l]) => (
-          <button key={f} type="button" className={filter === f ? 'on' : ''} onClick={() => setFilter(f)}>{l}</button>
-        ))}
-      </div>
+      <FilterBar value={filter} onChange={setFilter} options={[['all', 'Toate'], ['draft', 'De aprobat'], ['approved', 'Aprobate'], ['rejected', 'Respinse']]} />
 
       {clips === null ? (
         <div className="clip-grid" style={{ marginBottom: 40 }}>
@@ -108,7 +105,22 @@ export default function Clipuri() {
         {jobs.length === 0 ? (
           <p className="muted" style={{ padding: '8px 16px 20px' }}>Niciun job încă.</p>
         ) : (
-          <div className="table-wrap">
+          <>
+          <div className="show-mobile" style={{ flexDirection: 'column', padding: '0 16px 8px' }}>
+            {jobs.map((j) => {
+              const [label, tone] = JOB_STATUS[j.status]
+              return (
+                <Link key={j.id} to={`/joburi/${j.id}`} className="row-line" style={{ color: 'inherit', textDecoration: 'none' }}>
+                  <span style={{ flexGrow: 1, minWidth: 0 }}>
+                    <span className="one-line" style={{ display: 'block', fontSize: 14, fontWeight: 600 }}>{jobLabel(j)}</span>
+                    <span className="one-line muted" style={{ display: 'block', fontSize: 12 }}>{j.model ? modelLabel(j.model) : j.provider ?? '–'} · {money(j.cost_usd)}</span>
+                  </span>
+                  <span className={`pill pill-${tone}`}>{label}</span>
+                </Link>
+              )
+            })}
+          </div>
+          <div className="table-wrap hide-mobile">
             <table className="table">
               <thead>
                 <tr>
@@ -139,6 +151,7 @@ export default function Clipuri() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
       <p className="muted" style={{ fontSize: 12, margin: '16px 8px 0' }}>Costurile sunt cele scrise de fiecare job în tabela jobs, nu estimări.</p>
