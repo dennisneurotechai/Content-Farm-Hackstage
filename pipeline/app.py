@@ -20,7 +20,7 @@ ale lui engine/; `montage.*`, `publish.*` ale workerului de pe lab.
 Secretul Modal `content-farm-supabase` ține toate cheile: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY,
 ANTHROPIC_API_KEY, ELEVENLABS_API_KEY. Variabile opționale în același secret:
   AUTO_APPROVE=1    storyboard-ul trece direct în producție (poarta de 14:00); fără el, așteaptă `approved`
-  QUALITY=draft     toate cadrele pe Veo 3.1 Fast 720p (ieftin); `final` = routerul complet
+  QUALITY=draft     toate cadrele pe Veo 3.1 Fast 720p (ieftin); `veo` = Veo 3.1 1080p pe tot; `final` = routerul complet
 
 Comenzi: python3 -m modal deploy pipeline/app.py
          python3 -m modal run pipeline/app.py::step_once     # un pas, cu jurnal
@@ -245,6 +245,8 @@ def route(shot: dict, cast_by_id: dict, quality: str) -> dict:
     speakers = {l.get("avatar_id") for l in shot.get("dialogue") or []}
     if quality == "draft":
         chain, res = ["veo-3.1-fast-generate-001"], "720p"
+    elif quality == "veo":  # Veo 3.1 complet pe toate cadrele (Dennis, 14:51)
+        chain, res = ["veo-3.1-generate-001", "veo-3.1-fast-generate-001"], "1080p"
     elif shot.get("kind") in ("dialogue", "documentary") or len(shot.get("dialogue") or []) > 1:
         chain, res = ["bytedance-seedance-v2.5", "veo-3.1-generate-001"], "1080p"
     else:

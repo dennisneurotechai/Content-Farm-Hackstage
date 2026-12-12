@@ -13,6 +13,7 @@ Orele lui Cristian dinainte de 13:45 au fost corectate la 13:45 după orele comm
 
 ## Jurnal
 
+- Sâm 14:55 · Dennis · `pipeline/`: `QUALITY=veo` (Veo 3.1 la 1080p pe toate cadrele, Veo Fast ca rezervă) pentru prima încercare a clipului-vedetă; planșele lui Selly refăcute (v2, fără cercei, 50 de pași) plus portrete de față pentru Selly și Dizo · nimic pentru ceilalți
 - Sâm 14:45 · Dennis · **Qwen-Image-Edit merge pe H100:** planșele lui Selly și Dizo (generală + față) ies fidele pozelor, ~0,08–0,10 $ planșa; `avatars.sheet_url` = planșa feței (referința pentru cadre). Observat: la Selly, Qwen a adăugat cercei care nu apar în poze; DNS: CNAME `hackstage` → `content-farm-eal.pages.dev` pus la GoDaddy, Cloudflare verifică domeniul · Răzvan: planșele sunt în `avatar_assets` (`sheet_general`, `sheet_face`, status `pending`) pentru ecranul Avatare
 - Sâm 14:25 · Dennis · Supabase Auth → URL Configuration: Site URL `https://hackstage.neurotechagency.net`, Redirect URLs `https://hackstage.neurotechagency.net/**` și `https://content-farm-eal.pages.dev/**`; domeniul final al interfeței e `hackstage.neurotechagency.net` · Răzvan: adaugă domeniul în proiectul Cloudflare Pages (Custom domains)
 - Sâm 14:20 · Cristian · **M3c gata:** 7 efecte ElevenLabs pe `a880b631` (prompturi în engleză puse de mine prin `sfx.generate`, 0,063 $ în `jobs.cost_usd`), varianta M refăcută: -14,1 LUFS, vârf -1,1 dBTP, tunelul cu târâre, respirație, clicuri, nisip și bas · de acum `montage.render` cumpără singur efectele lipsă, **doar** din `sfx_prompt` (engleză)
