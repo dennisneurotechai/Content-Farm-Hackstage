@@ -57,7 +57,7 @@ describe('clip.extract', () => {
         { start_s: 10, end_s: 30, title: 'Suprapus', hook: 'x', caption: 'x', why: 'x' },
         { start_s: 40.1, end_s: 58, title: 'Al doilea', hook: 'Final', caption: 'Text 2', why: 'citat' },
       ] }; } });
-    const r = await h(job({ file: 'uploads/episod.mp4', rights: 'Global Records (materialele organizatorilor)', cta: { text: 'Bilete' } }));
+    const r = await h(job({ file: 'uploads/episod.mp4', rights: 'Global Records (materialele organizatorilor)', cta: { text: 'Bilete' }, preset: 'vertical' }));
     expect(f.calls.prompt).toMatch(/^\[0\.0\] cuvânt0 /);
     const moments = r.output.moments as { title: string; start_s: number; end_s: number }[];
     expect(moments.map((m) => m.title)).toEqual(['Primul', 'Al doilea']);                 // cel suprapus a ieșit
@@ -73,5 +73,18 @@ describe('clip.extract', () => {
     expect([p.width, p.height]).toEqual([1080, 1920]);
     expect(Math.abs(p.duration_s - sb.shots[0].duration_s)).toBeLessThan(0.15);
     expect(existsSync(WORK) ? readdirSync(WORK) : []).toEqual([]);
+  }, 120_000);
+
+  it('presetul implicit Headline: tăietura rămâne 16:9, titlul lui Claude pe cadru, o variantă headline', async () => {
+    const f = fakes();
+    const h = clipExtract({ ...f, tmpDir: WORK, log: () => {},
+      transcribe: async () => ({ text: '', segments }),
+      pick: async () => ({ cost_usd: 0.01, moments: [{ start_s: 2.2, end_s: 20, title: 'T', hook: 'H', headline: 'Am furat *săpunuri*', class: 'amuzant', caption: 'C', why: 'w' }] }) });
+    await h(job({ file: 'uploads/episod.mp4', rights: 'Selly' }));
+    const sb = f.calls.scripts[0] as { layout: string; preset: string; class: string; shots: { on_screen_text: string }[] };
+    expect([sb.layout, sb.preset, sb.class, sb.shots[0].on_screen_text]).toEqual(['letterbox', 'headline', 'amuzant', 'Am furat *săpunuri*']);
+    expect(f.calls.jobs.map((j) => [j.input.variant, (j.input.overrides as { subtitle_style: string }).subtitle_style])).toEqual([['A', 'headline']]);
+    const p = await probe(OUT + f.calls.uploads[0].replaceAll('/', '_'));
+    expect([p.width, p.height]).toEqual([1280, 720]);
   }, 120_000);
 });

@@ -22,7 +22,8 @@ test('buildAss: câte un eveniment pe subtitrare, text pe ecran și etichetă, c
   assert.match(ass, /Dialogue: 0,0:00:00.00,0:00:03.00,Sub,,0,0,0,,Planul e pe mine\./);
   assert.match(ass, /Dialogue: 0,0:00:00.00,0:00:03.00,Text,,0,0,0,,EVADAREA/);
   assert.match(ass, /Dialogue: 0,0:00:00.00,0:00:05.00,Label,,0,0,0,,Conținut generat cu AI/);
-  assert.equal(ass.match(/^Style: /gm)?.length, 5);                      // Sub, Text, Label + Word, Kara (K1)
+  assert.equal(ass.match(/^Style: /gm)?.length, 7);                      // Sub, Text, Label + Word, Kara (K1) + Head, HSub (Headline)
+  assert.match(ass, /^Style: Sub,Inter Tight ExtraBold,/m);              // fontul NeuroEdits
 });
 
 test('buildAss: fără niciun text → null', () => {

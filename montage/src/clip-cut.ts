@@ -68,3 +68,11 @@ export async function cutVertical(file: string, start: number, dur: number, w: n
     '-c:v', ENCODE.videoCodec, '-preset', ENCODE.preset, '-crf', String(ENCODE.crf), '-maxrate', CLIPPING.cutMaxrate, '-bufsize', ENCODE.bufsize,
     '-pix_fmt', 'yuv420p', '-c:a', ENCODE.audioCodec, '-b:a', ENCODE.audioBitrate, '-movflags', '+faststart', out], { maxBuffer: 16 * 1024 * 1024 });
 }
+
+/** Taie momentul păstrând imaginea 16:9 (presetul Headline: montajul o pune pe negru), la înălțimea height; audio AAC. */
+export async function cutLandscape(file: string, start: number, dur: number, height: number, out: string): Promise<void> {
+  await run('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-ss', String(start), '-t', String(dur), '-i', file,
+    '-vf', `scale=-2:${height}:flags=lanczos,setsar=1,fps=${OUTPUT.fps}`,
+    '-c:v', ENCODE.videoCodec, '-preset', ENCODE.preset, '-crf', String(ENCODE.crf), '-maxrate', CLIPPING.cutMaxrate, '-bufsize', ENCODE.bufsize,
+    '-pix_fmt', 'yuv420p', '-c:a', ENCODE.audioCodec, '-b:a', ENCODE.audioBitrate, '-movflags', '+faststart', out], { maxBuffer: 16 * 1024 * 1024 });
+}

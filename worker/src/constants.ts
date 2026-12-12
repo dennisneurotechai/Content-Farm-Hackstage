@@ -26,6 +26,11 @@ export const SFX = {
 export const CLIP_CLAUDE = { model: 'claude-opus-5-5', effort: 'medium', maxTokens: 8000, usdPerMTokIn: 4, usdPerMTokOut: 20 } as const;
 /** Variantele fiecărui moment: varianta → stilul subtitrărilor (K1). */
 export const CLIP_VARIANTS = { A: 'block', B: 'word', C: 'karaoke' } as const;
+/**
+ * Preseturile clipping-ului (docs/14-editing-clipping.md): headline (implicit: emisiune cu doi oameni) = tăietura rămâne 16:9
+ * (landscapeHeight), montajul o pune pe negru cu titlul sus; vertical = reîncadrare 9:16 pe față, cu variantele CLIP_VARIANTS.
+ */
+export const CLIP_PRESETS = { default: 'headline', landscapeHeight: 720, headlineVariants: { A: 'headline' } } as const;
 
 /**
  * Trendurile (modulul de trend, trends.scan): ce clipuri de pe TikTok o iau în sus, pe o listă urmărită de conturi.

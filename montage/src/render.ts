@@ -9,7 +9,11 @@ import { execFile } from 'node:child_process';
 import { rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { ENCODE, MUSIC_FADE_OUT_S, OUTPUT, SFX_FADE_S, SOUND } from './constants.ts';
+import { ENCODE, FONTS_DIR, MUSIC_FADE_OUT_S, OUTPUT, SFX_FADE_S, SOUND } from './constants.ts';
+import { fileURLToPath } from 'node:url';
+
+/** Folderul cu fonturile proiectului (montage/assets/fonts), absolut. */
+const FONTS_PATH = fileURLToPath(new URL(`../${FONTS_DIR}/`, import.meta.url));
 import { buildAss } from './ass.ts';
 import { measure } from './loudness.ts';
 import { track, type Timeline } from './timeline.ts';
@@ -35,7 +39,9 @@ export function buildFfmpegArgs(tl: Timeline, local: Record<string, string>, out
   video.forEach((it, i) => {
     args.push('-i', path(it.src!));
     f.push(`[${i}:v]trim=start=${it.in_s ?? 0}:duration=${it.duration_s},setpts=PTS-STARTPTS,` +
-      `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1,fps=${tl.fps},format=yuv420p[v${i}]`);
+      (tl.layout === 'letterbox'                                            // Headline: 16:9 întreg, centrat pe negru
+        ? `scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:black,`
+        : `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},`) + `setsar=1,fps=${tl.fps},format=yuv420p[v${i}]`);
   });
   f.push(`${video.map((_, i) => `[v${i}]`).join('')}concat=n=${video.length}:v=1:a=0[vc]`);
 
@@ -99,7 +105,8 @@ export function buildFfmpegArgs(tl: Timeline, local: Record<string, string>, out
   // Textele (subtitrări, text pe ecran, eticheta AI), arse cu libass
   let vOut = '[vc]';
   if (assFile) {
-    f.push(`[vc]ass='${assFile.replace(/[\\':]/g, '\\$&')}'[vt]`);   // calea scăpată pentru filtergraph
+    const esc = (x: string) => x.replace(/[\\':]/g, '\\$&');            // căile scăpate pentru filtergraph
+    f.push(`[vc]ass='${esc(assFile)}':fontsdir='${esc(FONTS_PATH)}'[vt]`);   // fonturile proiectului (Inter Tight, Instrument Serif)
     vOut = '[vt]';
   }
 

@@ -1,5 +1,5 @@
 // Handlerul jobului clip.extract (K1, clipping din emisiuni): input { url } (YouTube etc., prin yt-dlp) sau { file } (cale în media,
-// ex. uploads/episod.mp4, sub 50 MB), plus opțional { title, count (5–10), cta, rights }. rights: cine deține drepturile (obligatoriu:
+// ex. uploads/episod.mp4, sub 50 MB), plus opțional { title, count (5–10), cta, rights, preset: 'headline' (implicit) | 'vertical' }. rights: cine deține drepturile (obligatoriu:
 // lucrăm doar pe conținut pentru care avem drept). Pași: descărcare → Whisper pe tot episodul → Claude alege momentele → potrivire pe cuvinte
 // → pentru fiecare moment: tăiere 9:16 cu cadraj pe față, script nou cu storyboard source_footage, asset video, joburi montage.render A/B/C
 // (subtitrări block / word / karaoke). Costul: doar Claude (restul rulează pe lab). Cine îl cere: interfața sau oricine scrie în jobs.
@@ -8,8 +8,8 @@ import { join } from 'node:path';
 import { CLIPPING, MAX_UPLOAD_BYTES } from '../../../montage/src/constants.ts';
 import { probe } from '../../../montage/src/probe.ts';
 import { snapMoments, transcriptForPrompt } from '../../../montage/src/clipping.ts';
-import { cropPlan, cutVertical, downloadUrl, transcribeEpisode } from '../../../montage/src/clip-cut.ts';
-import { CLIP_VARIANTS } from '../constants.js';
+import { cropPlan, cutLandscape, cutVertical, downloadUrl, transcribeEpisode } from '../../../montage/src/clip-cut.ts';
+import { CLIP_PRESETS, CLIP_VARIANTS } from '../constants.js';
 import type { ClipStore } from '../clip-store.js';
 import type { MomentPicker } from '../clip-claude.js';
 import type { MontageStore } from '../montage-store.js';
@@ -27,6 +27,8 @@ export function clipExtract(d: ClipExtractDeps): Handler {
     if (!url === !file) throw new Error('clip.extract: dă exact unul dintre url și file');
     const rights = (job.input.rights as string | undefined)?.trim();
     if (!rights) throw new Error('clip.extract: lipsește rights (cine deține drepturile pe emisiune); lucrăm doar pe conținut pentru care avem drept');
+    const preset = (job.input.preset as string | undefined) ?? CLIP_PRESETS.default;
+    if (preset !== 'headline' && preset !== 'vertical') throw new Error('clip.extract: preset e headline sau vertical');
     const count = Math.max(CLIPPING.minMoments, Math.min(CLIPPING.maxMoments, Number(job.input.count) || CLIPPING.maxMoments));
     const dir = join(d.tmpDir, job.id);
     await mkdir(dir, { recursive: true });
@@ -46,22 +48,25 @@ export function clipExtract(d: ClipExtractDeps): Handler {
       const out: Record<string, unknown>[] = [];
       for (const [i, m] of moments.entries()) {
         const dur = Math.round((m.end_s - m.start_s) * 1000) / 1000;
-        const plan = await cropPlan(src, m.start_s, dur, p.width, p.height);
         const cut = join(dir, `moment-${i + 1}.mp4`);
-        await cutVertical(src, m.start_s, dur, p.width, p.height, plan, cut);
+        const headline = preset === 'headline';
+        const plan = headline ? [] : await cropPlan(src, m.start_s, dur, p.width, p.height);   // Headline: imaginea întreagă, fără cadraj
+        if (headline) await cutLandscape(src, m.start_s, dur, CLIP_PRESETS.landscapeHeight, cut);
+        else await cutVertical(src, m.start_s, dur, p.width, p.height, plan, cut);
         if ((await stat(cut)).size > MAX_UPLOAD_BYTES) throw new Error(`moment ${i + 1}: fișierul depășește 50 MB`);
         const scriptId = await d.clips.createScript({
-          kind: 'clipping', source_footage: true, label: CLIPPING.label, title: m.title, caption: m.caption,
+          kind: 'clipping', source_footage: true, label: CLIPPING.label, title: m.title, caption: m.caption, preset, class: m.class ?? null,
+          ...(headline && { layout: 'letterbox' }), hook: m.hook, headline: m.headline ?? null,
           ...(job.input.cta ? { cta: job.input.cta } : {}),
           source: { url: url ?? null, file: file ?? null, start_s: m.start_s, end_s: m.end_s, rights, job_id: job.id }, why: m.why,
-          shots: [{ index: 1, duration_s: dur, on_screen_text: m.hook }],
+          shots: [{ index: 1, duration_s: dur, on_screen_text: headline ? (m.headline || m.hook) : m.hook }],
         });
         const path = `scripts/${scriptId}/shot-1-clip.mp4`;
         await d.montage.upload(path, cut, 'video/mp4');
         await d.clips.insertAsset({ script_id: scriptId, shot_index: 1, kind: 'video', url: path,
           meta: { source: 'clip.extract', start_s: m.start_s, end_s: m.end_s, crop: plan } });
         const jobs: string[] = [];
-        for (const [variant, style] of Object.entries(CLIP_VARIANTS)) {
+        for (const [variant, style] of Object.entries(headline ? CLIP_PRESETS.headlineVariants : CLIP_VARIANTS)) {
           jobs.push(await d.clips.enqueue('montage.render', scriptId, { script_id: scriptId, variant, overrides: { subtitle_style: style, sfx: false } }));
         }
         out.push({ script_id: scriptId, title: m.title, hook: m.hook, start_s: m.start_s, end_s: m.end_s, scenes: plan.length, jobs });

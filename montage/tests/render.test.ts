@@ -81,8 +81,9 @@ test('sunetul (M2d): -14 LUFS, vârf sub -1 dBTP, niciun cadru sub -30 LUFS; pat
 
 test('loudnorm: limitator doar când câștigul spre țintă ar urca vârful peste limită', () => {
   const m = { input_i: '-24', input_tp: '-3', input_lra: '5', input_thresh: '-34', target_offset: '0' };
-  const f = loudnormFilter(m);                                           // +10 dB ar duce vârful la +7: limitat la -11,5 înainte
-  assert.match(f, /^aresample=192000,alimiter=limit=0\.2661:/);
-  assert.match(f, /measured_TP=-11\.50:/);
+  const f = loudnormFilter(m);                                           // +10 dB ar duce vârful la +7: limitat înainte la ținta de vârf minus 10
+  const lim = SOUND.truePeakDb - SOUND.tpMarginDb - 10;                  // -12 dB la -1,5 dBTP cu marja de 0,5
+  assert.match(f, new RegExp(`^aresample=192000,alimiter=limit=${(10 ** (lim / 20)).toFixed(4).replace('.', '\\.')}:`));
+  assert.match(f, new RegExp(`measured_TP=${lim.toFixed(2)}:`));
   assert.ok(!loudnormFilter({ ...m, input_tp: '-20' }).includes('alimiter'));   // vârful rămâne sub limită: fără limitator
 });

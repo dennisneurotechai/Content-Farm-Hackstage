@@ -6,7 +6,7 @@ import { AI_LABEL_TEXT, CLIPPING, END_CARD, MUSIC_GAIN_DB, OUTPUT, SFX_GAIN_DB, 
 import type { MusicInfo } from './music.ts';
 import { placeText, type Face, type TextPlace } from './placement.ts';
 import { noOverlap, speechEvents, speechSpan, spokenIn, type Speech, type SubEvent, type Word } from './speech.ts';
-import type { SubtitleStyle } from './constants.ts';
+import type { Layout, SubtitleStyle } from './constants.ts';
 import type { ShotAudio } from './shot-audio.ts';
 
 export interface TimelineItem {
@@ -38,7 +38,8 @@ export interface Timeline {
   duration_s: number; tracks: Track[];
   overrides?: Record<string, unknown>;  // overrides-urile variantei (variants.ts), păstrate pentru refacere
   music_analysis?: { bpm?: number; drop_s?: number };  // ce a găsit analiza piesei (music.ts), pentru verificare
-  subtitle_style?: SubtitleStyle;  // block (implicit), word sau karaoke (K1)
+  subtitle_style?: SubtitleStyle;  // block (implicit), word, karaoke sau headline (K1)
+  layout?: Layout;                 // letterbox = video 16:9 centrat pe negru (presetul Headline); lipsă = umple cadrul 9:16
 }
 
 /** Ce s-a aflat despre un cadru (montage/src/analysis.ts); orice parte poate lipsi (analiza a căzut sau nu s-a rulat). */
@@ -69,6 +70,7 @@ export interface Storyboard {
   subtitle_style?: SubtitleStyle;  // stilul subtitrărilor (variante: overrides.subtitle_style)
   source_footage?: boolean;        // filmare reală (clipping, K1): fără head skip, fără tăierea cadrelor arse, tot fișierul, hook doar la început
   label?: string;                  // textul etichetei din colț (lipsă = AI_LABEL_TEXT)
+  layout?: Layout;                 // letterbox = presetul Headline (titlu sus pe tot clipul, subtitrări în banda de jos)
 }
 
 /** Rotunjește la o miime de secundă, ca timpii din JSON să rămână lizibili. */
@@ -142,7 +144,7 @@ export function buildTimeline(sb: Storyboard, media: ShotMedia[], musicSrc?: str
   });
   if (out.length && mute.length) out[0].mute = mute;
   realign(video, subtitles, text);
-  if (sb.source_footage) for (const it of text) it.duration_s = r3(Math.min(it.duration_s, CLIPPING.hookS));   // filmare reală: hook-ul doar la început
+  if (sb.source_footage && sb.layout !== 'letterbox') for (const it of text) it.duration_s = r3(Math.min(it.duration_s, CLIPPING.hookS));   // filmare reală: hook-ul doar la început
 
   // subtitrările pe vorbirea reală (M2e): replicile auzite, la momentul lor, plus ce s-a rostit de fapt pe fiecare cadru
   const heard: SubEvent[] = [];
@@ -210,6 +212,7 @@ export function buildTimeline(sb: Storyboard, media: ShotMedia[], musicSrc?: str
       { kind: 'label', items: [{ text: sb.label || AI_LABEL_TEXT, start_s: 0, duration_s: total }] },
     ],
     ...(sb.subtitle_style && sb.subtitle_style !== 'block' && { subtitle_style: sb.subtitle_style }),
+    ...(sb.layout === 'letterbox' && { layout: 'letterbox' as const }),
     ...(info?.beats.length && { music_analysis: { bpm: info.bpm, drop_s: info.drop_s } }),
   };
 }

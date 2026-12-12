@@ -8,6 +8,7 @@ ctranslate2==4.9.2
 faster-whisper==1.2.1
 filelock==4.5.1
 flatbuffers==26.12.11
+fonttools==4.69.1
 fsspec==2026.9.0
 h11==0.16.0
 hf-xet==1.8.2

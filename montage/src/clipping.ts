@@ -6,7 +6,9 @@ import type { Face } from './placement.ts';
 import type { Segment, Word } from './speech.ts';
 
 /** Un moment propus de Claude (timpi în episod) și ce ajunge în storyboard. */
-export interface Moment { start_s: number; end_s: number; title: string; hook: string; caption?: string; why?: string }
+export interface Moment { start_s: number; end_s: number; title: string; hook: string; caption?: string; why?: string;
+  headline?: string;                                                     // titlul presetului Headline, cu *cuvântul-cheie* între stele
+  class?: string }                                                       // amuzant / tensiune / citat / revelație / reacție
 
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 

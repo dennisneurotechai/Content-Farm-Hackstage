@@ -29,8 +29,14 @@ export const MUSIC_FADE_OUT_S = 1.5;
 /** Eticheta AI, obligatorie pe tot conținutul (regula 9.2). */
 export const AI_LABEL_TEXT = 'Conținut generat cu AI';
 
-/** Fontul tuturor textelor: are diacriticele românești; instalat pe lab (fonts-noto). */
-export const FONT = 'Noto Sans';
+/**
+ * Fonturile (preseturile NeuroEdits, docs/14-editing-clipping.md): Inter Tight 800 pentru tot textul, Instrument Serif italic
+ * pentru cuvintele-cheie. Ambele OFL, în montage/assets/fonts (licențele lângă ele), date lui libass prin fontsdir; au diacriticele.
+ * Inter Tight e instanțiat la grosimea 800 din fontul variabil (fontTools), deci stilurile nu cer bold sintetic.
+ */
+export const FONT = 'Inter Tight ExtraBold';
+export const FONT_SERIF = 'Instrument Serif';
+export const FONTS_DIR = 'assets/fonts';
 
 /**
  * Stilurile textelor (ASS, randate cu libass), în pixeli pe cadrul 1080x1920.
@@ -50,6 +56,17 @@ export const TEXT_STYLES = {
 export const WORD_STYLES = {
   word:    { size: 110, primary: '&H0000E5FF', secondary: '&H0000E5FF', marginV: 600 },   // galben, un cuvânt
   karaoke: { size: 72,  primary: '&H0000E5FF', secondary: '&H00FFFFFF', marginV: 520 },   // alb, cuvântul rostit devine galben
+} as const;
+
+/**
+ * Presetul Headline (letterbox, emisiuni cu doi oameni): video 16:9 centrat pe negru (1080x608, de la y 656),
+ * sus un titlu-hook de 2–3 rânduri pe tot clipul (aliniat jos, ultimul rând la y≈titleBottom, deasupra imaginii),
+ * cuvântul-cheie (*între stele* în text) în Instrument Serif italic #8DBBF6; jos, în banda goală, subtitrări scurte
+ * de cel mult chunkWords cuvinte, deci niciodată peste fețe. Fără zoom, fără SFX.
+ */
+export const HEADLINE = {
+  titleSize: 74, titleBottom: 610, titleMarginH: 70, keySize: 92, keyColour: '&H00F6BB8D',
+  subSize: 62, subTop: 1310, subMarginH: 90, chunkWords: 3, subColour: '&H00FFFFFF',
 } as const;
 
 /** Geometria textului randat (libass): înălțimea rândului față de mărimea fontului și fundalul casetei (Outline la BorderStyle 3). */
@@ -93,7 +110,7 @@ export const EDIT_SHORTER_RATIO = 0.75;
  * roomWindowS / roomHopS: căutarea celei mai liniștite bucăți ne-tăcute din cadru (peste silenceDb).
  */
 export const SOUND = {
-  targetLufs: -14, truePeakDb: -1, lra: 11,
+  targetLufs: -14, truePeakDb: -1.5, lra: 11,                // vârful: -1,5 dBTP (regula NeuroEdits, era -1)
   tpMarginDb: 0.5,                 // loudnorm țintește vârful cu atât sub truePeakDb; codarea AAC îl mai poate urca
   limiterMin: 0.0625, limiterAttackMs: 5, limiterReleaseMs: 50, limiterRate: 192000,   // limitatorul dinaintea loudnorm (0.0625 = minimul alimiter, -24 dB)
   tpFixPasses: 2, tpFixExtraDb: 0.2,   // dacă fișierul final are vârful peste truePeakDb: sunetul recodat mai încet cu depășirea + extra
@@ -161,6 +178,7 @@ export const CLIPPING = {
   minS: 15, maxS: 60, minMoments: 5, maxMoments: 10, sceneThreshold: 0.3, minSceneS: 0.8, hookS: 3.5,
   maxHeight: 1080, transcribeTimeoutMs: 20 * 60_000, maxPromptChars: 180_000, cutMaxrate: '5M',
   label: 'Clip ales și montat cu AI',
-  styles: ['block', 'word', 'karaoke'] as const,
+  styles: ['block', 'word', 'karaoke', 'headline'] as const,
 } as const;
 export type SubtitleStyle = (typeof CLIPPING.styles)[number];
+export type Layout = 'fill' | 'letterbox';

@@ -14,12 +14,14 @@ const SCHEMA = {
     moments: {
       type: 'array',
       items: {
-        type: 'object', additionalProperties: false, required: ['start_s', 'end_s', 'title', 'hook', 'caption', 'why'],
+        type: 'object', additionalProperties: false, required: ['start_s', 'end_s', 'title', 'hook', 'headline', 'class', 'caption', 'why'],
         properties: {
           start_s: { type: 'number', description: 'începutul, în secunde, din timpii [..] ai transcrierii' },
           end_s: { type: 'number', description: 'sfârșitul, în secunde' },
           title: { type: 'string', description: 'titlul clipului, scurt' },
           hook: { type: 'string', description: 'textul de pe ecran din primele 3 secunde, maxim 6 cuvinte, fără emoji' },
+          headline: { type: 'string', description: 'titlul de sus pe tot clipul (presetul Headline): cea mai tare afirmație din moment, la persoana celui care o spune sau ca citat, 6–12 cuvinte, exact un cuvânt-cheie între *stele*' },
+          class: { type: 'string', enum: ['amuzant', 'tensiune', 'citat', 'revelație', 'reacție'] },
           caption: { type: 'string', description: 'textul postării, 1–2 propoziții, fără hashtag-uri inventate' },
           why: { type: 'string', description: 'de ce prinde: amuzant, tensionat, citat bun, revelație' },
         },
@@ -31,7 +33,10 @@ const SCHEMA = {
 const SYSTEM = `Ești editorul de clipuri scurte al unei emisiuni. Din transcrierea cu timpi alegi momentele care merg singure pe TikTok și Reels:
 amuzante, tensionate, un citat bun, o revelație, o replică cu final clar. Fiecare moment are între ${CLIPPING.minS} și ${CLIPPING.maxS} de secunde,
 începe cu o frază care agață (nu la jumătatea unei idei) și se termină pe o frază încheiată. Momentele nu se suprapun.
-Titlul și hook-ul sunt în limba emisiunii, fără emoji, fără clickbait mincinos. Nu inventa ce nu s-a spus.`;
+Primele 3 secunde decid: momentul începe pe fraza care dă un motiv clar de rămas (o întrebare, o afirmație tare, un conflict),
+nu pe salut sau pe context. Momentul are sens de sine stătător și se termină pe un payoff (poanta, răspunsul, reacția).
+Tăieturile cad doar între fraze, niciodată în mijlocul unei fraze.
+Titlul, hook-ul și headline-ul sunt în limba emisiunii, fără emoji, fără clickbait mincinos. Nu inventa ce nu s-a spus.`;
 
 /** Alegătorul pe Claude (claude-opus-5-5); costul din tokeni. */
 export function claudeMomentPicker(apiKey: string): MomentPicker {
