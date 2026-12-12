@@ -63,8 +63,27 @@ begin
   -- 8. anon nu poate apela funcțiile cozii
   if has_function_privilege('anon', 'claim_job(text, text[])', 'execute') then raise exception 'anon poate apela claim_job'; end if;
 
-  -- 9. RLS pornit pe toate cele 12 tabele
+  -- 9. RLS pornit pe toate cele 14 tabele (12 din migrarea 1, links și clicks din migrarea 3)
   select count(*) into n from pg_tables where schemaname = 'public' and rowsecurity;
-  if n <> 12 then raise exception 'RLS pornit doar pe % tabele', n; end if;
+  if n <> 14 then raise exception 'RLS pornit doar pe % tabele', n; end if;
+
+  -- 10. migrarea 3: codul de link validat, clicurile numărate pe postare
+  insert into scripts(storyboard) values ('{}') returning id into j.script_id;
+  insert into clips(script_id) values (j.script_id) returning id into j.clip_id;
+  insert into posts(clip_id, platform) values (j.clip_id, 'tiktok') returning id into j.id;
+  insert into links(code, target_url, clip_id, post_id) values ('abc123', 'https://bilete.example/x', j.clip_id, j.id);
+  insert into clicks(link_code, source) values ('abc123', 'tiktok'), ('abc123', 'alta');
+  select clicks into n from post_clicks where post_id = j.id;
+  if n <> 2 then raise exception 'post_clicks = %, nu 2', n; end if;
+  begin
+    insert into links(code, target_url) values ('A B', 'https://x');
+    raise exception 'cod invalid acceptat';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into links(code, target_url) values ('zzz999', 'javascript:alert(1)');
+    raise exception 'destinație non-http acceptată';
+  exception when check_violation then null;
+  end;
 end $$;
 select 'ASSERTIONS_OK';

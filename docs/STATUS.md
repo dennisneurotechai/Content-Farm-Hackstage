@@ -7,12 +7,13 @@ Format pentru jurnal: `- Sâm 11:42 · Cristian · ce s-a schimbat · ce înseam
 | Om | În lucru | Gata | Urmează | Blocat de |
 | --- | --- | --- | --- | --- |
 | Dennis | Instalarea `engine/` pe Modal; verdictul testului video | Specificațiile 09 (avatar) și 10 (producția video, router) | `pipeline/`: creierul și routerul | |
-| Cristian | M2: montajul (`montage.render`), contractul publicat în `docs/02-plan.md` | M1: schema aplicată pe Supabase (migrările 1 și 2), workerul rulează pe lab, proba `noop` trecută | M2 subtitrări, muzică, eticheta AI; M3 publicarea | |
+| Cristian | M3: publicarea (Blotato) și cifrele | M1: schema aplicată pe Supabase (migrările 1 și 2), workerul rulează pe lab, proba `noop` trecută | M2 subtitrări, muzică, eticheta AI; M3 publicarea | |
 | Răzvan | A5: login echipă (Supabase Auth, rute protejate), apoi Brief nou și Clipuri, după designul aprobat | M5: schelet `web/`; M4: design aprobat de Dennis (`docs/design/`), logo | B5: Storyboard, Avatare, Aprobare clip; C2: Cifre | Variabilele Supabase în Cloudflare (Dennis) |
 | Iulian | Organizatori, materiale, juriu | | | |
 
 ## Jurnal
 
+- Sâm 13:10 · Cristian · linkul urmărit spre bilet, live: migrarea 3 (`links`, `clicks`, vederea `post_clicks`) și funcția Edge `go` (302 spre bilet, notează clicul și platforma, fără date personale); probat pe proiect: 302 + clic notat, cod greșit 404 · Răzvan: clicurile pe postare din `post_clicks` (sau `metrics.clicks`, completat de M3) pentru ecranul Cifre
 - Sâm 11:57 · Răzvan · Dennis a aprobat designul (M4), inclusiv versiunile de mobil; sursele planșelor în `docs/design/ecrane/`, harta ecran → rută în `docs/design/README.md` · Cristian: vezi aici cum arată Clipuri și Aprobare; încep A5 în cod
 - Sâm 11:26 · Răzvan · M4: designul în Claude Design (canvasul „Content Farm: ecranele interfeței”): Brief nou, Clipuri, Login, Storyboard cu model și cost estimat pe cadru, Aprobare clip, Avatar nou (ghid), Cifre, plus versiunile de mobil și logo-ul; fișierele logo în `docs/design/logo/`, favicon în `web/public/` · toți: folosiți `docs/design/logo/` pentru slide-uri, README și video demo; Dennis: aprobi designul (link de la Răzvan)
 - Sâm 12:55 · Cristian · proba reală acoperă și variantele: A (cu muzică) și B (alt hook, fără muzică) ies ca două clipuri separate, 1080×1920, ~3 s fiecare; proba șterge tot după · nimic de făcut pentru ceilalți

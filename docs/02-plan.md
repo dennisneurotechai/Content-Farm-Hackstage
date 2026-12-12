@@ -38,6 +38,8 @@ Toate părțile vorbesc prin aceste tabele. Le creează Cristian sâmbătă la 1
 | `edits` | id, clip_id, prompt, status, result_clip_id | web | pipeline, montage |
 | `posts` | id, clip_id, platform, account, external_id, url, tracked_link, posted_at, status (pending / published / failed), error | publish | web |
 | `metrics` | id, post_id, views, likes, shares, sound_uses, clicks, captured_at | publish | web, pipeline |
+| `links` | code (6–16 litere mici și cifre), target_url, clip_id, post_id, created_at. URL-ul public: `<SUPABASE_URL>/functions/v1/go/<code>` | publish | funcția `go`, web |
+| `clicks` | id, link_code, clicked_at, source (tiktok / instagram / alta); fără date personale. Vederea `post_clicks`: clicurile pe postare | funcția `go` | publish, web |
 
 Fișierele (poze, video, audio) stau în Supabase Storage, în bucket-ul `media`, pe căi `avatars/<id>/`, `scripts/<id>/shot-<n>/`, `clips/<id>/`.
 
