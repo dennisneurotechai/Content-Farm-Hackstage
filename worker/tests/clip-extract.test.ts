@@ -80,11 +80,23 @@ describe('clip.extract', () => {
     const h = clipExtract({ ...f, tmpDir: WORK, log: () => {},
       transcribe: async () => ({ text: '', segments }),
       pick: async () => ({ cost_usd: 0.01, moments: [{ start_s: 2.2, end_s: 20, title: 'T', hook: 'H', headline: 'Am furat *săpunuri*', class: 'amuzant', caption: 'C', why: 'w' }] }) });
-    await h(job({ file: 'uploads/episod.mp4', rights: 'Selly' }));
+    await h(job({ file: 'uploads/episod.mp4', rights: 'Selly', avoid: [[30, 40]] }));
     const sb = f.calls.scripts[0] as { layout: string; preset: string; class: string; shots: { on_screen_text: string }[] };
     expect([sb.layout, sb.preset, sb.class, sb.shots[0].on_screen_text]).toEqual(['letterbox', 'headline', 'amuzant', 'Am furat *săpunuri*']);
     expect(f.calls.jobs.map((j) => [j.input.variant, (j.input.overrides as { subtitle_style: string }).subtitle_style])).toEqual([['A', 'headline']]);
     const p = await probe(OUT + f.calls.uploads[0].replaceAll('/', '_'));
     expect([p.width, p.height]).toEqual([1280, 720]);
+  }, 120_000);
+
+  it('format și avoid: rețeta ajunge la Claude, momentele din intervalele folosite ies', async () => {
+    const f = fakes(); let seen: { format?: string; avoid?: [number, number][] } = {};
+    const h = clipExtract({ ...f, tmpDir: WORK, log: () => {}, transcribe: async () => ({ text: '', segments }),
+      pick: async (_t, o) => { seen = o; return { cost_usd: 0, moments: [
+        { start_s: 2.2, end_s: 20, title: 'vechi', hook: 'h', headline: 'x', class: 'amuzant', caption: 'c', why: 'w' },
+        { start_s: 40.1, end_s: 58, title: 'nou', hook: 'h', headline: 'x', class: 'amuzant', caption: 'c', why: 'w' }] }; } });
+    const r = await h(job({ file: 'uploads/episod.mp4', rights: 'Selly', format: 'no context', avoid: [[0, 25]] }));
+    expect(seen.format).toBe('no context'); expect(seen.avoid).toEqual([[0, 25]]);
+    expect((r.output.moments as { title: string }[]).map((m) => m.title)).toEqual(['nou']);
+    expect((f.calls.scripts[0] as { format: string }).format).toBe('no context');
   }, 120_000);
 });

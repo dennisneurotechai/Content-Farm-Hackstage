@@ -1,5 +1,6 @@
 // Handlerul jobului clip.extract (K1, clipping din emisiuni): input { url } (YouTube etc., prin yt-dlp) sau { file } (cale în media,
-// ex. uploads/episod.mp4, sub 50 MB), plus opțional { title, count (5–10), cta, rights, preset: 'headline' (implicit) | 'vertical' }. rights: cine deține drepturile (obligatoriu:
+// ex. uploads/episod.mp4, sub 50 MB), plus opțional { title, count (5–10), cta, rights, preset: 'headline' (implicit) | 'vertical',
+// format (rețeta unui trend din radar, pentru Claude), avoid ([[start_s, end_s], ...] deja folosite, nu se mai aleg) }. rights: cine deține drepturile (obligatoriu:
 // lucrăm doar pe conținut pentru care avem drept). Pași: descărcare → Whisper pe tot episodul → Claude alege momentele → potrivire pe cuvinte
 // → pentru fiecare moment: tăiere 9:16 cu cadraj pe față, script nou cu storyboard source_footage, asset video, joburi montage.render A/B/C
 // (subtitrări block / word / karaoke). Costul: doar Claude (restul rulează pe lab). Cine îl cere: interfața sau oricine scrie în jobs.
@@ -42,8 +43,10 @@ export function clipExtract(d: ClipExtractDeps): Handler {
       log(`clip.extract ${job.id}: Whisper pe ${speech.device ?? '?'}, ${Math.round(p.duration_s)} s în ${Math.round((Date.now() - t0) / 1000)} s`);
       const words = speech.segments.flatMap((s) => s.words ?? []);
       if (words.length < 20) throw new Error('clip.extract: prea puțină vorbire în episod');
-      const picked = await d.pick(transcriptForPrompt(speech.segments), { title: job.input.title as string | undefined, count, durationS: p.duration_s });
-      const moments = snapMoments(picked.moments, words, p.duration_s);
+      const avoid = Array.isArray(job.input.avoid) ? (job.input.avoid as [number, number][]) : [];   // intervale deja tăiate din episod
+      const picked = await d.pick(transcriptForPrompt(speech.segments), { title: job.input.title as string | undefined, count, durationS: p.duration_s,
+        format: job.input.format as string | undefined, avoid });
+      const moments = snapMoments(picked.moments, words, p.duration_s).filter((m) => !avoid.some(([a, b]) => m.start_s < b && m.end_s > a));
       if (!moments.length) throw new Error(`clip.extract: niciun moment valid din ${picked.moments.length} propuse`);
       const out: Record<string, unknown>[] = [];
       for (const [i, m] of moments.entries()) {
@@ -59,6 +62,7 @@ export function clipExtract(d: ClipExtractDeps): Handler {
           ...(headline && { layout: 'letterbox' }), hook: m.hook, headline: m.headline ?? null,
           ...(job.input.cta ? { cta: job.input.cta } : {}),
           source: { url: url ?? null, file: file ?? null, start_s: m.start_s, end_s: m.end_s, rights, job_id: job.id }, why: m.why,
+          ...(job.input.format ? { format: job.input.format } : {}),
           shots: [{ index: 1, duration_s: dur, on_screen_text: headline ? (m.headline || m.hook) : m.hook }],
         });
         const path = `scripts/${scriptId}/shot-1-clip.mp4`;

@@ -6,7 +6,7 @@ import { CLIP_CLAUDE } from './constants.js';
 import { CLIPPING } from '../../montage/src/constants.ts';
 import type { Moment } from '../../montage/src/clipping.ts';
 
-export type MomentPicker = (transcript: string, opts: { title?: string; count: number; durationS: number }) => Promise<{ moments: Moment[]; cost_usd: number }>;
+export type MomentPicker = (transcript: string, opts: { title?: string; count: number; durationS: number; format?: string; avoid?: [number, number][] }) => Promise<{ moments: Moment[]; cost_usd: number }>;
 
 const SCHEMA = {
   type: 'object', additionalProperties: false, required: ['moments'],
@@ -41,12 +41,14 @@ Titlul, hook-ul și headline-ul sunt în limba emisiunii, cu toate diacriticele 
 /** Alegătorul pe Claude (claude-opus-5-5); costul din tokeni. */
 export function claudeMomentPicker(apiKey: string): MomentPicker {
   const client = new Anthropic({ apiKey });
-  return async (transcript, { title, count, durationS }) => {
+  return async (transcript, { title, count, durationS, format, avoid }) => {
+    const extra = [format ? `Formatul cerut (din radarul de trenduri), urmează-l la alegere, la hook și la headline:\n${format}` : '',
+      avoid?.length ? `Nu alege nimic din intervalele deja folosite (secunde): ${avoid.map(([a, b]) => `${a}–${b}`).join(', ')}.` : ''].filter(Boolean).join('\n\n');
     const res = await client.messages.stream({
       model: CLIP_CLAUDE.model, max_tokens: CLIP_CLAUDE.maxTokens, system: SYSTEM,
       thinking: { type: 'adaptive' },
       output_config: { effort: CLIP_CLAUDE.effort, format: { type: 'json_schema', schema: SCHEMA } },
-      messages: [{ role: 'user', content: `Emisiunea: ${title ?? 'fără titlu'} (${Math.round(durationS)} s). Alege ${count} momente, cele mai bune primele.\n\nTranscrierea:\n${transcript}` }],
+      messages: [{ role: 'user', content: `Emisiunea: ${title ?? 'fără titlu'} (${Math.round(durationS)} s). Alege ${count} momente, cele mai bune primele.${extra ? `\n\n${extra}` : ''}\n\nTranscrierea:\n${transcript}` }],
     }).finalMessage();
     if (res.stop_reason === 'refusal') throw new Error('Claude a refuzat alegerea momentelor');
     const text = res.content.find((b) => b.type === 'text');
