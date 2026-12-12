@@ -56,11 +56,39 @@ Fiecare avatar primește un **stil de editing**, învățat din reel-urile reale
 
 **În aplicație (Răzvan):** pe fișa avatarului apare secțiunea „Stilul de editing”, cu 3–4 cifre (ritm, tranziții, captions) și reel-urile din care a fost învățat.
 
+## Împărțirea pe doi (Răzvan a plecat, 22:40)
+
+Lucrăm în perechi pe aceeași țintă: un brief scris în aplicație iese clip bun, în stilul artistului. Fiecare are o jumătate a lanțului și se întâlnesc în două locuri: avatarul (`voice_id`, `edit_style`) și clipul final.
+
+| | Dennis (cu Claude) | Cristian (cu Claude) |
+| --- | --- | --- |
+| Lanțul | Brief → regie → cadre-cheie → video → voce → muzică → montaj voiceover → `clips` | Reel-uri → analiză → `edit_style` pe avatar → presetele de montaj și clipping-ul care îl aplică |
+| Foldere | `pipeline/`, `engine/` | `worker/`, `montage/`, `publish/`, `supabase/migrations/` |
+| `web/` (Răzvan lipsește) | Formularul de brief: alegerea formatului „voiceover” și a avatarului | Fișa avatarului: „Stilul de editing”, plus orice reparație de UI |
+| Fine-tuning | Identitatea în cadre, mișcarea (fără slow-motion), vocea regizată, muzica cu drop pe cadru | Ritmul tăieturilor, tranzițiile, SFX-urile, captions, culoarea, clipping-ul pe vorbitor |
+
+**Ce îi cere Dennis lui Cristian, la început (migrația):**
+- `avatars.voice_id text`: clona vocii artistului pe contul ElevenLabs în uz.
+- `avatars.edit_style jsonb`: forma e cea din secțiunea 2.
+- `briefs.format text` (`dialogue` | `voiceover`, implicit `dialogue`), dacă nu există deja un câmp pentru asta.
+
+**Ce îi dă Dennis lui Cristian:** `pipeline/montage_vo.py` citește `edit_style`. Câmpurile pe care le aplică le scrie Dennis în fișier: `cut_avg_s`, `transitions`, `sfx`, `captions`, `color`. Dacă Cristian adaugă câmpuri noi, le trece întâi în secțiunea 2 a acestui document.
+
+**Punctele de întâlnire (fiecare spune în `docs/STATUS.md` unde e):**
+
+| Ora | Ce trebuie să fie gata |
+| --- | --- |
+| 23:30 | Migrația lui Cristian; Kling 4 testat; clona lui Selly pe contul lui Cristian |
+| 01:30 | Primul brief voiceover cap-coadă din aplicație, oricât de urât (Dennis). Primul `edit_style` pentru Selly, din reel-urile lui (Cristian) |
+| 04:00 | Montajul voiceover aplică `edit_style`; clipping-ul aplică `edit_style` |
+| 07:00 | Al doilea brief, idee nouă, fără nicio intervenție; ce iese prost devine listă de reparat |
+| 09:30 | Îngheț: doar reparații. 10:05: stop cod |
+
 ## 3. Ordinea
 
 1. Kling 4 pe cheia lui Cristian, testat pe un cadru (Dennis).
 2. Clona lui Selly pe contul lui Cristian (Dennis).
 3. Joburile `voice.vo`, `music.generate` și montajul pe Modal (Dennis).
 4. Scraper-ul de reel-uri, analiza și `edit_style` (Cristian).
-5. Fișa avatarului cu stilul de editing (Răzvan).
+5. Fișa avatarului cu stilul de editing (Cristian, în locul lui Răzvan).
 6. Un brief nou din aplicație, cap-coadă, fără nicio intervenție (toți).

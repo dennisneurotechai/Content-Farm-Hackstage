@@ -4,6 +4,7 @@ Orice decizie care îi atinge pe ceilalți: ce s-a decis, de ce, cine, când. Ce
 
 | Când | Decizia | De ce | Cine |
 | --- | --- | --- | --- |
+| 12 dec, 22:45 | Răzvan lipsește peste noapte: `web/` trece temporar la Dennis (formularul de brief) și Cristian (fișa avatarului) | Dennis | Fiecare atinge doar ecranul lui din `web/` și notează în STATUS |
 | 12 dec, 22:50 | Video pe Kling 4 prin ElevenLabs (contul lui Cristian), fără Higgsfield; fiecare avatar primește `edit_style` învățat din reel-urile artistului | Dennis | Coloana `avatars.edit_style jsonb` o adaugă Cristian; montajul o citește dacă există |
 | 12 dec, 20:40 | Demo-ul arată clipul-vedetă VO (varianta B) pe brief-ul aac47ecc; varianta A rămâne ca „înainte de fine-tuning”. Repo public pentru mentori | Dennis | Joburile de evidență (`keyframe`, `video.generate` cu status `done`) leagă cadrele reale de storyboard; workerii nu le iau |
 | Sâm 12 dec, 18:45 | **CC3 regula 2, crop pe vorbitorul activ (presetul vertical):** fără diarizare, după mișcarea gurii (YuNet dă nasul și colțurile gurii; diferența dintre cadre consecutive în zona gurii, raportată la mișcarea cadrului). Scenele cu doi oameni care nu încap în 9:16 se împart pe frazele din transcriere (≥ 1,5 s); crop fix pe fiecare bucată, schimbat doar când o altă față o bate pe cea de dinainte de 1,25×. QA tolerează 1 eșantion din 8 fără față (mâna la față); mai multe = Headline. Headline rămâne implicit la emisiuni | Dennis („fă acum”, prin Cristian) | Cristian |
