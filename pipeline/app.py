@@ -654,14 +654,23 @@ def kie(method: str, path: str, body=None) -> dict:
 
 def kie_submit(model: str, inp: dict, d: float) -> str:
     """Image-to-video pe Kie.ai: cadrul-cheie e primul cadru, 9:16, 720p (cel mai bun raport calitate/cost)."""
-    body = {"model": KIE_MODELS[model], "input": {"prompt": inp["prompt"], "first_frame_url": public_url(inp["start"]),
-                                                  "duration": max(4, min(30, round(d))), "aspect_ratio": "9:16"}}
+    refs = inp.get("refs") or []
+    body = {"model": KIE_MODELS[model], "input": {"prompt": inp["prompt"], "duration": max(4, min(30, round(d))),
+                                                  "aspect_ratio": "9:16"}}
+    if refs:
+        # modul cu referințe: cadrul-cheie (scena) + pozele reale ale avatarului, ca modelul să-i știe fața din toate unghiurile.
+        # Nu se poate combina cu first_frame_url; promptul spune care imagine e scena de început și care e persoana.
+        body["input"]["reference_image_urls"] = [public_url(inp["start"])] + [public_url(r) for r in refs][:9]
+    else:
+        body["input"]["first_frame_url"] = public_url(inp["start"])
+        if inp.get("end"):
+            body["input"]["last_frame_url"] = public_url(inp["end"])
     if model == "kie-wan-3":
         body["input"].update({"resolution": "720P", "audio": True})
     else:  # Seedance 2.5 cu prim-cadru acceptă doar „adaptive”; cadrul-cheie e deja 9:16
-        body["input"].update({"resolution": "720p", "generate_audio": True, "aspect_ratio": "adaptive"})
-    if inp.get("end"):
-        body["input"]["last_frame_url"] = public_url(inp["end"])
+        body["input"].update({"resolution": "720p", "generate_audio": True})
+        if not refs:
+            body["input"]["aspect_ratio"] = "adaptive"
     return kie("POST", "/jobs/createTask", body)["taskId"]
 
 
