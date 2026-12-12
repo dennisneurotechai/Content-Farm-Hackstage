@@ -776,15 +776,29 @@ def handle_avatar_pro_jobs(log: list):
             break
         inp, out = job["input"], job.get("output") or {}
         try:
+            # cadrele-cheie merg pe Nano Banana Pro prin Kie dacă există cheia (mai ieftin, altă moderare); planșele rămân pe ElevenLabs
+            use_kie = job["type"] == "keyframe.pro" and os.environ.get("KIE_API_KEY") and inp.get("img_provider") != "elevenlabs"
             if not out.get("generation_id"):
-                body = {"model_id": "gemini-3-pro-image", "prompt": inp["prompt"],
-                        "aspect_ratio": inp.get("aspect_ratio", "3:4"), "resolution": inp.get("resolution", "2K"),
-                        "images": [img_ref(p) for p in inp.get("refs", [])[:10]]}
-                code, res = el("POST", "/flows/image", body)
-                if code >= 300 or not res.get("id"):
-                    raise RuntimeError(f"flows/image {code}: {json.dumps(res)[:300]}")
-                out = {"generation_id": res["id"], "submitted_at": time.time()}
-            code, res = el("GET", f"/flows/image/{out['generation_id']}")
+                if use_kie:
+                    tid = kie("POST", "/jobs/createTask", {"model": "nano-banana-pro", "input": {
+                        "prompt": inp["prompt"], "image_input": [public_url(p) for p in inp.get("refs", [])[:8]],
+                        "aspect_ratio": inp.get("aspect_ratio", "9:16"), "resolution": inp.get("resolution", "2K"),
+                        "output_format": "png"}})["taskId"]
+                    out = {"generation_id": "kie:" + tid, "submitted_at": time.time(), "model": "kie-nano-banana-pro"}
+                else:
+                    body = {"model_id": "gemini-3-pro-image", "prompt": inp["prompt"],
+                            "aspect_ratio": inp.get("aspect_ratio", "3:4"), "resolution": inp.get("resolution", "2K"),
+                            "images": [img_ref(p) for p in inp.get("refs", [])[:10]]}
+                    code, res = el("POST", "/flows/image", body)
+                    if code >= 300 or not res.get("id"):
+                        raise RuntimeError(f"flows/image {code}: {json.dumps(res)[:300]}")
+                    out = {"generation_id": res["id"], "submitted_at": time.time()}
+            if out["generation_id"].startswith("kie:"):
+                res = kie_poll(out["generation_id"][4:])
+                if res.get("status") == "completed":
+                    res["content_mime_type"] = "image/png"
+            else:
+                code, res = el("GET", f"/flows/image/{out['generation_id']}")
             if res.get("status") == "failed":
                 raise RuntimeError(f"{res.get('failure_reason')}: {res.get('error_message')}")
             if res.get("status") != "completed":
@@ -799,9 +813,11 @@ def handle_avatar_pro_jobs(log: list):
             if job["type"] == "keyframe.pro":
                 upload(path, data, mime)
                 make_thumb(path, data)
+                kf_cost = (round(float(res["credits"]) * 0.005, 4) if res.get("credits") is not None
+                           else IMAGE_RATE_USD.get(inp.get("resolution", "2K"), 0.18))
                 rpc("finish_job", {"p_id": job["id"], "p_output": {**out, "path": path, "url": public_url(path),
-                                                                    "cost_source": "tarif"},
-                                   "p_error": None, "p_cost_usd": IMAGE_RATE_USD.get(inp.get("resolution", "2K"), 0.18)})
+                                                                    "cost_source": "kie_credits" if res.get("credits") is not None else "tarif"},
+                                   "p_error": None, "p_cost_usd": kf_cost})
                 log.append(f"cadrul-cheie {inp.get('shot_index')} gata (Nano Banana Pro)")
                 continue
             if inp.get("replace"):
