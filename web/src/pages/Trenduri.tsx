@@ -118,11 +118,17 @@ export default function Trenduri() {
 
   // Doar clipurile din categoriile bifate; sunetele (fără categorie) rămân; rândurile vechi, fără categorie, nu mai apar
   const onCats = new Set(cats.filter((c) => c.on).map((c) => c.id))
-  const all = (rows ?? []).filter((t) => !cats.length || t.structure?.type === 'sound' || onCats.has(t.structure?.category ?? ''))
+  // Doar ultima scanare, pe fiecare tip (clip / sunet): trendurile vechi, negăsite din nou, nu mai apar (Cristian, 13 dec 00:05)
+  const lastOf = (type: string) => (rows ?? []).filter((t) => (t.structure?.type ?? 'video') === type).map((t) => t.structure?.scanned_at ?? '').sort().pop()
+  const lastScan: Record<string, string | undefined> = { video: lastOf('video'), sound: lastOf('sound') }
+  const fresh = (rows ?? []).filter((t) => { const ty = t.structure?.type ?? 'video'; return !lastScan[ty] || t.structure?.scanned_at === lastScan[ty] })
+  const all = fresh.filter((t) => !cats.length || t.structure?.type === 'sound' || onCats.has(t.structure?.category ?? ''))
   const count = (k: Kind) => all.filter((t) => k === 'all' || kindOf(t) === k).length
   const shown = all.filter((t) => (kind === 'all' || kindOf(t) === kind) && (region === 'all' || t.structure?.region === region)
     && (!q.trim() || [t.name, t.hook, t.sound_cue, t.structure?.account, t.structure?.reuse, t.structure?.recipe].join(' ').toLowerCase().includes(q.trim().toLowerCase())))
-  const hero = kind === 'all' && region === 'all' && !q ? all.find((t) => t.structure?.type !== 'sound' && videoId(t.source_url)) : undefined
+  // Cel mai bun trend: întâi cel mai bun din România (publicul nostru), apoi oricare
+  const heroable = (t: Trend) => t.structure?.type !== 'sound' && !!videoId(t.source_url)
+  const hero = kind === 'all' && region === 'all' && !q ? all.find((t) => heroable(t) && t.structure?.region === 'RO') ?? all.find(heroable) : undefined
   const picks = kind === 'all' && !q ? all.filter((t) => t !== hero && (t.structure?.class === 'format' || t.structure?.class === 'trend') && t.structure?.reuse).slice(0, PICKS_MAX) : []
   const grid = shown.filter((t) => t !== hero)
   const last = all.map((t) => t.structure?.scanned_at ?? t.created_at).sort().pop()
