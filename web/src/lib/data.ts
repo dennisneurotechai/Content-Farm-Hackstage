@@ -96,6 +96,8 @@ export const JOB_STATUS: Record<Job['status'], [string, Tone]> = {
 const JOB_TYPE: Record<string, string> = {
   'script.write': 'Scenariul',
   keyframe: 'Cadru-cheie',
+  'keyframe.pro': 'Cadru-cheie cu personaj',
+  'clip.extract': 'Clipping din emisiune',
   'image.t2i': 'Imagine',
   'image.edit': 'Imagine, editare',
   'avatar.sheet': 'Planșa avatarului',
