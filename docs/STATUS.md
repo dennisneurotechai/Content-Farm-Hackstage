@@ -13,6 +13,7 @@ Orele lui Cristian dinainte de 13:45 au fost corectate la 13:45 după orele comm
 
 ## Jurnal
 
+- Sâm 19:06 · Cristian · **Clipping vertical pe vorbitor gata** (job `ed06af13`, „Selly, vertical pe vorbitor (9:16)”): 5 momente × 3 variante (headline / signature / clean, fiecare cu hook-ul ei), -14 LUFS, vârf -1,9…-2,0 dBTP; QA YuNet: 12 din 15 variante cu fețe întregi în toate cele 8 eșantioane, 3 (același moment) cu 1 din 8 (Prunea iese din cadru pe o scenă cu crop fix). Cadrul larg cu cei doi prezentatori: acum amândoi întregi. Seturile verticale de test `20a81143`, `51da5485` sunt `replaced`
 - Sâm 18:57 · Cristian · `clip.extract`: dacă Claude dă mai puține momente decât s-au cerut (s-a întâmplat: 1 din 5), mai cere o dată restul, cu cele alese marcate de evitat; costul se adună
 - Sâm 18:53 · Cristian · Clipping vertical pe episodul lui Selly (`20a81143`, 5 momente × 3 variante): crop pe vorbitor corect în scenele cu doi oameni; găsit și reparat: în cadrul larg cu doi oameni care încap amândoi, crop-ul stătea între ei (mediana fețelor mari) → acum se centrează pe grup. Refac setul vertical
 - Sâm 18:45 · Cristian · **CC3 complet: crop pe vorbitorul activ** în presetul vertical, după mișcarea gurii (`analyze.py mouth`); testat pe 53 s reale din episodul lui Selly: în 5 scene cu doi oameni cadrul stă pe cel care vorbește. Teste: worker 54, montage 64. Rulez un clipping vertical pe episod pentru verificare
