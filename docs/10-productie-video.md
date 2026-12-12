@@ -32,3 +32,21 @@ Verdictul (româna, buzele, realismul, fața față de planșă) se trece aici �
 ## Ce înseamnă pentru `engine/` (Dennis)
 
 Motorul face nu doar planșele, ci și **cadrele-cheie** ale fiecărui cadru: tip de job `keyframe`, cu `refs` (planșele avatarelor din cadru), `prompt`, `aspect 9:16`, opțional `end_of` (cadrul-cheie de final). Prioritatea de azi: Qwen-Image-Edit cu referințe multiple pe Modal.
+
+## Alegerea automată a modelului (decis 10:54)
+
+Seedance 2.5 e foarte scump (≈ 0,62 $/s), deci nu rulează tot pe el. Sistemul (`pipeline/`, routerul de modele) alege pentru fiecare job unealta potrivită și arată în interfață, înainte de rulare, modelul ales și costul estimat:
+
+| Ce trebuie făcut | Unde rulează | Cost |
+| --- | --- | --- |
+| Editare, montaj, variante, subtitrări, schimbare de muzică, tăieturi | Lab-ul lui Cristian (FFmpeg, `worker/`) | zero |
+| Imagini: planșe, cadre-cheie, fundaluri | Motorul nostru (`engine/`, Modal) | câțiva cenți |
+| Cadre simple: mișcare, ambient, fără dialog sau cu o replică scurtă | Kling 4 | ≈ 0,14 $/s |
+| Ciorne și previzualizări | Veo 3.1 Lite sau Fast | 0,05–0,12 $/s |
+| Dialog cu voce consistentă, documentar, mai multe replici ale aceluiași personaj | Seedance 2.5 cu `reference_audios` (mostra vocii din fișa avatarului) | ≈ 0,62 $/s |
+
+Reguli:
+- Routerul alege după tipul cadrului din storyboard (`shot.kind`: `ambient`, `action`, `dialogue`, `documentary`) și după cine vorbește în el.
+- Omul poate schimba modelul pe un cadru din interfață, înainte de rulare.
+- Fiecare job scrie în `jobs` modelul, durata și costul real.
+- Pragurile se reglează după verdictul testului din 10:50.

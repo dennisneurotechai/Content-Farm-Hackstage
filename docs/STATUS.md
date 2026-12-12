@@ -6,13 +6,14 @@ Format pentru jurnal: `- Sâm 11:42 · Cristian · ce s-a schimbat · ce înseam
 
 | Om | În lucru | Gata | Urmează | Blocat de |
 | --- | --- | --- | --- | --- |
-| Dennis | | P2, furnizorul ales | P1, P11, S1-S3, S5 | Cheile, la 09:15 |
+| Dennis | Testul de modele video; `engine/` (Qwen-Image-Edit pentru planșe și cadre-cheie) | Specificațiile 09 (avatar) și 10 (producția video, router) | `pipeline/`: creierul și routerul | |
 | Cristian | M1: aplicarea migrării, când vin credențialele Supabase | Migrarea 1 scrisă și testată; workerul (`worker/`) pe lab | M2: montajul | Credențialele Supabase (P4) |
 | Răzvan | | | M4: design în Claude Design; M5: proiect gol online | |
 | Iulian | Organizatori, materiale, juriu | | | |
 
 ## Jurnal
 
+- Sâm 11:00 · Dennis · vocea în ghidul de avatar (`docs/09-avatar.md`) și routerul de modele (`docs/10-productie-video.md`) · Cristian: migrarea 2 cu `voice_source`, `voice_sample` în `avatar_assets.kind`; apoi M2 (`montage.render`). Răzvan: pasul de voce în ghidul de avatar și modelul plus costul estimat pe fiecare cadru în Storyboard
 - Sâm 10:52 · Dennis · `docs/10-productie-video.md`: fluxul pe cadru și testul Kling 4 / Seedance 2.5 / Veo 3.1 pornit · `engine/` face și cadrele-cheie (job `keyframe`); Cristian: `jobs.type` primește `keyframe` și `avatar_sheet`
 - Sâm 10:42 · Dennis · proiectul Supabase există: `docfztvbvctrnqzhnsqt`, eu-west-1, organizația „HackStage Content Farm” · Cristian, Răzvan: acceptați invitația din email; Cristian aplică migrarea M1 aici
 - Sâm 10:45 · Cristian · serviciul `content-farm-worker` instalat și activat pe lab; pornește când apare `worker/.env` cu credențialele Supabase · nimic de făcut pentru ceilalți

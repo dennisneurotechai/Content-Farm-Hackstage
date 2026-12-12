@@ -45,9 +45,17 @@ Fiecare planșă se aprobă de om. Toate planșele aprobate devin referințe pen
 - Opțional, pentru volum: un LoRA Z-Image antrenat pe poze plus planșele aprobate.
 - ElevenLabs (Gemini 3 Pro Image) rămâne rezerva, dacă motorul nu e gata la timp. Planșa de test a Deținutului 1 a fost făcută așa, la 10:20, și Dennis a aprobat stilul.
 
-## Pasul 3: vocea
+## Pasul 3: vocea (decis 10:54)
 
-Clonare ElevenLabs, doar cu acord scris, din 1–3 minute de vorbit curat. Pentru personaje inventate: Voice Design. `voice_id` intră în fișa avatarului.
+Vocea e parte din avatar, la fel de importantă ca fața, și se face tot din interfața noastră, în ghid:
+
+1. **Upload sau înregistrare ghidată:** omul urcă înregistrări cu vocea persoanei (de exemplu ale lui Selly) sau o înregistrează pe loc, citind textele de pe ecran (calm, entuziasmat, șoptit, strigat). Minimum 1–3 minute de vorbit curat, fără muzică.
+2. **Verificare automată:** zgomot, muzică pe fundal, durată totală; sistemul cere încă o înregistrare dacă nu ajunge.
+3. **Mostra de referință:** din înregistrări se taie automat o mostră curată de 10–20 s, salvată ca `avatar_assets.kind = 'voice_sample'`. Ea merge ca `reference_audios` la modelul video care acceptă referință audio (Seedance 2.5), ca vocea să fie aceeași în toate cadrele, cu buze native.
+4. **Clona ElevenLabs:** din aceleași înregistrări se face clona (`avatars.voice_id`), folosită pentru Voice Changer și pentru voce separată când e nevoie.
+5. **Progresul se vede:** ghidul arată fiecare pas (urcat, verificat, mostră tăiată, clonă gata), ca la poze.
+
+Doar cu acord scris. Pentru personaje inventate: Voice Design, apoi aceeași mostră de referință generată din vocea creată.
 
 ## Pasul 4: distribuția în producție („+ Avatar”)
 
@@ -69,7 +77,7 @@ Scenariul (Claude) primește distribuția și o respectă: cine apare în ce cad
 
 ## Schimbări în date (le face Cristian, după `docs/DECISIONS.md`)
 
-- Tabel nou `avatar_assets`: `id`, `avatar_id`, `kind` (source_photo / sheet_general / sheet_face / sheet_expressions / sheet_hands / sheet_detail / outfit), `label` (de ex. „tatuaj antebraț stâng”), `url`, `status` (pending / approved / rejected), `created_at`.
+- Tabel nou `avatar_assets`: `id`, `avatar_id`, `kind` (source_photo / sheet_general / sheet_face / sheet_expressions / sheet_hands / sheet_detail / outfit / voice_source / voice_sample), `label` (de ex. „tatuaj antebraț stâng”), `url`, `status` (pending / approved / rejected), `created_at`.
 - În `briefs`, câmpul `cast` (jsonb): listă de `{ avatar_id, role, role_reference, presence: "all" | "occasional" | "once" }`, în locul lui `avatar_ids[]`. `role_reference` e text intern, nu se publică.
 - În `avatar_assets`, pentru pozele sursă, `label` e eticheta cererii (de ex. `face_laughing`, `tattoo_left_forearm`), iar `qc` (jsonb) e verificarea automată a pozei.
 - În `avatars`, `sheet_url` rămâne planșa generală; restul planșelor stau în `avatar_assets`.
