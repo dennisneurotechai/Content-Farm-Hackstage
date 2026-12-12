@@ -22,7 +22,7 @@ FRAZE_R = ["Frate, rar am trăit așa ceva: trei rânduri de oameni, la rampă, 
            "Ne revedem la Beach, Please! Biletele sunt pe beachplease.ro, grăbiți-vă, că se termină repede."]
 MODELE = ["eleven_multilingual_v2", "eleven_v3"]
 # Clona veche a lui Selly de pe același cont (din 12 dec), comparată pe aceleași fraze cu cea nouă
-VECHE = os.environ.get("VOCE_VECHE", "yEQYjsT1KzyD3VNSiOVX")   # gol = fără comparație (clona veche e pe alt cont)
+VECHE = os.environ.get("VOCE_VECHE", "")   # id-ul unei clone vechi de comparat; gol = fără comparație (contul lui Dennis nu se mai folosește, 13 dec)
 
 
 def env(nume: str) -> str:
