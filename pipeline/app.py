@@ -58,7 +58,7 @@ RATE_USD_PER_S = {
 
 app = modal.App(APP_NAME)
 secrets = [modal.Secret.from_name("content-farm-supabase")]
-image = modal.Image.debian_slim(python_version="3.11").pip_install("requests", "fastapi[standard]")
+image = modal.Image.debian_slim(python_version="3.11").pip_install("requests", "fastapi[standard]", "pillow")
 
 
 # ───────────── Supabase (REST) ─────────────
@@ -103,6 +103,23 @@ def upload(path: str, data: bytes, content_type: str):
     r = requests.post(f"{url}/storage/v1/object/{BUCKET}/{path}", data=data,
                       headers={**h, "Content-Type": content_type, "x-upsert": "true"}, timeout=300)
     r.raise_for_status()
+
+
+def thumb_path(path: str) -> str:
+    """Miniatura unei imagini: același drum, cu `_thumb.webp` în loc de extensie (convenția pentru web/)."""
+    return path.rsplit(".", 1)[0] + "_thumb.webp"
+
+
+def make_thumb(path: str, data: bytes, width: int = 720):
+    """Planșele 4K au 10–15 MB și încarcă greu pagina Avatare; web/ afișează miniatura WebP (~60 KB), originalul doar la zoom."""
+    import io
+    from PIL import Image
+    im = Image.open(io.BytesIO(data)).convert("RGB")
+    if im.width > width:
+        im = im.resize((width, round(im.height * width / im.width)), Image.LANCZOS)
+    buf = io.BytesIO()
+    im.save(buf, "WEBP", quality=80, method=4)
+    upload(thumb_path(path), buf.getvalue(), "image/webp")
 
 
 def list_music() -> list[str]:
@@ -605,6 +622,7 @@ def handle_avatar_pro_jobs(log: list):
             path = inp["out_path"].rsplit(".", 1)[0] + (".png" if "png" in mime else ".jpg")
             if job["type"] == "keyframe.pro":
                 upload(path, data, mime)
+                make_thumb(path, data)
                 rpc("finish_job", {"p_id": job["id"], "p_output": {**out, "path": path, "url": public_url(path),
                                                                     "cost_source": "tarif"},
                                    "p_error": None, "p_cost_usd": IMAGE_RATE_USD.get(inp.get("resolution", "2K"), 0.18)})
@@ -617,6 +635,7 @@ def handle_avatar_pro_jobs(log: list):
                 if old:
                     db("DELETE", "avatar_assets", {"id": f"in.({','.join(o['id'] for o in old)})"}, prefer="return=minimal")
             upload(path, data, mime)
+            make_thumb(path, data)
             db("POST", "avatar_assets", body={"avatar_id": inp["avatar_id"], "kind": inp["kind"], "label": inp["label"],
                                              "url": path, "status": "approved",
                                              "qc": {"model": "gemini-3-pro-image", "resolution": inp.get("resolution")}},
@@ -660,6 +679,24 @@ def step(log: list):
             fn(*args, log)
         except Exception as e:  # un pas stricat nu le oprește pe celelalte
             log.append(f"{fn.__name__}: {e}")
+
+
+@app.function(image=image, secrets=secrets, timeout=1800)
+def thumbs_backfill():
+    """O singură dată: miniaturi pentru toate imaginile avatarelor existente (planșe, portrete, poze sursă)."""
+    import requests
+    paths = {a["url"] for a in db("GET", "avatar_assets", {"select": "url", "limit": "1000"}) if a.get("url")}
+    paths |= {a["sheet_url"] for a in db("GET", "avatars", {"select": "sheet_url"}) if a.get("sheet_url")}
+    done = 0
+    for p in sorted(paths):
+        if p.startswith("http") or not p.lower().rsplit(".", 1)[-1] in ("png", "jpg", "jpeg", "webp"):
+            continue
+        try:
+            make_thumb(p, requests.get(public_url(p), timeout=120).content)
+            done += 1
+        except Exception as e:
+            print(f"{p}: {e}")
+    print(f"{done} miniaturi făcute din {len(paths)} imagini")
 
 
 @app.function(image=image, secrets=secrets, timeout=900)

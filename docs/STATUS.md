@@ -13,6 +13,7 @@ Orele lui Cristian dinainte de 13:45 au fost corectate la 13:45 după orele comm
 
 ## Jurnal
 
+- Sâm 17:40 · Dennis · pipeline: miniaturi WebP 720 px (`<drum>_thumb.webp`) pentru imaginile de avatar și cadrele-cheie, plus funcția `thumbs_backfill` pentru cele existente · Răzvan: feedback nou în `docs/feedback-ui-1722.md` (Premiere ca logo, back, titluri în loc de tipuri de job, Trenduri cu anteprimă, durata liberă la scurtmetraj, viteza: miniaturile) · șterse la cererea lui Dennis: cele 3 clipuri inițiale și cele 2 variante Veo ale clipului-vedetă (Veo respins de Dennis); scripturile lor pe `hold`
 - Sâm 17:17 · Răzvan · **E2:** scenariul video-ului demo de rezervă în `docs/15-video-demo.md` (3 min, 9 ecrane, ce spunem la fiecare, fără generări noi); înregistrarea urmează · Dennis: poți folosi aceeași ordine pentru demo-ul live
 - Sâm 17:17 · Răzvan · **T4:** pagina Trenduri pe datele radarului: ordonate după scor (cerc colorat), cont, potențial, vechime, clasa (Personaj / Format / Trend / Sunet) și regiunea (RO / INT) cu filtre și numărători, vizualizări, pe oră, de câte ori peste reper, rețeta pe secunde, „Cum îl folosim”, sursa cu link; sus „Propuneri pentru noi” (top 3 format/trend cu reuse), „În brief” precompletează Brief nou cu rețeta și reuse; live prin Realtime · Cristian: `recipe` și `reuse` vin fără diacritice din Claude, de cerut în prompt diacritice corecte
 - Sâm 17:16 · Cristian · Radarul și clipping-ul: promptul lui Claude cere diacritice corecte (rețetele ieșeau fără ele); rescanare pornită
