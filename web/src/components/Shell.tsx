@@ -32,6 +32,10 @@ export default function Shell() {
   const [open, setOpen] = useState<'notes' | 'menu' | 'more' | null>(null)
   const nav = useNavigate()
   const loc = useLocation()
+  // Butonul de back (feedback 17:22, punctul 2): pe orice pagină de detaliu; înapoi în istoric dacă venim din aplicație, altfel la părinte.
+  const segs = loc.pathname.split('/').filter(Boolean)
+  const parent = segs.length > 1 ? '/' + segs.slice(0, segs[segs.length - 1] === 'detalii' ? -1 : 1).join('/') : null
+  const goBack = () => { if ((window.history.state as { idx?: number } | null)?.idx) nav(-1); else if (parent) nav(parent) }
   const scrolled = useScrolled()
   const email = session?.user.email ?? ''
 
@@ -41,7 +45,8 @@ export default function Shell() {
   return (
     <div className="shell">
       <header className={`topbar${scrolled ? ' scrolled' : ''}`} style={open ? { zIndex: 42 } : undefined}>
-        <Link to="/briefuri" className="brand"><Logo size={28} />Content Farm</Link>
+        {parent && <button type="button" className="back-btn" aria-label="Înapoi" onClick={goBack}><Icon name="back" size={20} /></button>}
+        <Link to="/briefuri" className={`brand${parent ? ' with-back' : ''}`}><Logo size={28} /><span className="brand-text">Content Farm</span></Link>
         <nav className="nav" aria-label="Navigare">
           {NAV.map((n) => <NavLink key={n.to} to={n.to}>{n.label}</NavLink>)}
           {MORE.map((n) => <NavLink key={n.to} to={n.to}>{n.label}</NavLink>)}

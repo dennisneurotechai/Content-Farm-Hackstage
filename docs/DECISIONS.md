@@ -67,4 +67,4 @@ Orice decizie care îi atinge pe ceilalți: ce s-a decis, de ce, cine, când. Ce
 
 ## Sâm 16:26 · Răzvan (propunere, de confirmat cu Dennis): scurtmetrajul fără tabel nou
 
-Un scurtmetraj e un rând în `briefs` cu `theme` = „Scurtmetraj · N min” (N = 1, 3 sau 5), scris de pagina /scurtmetraj. Scenele lui sunt scripturile acelui brief, fiecare cu storyboard-ul ei. Dacă pipeline-ul vede prefixul, poate împărți povestea în scene; până atunci îl tratează ca pe un brief obișnuit. Schema nu se schimbă.
+Un scurtmetraj e un rând în `briefs` cu `theme` = „Scurtmetraj · <durata>” (de la 30 s la 10 min, ex. „Scurtmetraj · 2 min 15 s”; actualizat la 17:4x), scris de pagina /scurtmetraj. Scenele lui sunt scripturile acelui brief, fiecare cu storyboard-ul ei. Dacă pipeline-ul vede prefixul, poate împărți povestea în scene; până atunci îl tratează ca pe un brief obișnuit. Schema nu se schimbă.

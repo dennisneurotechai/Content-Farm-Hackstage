@@ -172,11 +172,16 @@ export default function Clip() {
           </section>
 
           <section className="card tight export-row">
-            <button type="button" className="btn btn-secondary" disabled={busy || exportJob?.status === 'queued' || exportJob?.status === 'running'} onClick={exportPremiere}>
-              {exportJob && (exportJob.status === 'queued' || exportJob.status === 'running') ? 'Se pregătește exportul…' : 'Export Premiere (ZIP)'}
-            </button>
-            {zip && <a href={zip} className="btn btn-tint" download>Descarcă pachetul</a>}
-            {url && <a href={url} className="btn btn-secondary" download>Descarcă MP4</a>}
+            {(() => {
+              const working = exportJob?.status === 'queued' || exportJob?.status === 'running'
+              return (
+                <button type="button" className={`pr-pill${working ? ' working' : ''}`} disabled={busy || working} onClick={exportPremiere} aria-label="Export pentru Premiere" title={working ? 'Se pregătește exportul pentru Premiere' : 'Export pentru Premiere (proiect XML + fișiere)'}>
+                  <svg viewBox="0 0 40 40" width="28" height="28" aria-hidden="true"><rect width="40" height="40" rx="9" fill="#00005B" /><text x="20" y="27" textAnchor="middle" fontFamily="-apple-system, 'SF Pro Display', sans-serif" fontWeight="700" fontSize="19" fill="#9999FF">Pr</text></svg>
+                </button>
+              )
+            })()}
+            {zip && <a href={zip} className="btn btn-tint btn-sm" download>Pachetul Premiere</a>}
+            {url && <a href={url} className="btn btn-secondary btn-sm" download>MP4</a>}
             {exportJob?.status === 'failed' && <span className="pill pill-red" title={exportJob.error ?? undefined}>Exportul a eșuat</span>}
           </section>
 

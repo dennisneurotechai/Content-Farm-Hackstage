@@ -4,17 +4,17 @@ import { supabase } from '../lib/supabase'
 import { SCRIPT_STEPS, when, type Brief, type Script } from '../lib/data'
 import Icon from '../components/Icon'
 
-const LENGTHS = [1, 3, 5]
+const fmtDur = (sec: number) => { const m = Math.floor(sec / 60), r = sec % 60; return m ? `${m} min${r ? ` ${r} s` : ''}` : `${r} s` }
 const SHORT_PREFIX = 'Scurtmetraj'
 const STEP = Object.fromEntries(SCRIPT_STEPS) as Record<string, string>
 
 // Scurtmetraj AI (docs/design/ecrane/Scurtmetraj.dc.html). Fără tabel nou: un scurtmetraj e un brief
-// cu tema „Scurtmetraj · N min”, iar scenele lui sunt scripturile acelui brief (propunere în DECISIONS, de confirmat cu Dennis).
+// cu tema „Scurtmetraj · durata” (de la 30 s la 10 min), iar scenele lui sunt scripturile acelui brief (propunere în DECISIONS, de confirmat cu Dennis).
 export default function Scurtmetraj() {
   const [films, setFilms] = useState<Brief[] | null>(null)
   const [scenes, setScenes] = useState<Script[]>([])
   const [story, setStory] = useState('')
-  const [len, setLen] = useState(3)
+  const [len, setLen] = useState(180)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -35,7 +35,7 @@ export default function Scurtmetraj() {
     if (!supabase || story.trim().length < 20) return
     setBusy(true)
     setError(null)
-    const { error } = await supabase.from('briefs').insert({ subject: story.trim(), goal: 'song', language: 'ro', theme: `${SHORT_PREFIX} · ${len} min` })
+    const { error } = await supabase.from('briefs').insert({ subject: story.trim(), goal: 'song', language: 'ro', theme: `${SHORT_PREFIX} · ${fmtDur(len)}` })
     setBusy(false)
     if (error) setError('Nu s-a salvat: ' + error.message)
     else { setStory(''); load() }
@@ -83,8 +83,9 @@ export default function Scurtmetraj() {
         <h2>Scurtmetraj nou</h2>
         <textarea className="input" rows={4} value={story} onChange={(e) => setStory(e.target.value)} placeholder="Povestea în câteva rânduri: cine, ce vrea, ce îl oprește, cum se termină." />
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <b style={{ fontSize: 14 }}>Durata</b>
-          <div className="seg">{LENGTHS.map((m) => <button key={m} type="button" className={len === m ? 'on' : ''} onClick={() => setLen(m)}>{m} min</button>)}</div>
+          <label htmlFor="dur" style={{ fontSize: 14, fontWeight: 700 }}>Durata</label>
+          <input id="dur" type="range" className="range" min={30} max={600} step={15} value={len} onChange={(e) => setLen(Number(e.target.value))} aria-valuetext={fmtDur(len)} style={{ flex: '1 1 160px' }} />
+          <b style={{ minWidth: 92, fontSize: 15 }}>{fmtDur(len)}</b>
           <span className="spacer" />
           <button type="submit" className="btn btn-primary" disabled={busy || story.trim().length < 20}>{busy ? 'Se trimite…' : 'Scrie storyboard-ul'}</button>
         </div>
