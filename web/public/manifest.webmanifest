@@ -1,0 +1,16 @@
+{
+  "name": "Content Farm",
+  "short_name": "Content Farm",
+  "description": "De la brief la clipul publicat: avatar, storyboard, video, aprobare, cifre.",
+  "lang": "ro",
+  "start_url": "/briefuri",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F5F5F7",
+  "theme_color": "#070B1E",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

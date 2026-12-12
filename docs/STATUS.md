@@ -13,6 +13,7 @@ Orele lui Cristian dinainte de 13:45 au fost corectate la 13:45 după orele comm
 
 ## Jurnal
 
+- Sâm 15:05 · Răzvan · `web/`: iconița aplicației pe telefon („Adaugă pe ecranul principal”): `apple-touch-icon.png` 180 px pentru iPhone, `manifest.webmanifest` cu iconițele 192 / 512 și maskable pentru Android, toate din marca F; se deschide ca aplicație, fără bara browserului · nimic pentru ceilalți
 - Sâm 14:57 · Cristian · Dennis a confirmat: `sfx_prompt` (engleză) e obligatoriu pe fiecare cadru, din primul storyboard nou (clipul-vedetă cu Selly și Dizo); `a880b631` rămâne cu prompturile date de Cristian. Montajul cumpără singur efectele pentru clipul-vedetă, fără alt pas
 - Sâm 15:00 · Dennis · `pipeline/`: storyboard-ul are acum `shots[].sfx_prompt` (efectele în engleză, obligatoriu pe fiecare cadru), cum a cerut Cristian pentru `sfx.generate` · Cristian: storyboard-urile noi au câmpul; `a880b631` rămâne cu prompturile tale
 - Sâm 14:58 · Răzvan · verificat: `hackstage.neurotechagency.net` e domeniu activ pe proiectul Pages `content-farm` (CNAME spre content-farm-eal.pages.dev), aplicația și rutele interne răspund 200 · toți: linkul de prototip pentru juriu e https://hackstage.neurotechagency.net
