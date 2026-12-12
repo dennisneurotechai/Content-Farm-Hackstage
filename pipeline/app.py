@@ -1,0 +1,454 @@
+"""
+Content Farm, creierul și producția (pipeline/), pe Modal. Scris la HackStage, sâmbătă 12 decembrie 2026.
+
+Ce face, la fiecare minut (sau imediat, prin `kick`), mutând fiecare brief / script cu un pas mai departe:
+
+  1. brief `new`            → Claude scrie storyboard-ul regizat (docs/12-regie.md, docs/11-realism.md)
+                              → `scripts` (status `draft`), brief `scripted`. Routerul pune pe fiecare cadru
+                              modelul video și costul estimat (shot.route), ca Răzvan să le arate în Storyboard.
+  2. script `approved`      → câte un cadru-cheie pe cadru, pe motorul nostru (`keyframe` cu planșele ca
+     (sau `draft` cu            referințe; `image.t2i` dacă nimeni din cadru nu are planșă) → script `keyframes`
+      AUTO_APPROVE=1)
+  3. toate cadrele-cheie    → câte un job `video.generate` pe cadru (ElevenLabs flows/video, start frame =
+     gata                      cadrul-cheie, replicile în română în prompt, sunet nativ) → script `videos`
+  4. toate video-urile      → `assets` (kind video) + jobul `montage.render` pentru workerul lui Cristian
+     gata                      → script `montage`. Clipul apare în `clips` ca `draft`, omul îl aprobă în web/.
+
+Joburile `video.generate` sunt ale acestui fișier (WORKER_ID `pipeline-modal`); `keyframe`, `image.*` sunt
+ale lui engine/; `montage.*`, `publish.*` ale workerului de pe lab.
+
+Secrete Modal: `content-farm-supabase` (SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, există deja) și
+`content-farm-ai` (ANTHROPIC_API_KEY, ELEVENLABS_API_KEY). Variabile opționale în `content-farm-ai`:
+  AUTO_APPROVE=1    storyboard-ul trece direct în producție (poarta de 14:00); fără el, așteaptă `approved`
+  QUALITY=draft     toate cadrele pe Veo 3.1 Fast 720p (ieftin); `final` = routerul complet
+
+Comenzi: python3 -m modal deploy pipeline/app.py
+         python3 -m modal run pipeline/app.py::step_once     # un pas, cu jurnal
+"""
+import base64
+import json
+import os
+import time
+
+import modal
+
+APP_NAME = "content-farm-pipeline"
+WORKER_ID = "pipeline-modal"
+BUCKET = "media"
+CLAUDE_MODEL = "claude-opus-5-5"
+EL_API = "https://api.elevenlabs.io/v1"
+KEYFRAME_W, KEYFRAME_H = 864, 1536
+
+# Tarifele măsurate în testul de vineri / sâmbătă (docs/10-productie-video.md), $ pe secundă, preț întreg.
+# API-ul ElevenLabs nu întoarce costul pe generare; îl calculăm din tarif și îl marcăm ca atare în jobs.output.
+RATE_USD_PER_S = {
+    "kling-4": 0.14,
+    "bytedance-seedance-v2.5": 0.62,
+    "veo-3.1-generate-001": 0.24,
+    "veo-3.1-fast-generate-001": 0.12,
+}
+
+app = modal.App(APP_NAME)
+secrets = [modal.Secret.from_name("content-farm-supabase"), modal.Secret.from_name("content-farm-ai")]
+image = modal.Image.debian_slim(python_version="3.11").pip_install("requests", "fastapi[standard]")
+
+
+# ───────────── Supabase (REST) ─────────────
+def _sb():
+    url = os.environ["SUPABASE_URL"].rstrip("/")
+    key = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
+    return url, {"apikey": key, "Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+
+
+def db(method: str, table: str, params: dict | None = None, body=None, prefer: str = "return=representation"):
+    import requests
+    url, h = _sb()
+    r = requests.request(method, f"{url}/rest/v1/{table}", params=params, json=body,
+                         headers={**h, "Prefer": prefer}, timeout=30)
+    if r.status_code >= 400:
+        raise RuntimeError(f"{method} {table}: {r.status_code} {r.text[:300]}")
+    return r.json() if r.text else None
+
+
+def rpc(name: str, args: dict):
+    import requests
+    url, h = _sb()
+    r = requests.post(f"{url}/rest/v1/rpc/{name}", json=args, headers=h, timeout=30)
+    r.raise_for_status()
+    return r.json() if r.text else None
+
+
+def take(table: str, row_id: str, from_status: str, to_status: str) -> bool:
+    """Mută atomic un rând dintr-un status în altul; False dacă l-a luat deja altcineva."""
+    rows = db("PATCH", table, {"id": f"eq.{row_id}", "status": f"eq.{from_status}"}, {"status": to_status})
+    return bool(rows)
+
+
+def public_url(path: str) -> str:
+    url, _ = _sb()
+    return path if path.startswith("http") else f"{url}/storage/v1/object/public/{BUCKET}/{path}"
+
+
+def upload(path: str, data: bytes, content_type: str):
+    import requests
+    url, h = _sb()
+    r = requests.post(f"{url}/storage/v1/object/{BUCKET}/{path}", data=data,
+                      headers={**h, "Content-Type": content_type, "x-upsert": "true"}, timeout=300)
+    r.raise_for_status()
+
+
+def list_music() -> list[str]:
+    import requests
+    url, h = _sb()
+    r = requests.post(f"{url}/storage/v1/object/list/{BUCKET}", json={"prefix": "music/", "limit": 50},
+                      headers=h, timeout=30)
+    if r.status_code >= 400:
+        return []
+    return [f"music/{o['name']}" for o in r.json() if o.get("name") and "." in o["name"]]
+
+
+def kick_engine():
+    try:
+        modal.Function.from_name("content-farm-engine", "drain_once").spawn()
+    except Exception as e:  # cron-ul motorului îl ia oricum în cel mult un minut
+        print("kick engine:", e)
+
+
+# ───────────── 1. Creierul: brief → storyboard regizat ─────────────
+SYSTEM = """Ești regizorul și creative directorul Content Farm. Scrii storyboard-ul unui clip vertical 9:16 \
+pentru TikTok și Reels, ultrarealist, cu personaje consistente. Răspunzi doar prin unealta `storyboard`.
+
+REGIA (docs/12-regie.md):
+- Limbajul vizual se blochează o dată pe clip: paletă, film / grading, tipul de lumină, obiectivele permise. Toate cadrele îl moștenesc.
+- Primul cadru e cârligul: mișcare din prima secundă și o întrebare. Fără intro lent, fără logo.
+- Structura: cârlig (0–3 s), context (3–8 s), escaladare, plată, CTA. Finalul se leagă de început (buclă).
+- Fiecare cadru: o mărime (ECU, CU, MCU, MS, two-shot, WS, EWS), o singură acțiune, o singură mișcare de cameră care are un capăt, un unghi, un obiectiv cu motiv (24 mm spațiu, 35 mm energie, 50 mm uman, 85 mm intimitate, macro textură).
+- Gramatica: o scenă nouă pornește larg, apoi coboară prin mărimi intermediare; regula 180° în dialog; regula 30° între cadre consecutive pe același subiect; shot / reverse shot pentru replici; tăiem acolo unde privește personajul; fiecare tăietură aduce informație nouă și are un motiv.
+- Tranziții: hard cut implicit; cut on action, match cut, J-cut, L-cut, smash cut doar cu motiv. Fără fade-uri decorative.
+- Ritm: 1,5–3 s pe cadru la energie, 3–5 s la emoție; tăieturile pe beat, drop-ul muzicii pe cadrul-cheie. Total 20–35 s.
+
+REALISMUL (docs/11-realism.md) pentru `image_prompt`, în engleză, ca descrierea unei fotografii reale, în 9 blocuri:
+1 camera, obiectiv, diafragmă, ISO; 2 subiectul și acțiunea; 3 hainele purtate, cu urme de folosire; 4 lumina sursă cu sursă, cu direcție și temperatură de culoare; 5 atmosfera (praf, abur, fum, aer „plin”); 6 texturile (piele cu pori, imperfecțiuni, materiale uzate); 7 defectele de cameră (granulație, motion blur ușor, focus imperfect); 8 culoarea / filmul; 9 negative: not a render, not CGI, not an illustration, no plastic skin, no perfect symmetry.
+- Lumina nu e niciodată perfectă: inegală, zone arse și zone moarte, tuburi stinse sau care pâlpâie, umbre dure peste față, temperaturi de culoare amestecate. Lumina distribuită frumos peste tot e semnul de AI.
+- Nu scrie „cinematic film still in the style of…”, nu numi filme, seriale, branduri sau persoane reale în prompturi.
+- Personajele din distribuție apar după descrierea lor fizică din fișa avatarului; `role_reference` e doar ghid intern de personaj și nu apare niciodată în text, replici sau prompturi.
+
+`motion_prompt`, în engleză: acțiunea unică, mișcarea unică de cameră cu capătul ei, ce se aude (ambient sursă cu sursă). Fără muzică în cadru (muzica se pune la montaj). Replicile NU se scriu aici, sunt în `dialogue`.
+Replicile, textul pe ecran și CTA-ul sunt în limba brief-ului (implicit română), scurte, naturale, cu diacritice corecte.
+`kind`: ambient (fără personaj care vorbește), action, dialogue (o replică sau mai multe), documentary (narațiune).
+Regulile evenimentului: doar personajele din distribuție; muzică, logo-uri și nume doar din materialele organizatorilor; tot conținutul se etichetează ca AI."""
+
+SHOT_SCHEMA = {
+    "type": "object",
+    "required": ["index", "kind", "duration_s", "avatar_ids", "size", "angle", "lens", "camera_move",
+                 "action", "image_prompt", "motion_prompt", "dialogue", "on_screen_text", "sfx", "cut_in"],
+    "properties": {
+        "index": {"type": "integer"},
+        "kind": {"type": "string", "enum": ["ambient", "action", "dialogue", "documentary"]},
+        "duration_s": {"type": "number", "minimum": 2, "maximum": 8},
+        "avatar_ids": {"type": "array", "items": {"type": "string"}},
+        "size": {"type": "string"}, "angle": {"type": "string"}, "lens": {"type": "string"},
+        "camera_move": {"type": "string"}, "action": {"type": "string"},
+        "image_prompt": {"type": "string"}, "motion_prompt": {"type": "string"},
+        "end_frame_prompt": {"type": "string", "description": "doar când contează unde se termină cadrul"},
+        "dialogue": {"type": "array", "items": {"type": "object", "required": ["avatar_id", "line"],
+                                               "properties": {"avatar_id": {"type": "string"},
+                                                              "line": {"type": "string"}}}},
+        "on_screen_text": {"type": "string"}, "sfx": {"type": "string"},
+        "cut_in": {"type": "object", "required": ["type", "motive"],
+                   "properties": {"type": {"type": "string", "enum": ["hard", "on_action", "match", "j_cut",
+                                                                     "l_cut", "smash", "jump", "insert"]},
+                                  "motive": {"type": "string"}}},
+    },
+}
+STORYBOARD_TOOL = {
+    "name": "storyboard",
+    "description": "Storyboard-ul regizat al clipului, în formatul docs/02-plan.md.",
+    "input_schema": {
+        "type": "object",
+        "required": ["title", "hook", "visual_language", "duration_s", "shots", "cta", "caption"],
+        "properties": {
+            "title": {"type": "string"}, "hook": {"type": "string"},
+            "visual_language": {"type": "object", "required": ["palette", "film", "lenses", "light"],
+                                "properties": {k: {"type": "string"} for k in ["palette", "film", "lenses", "light"]}},
+            "duration_s": {"type": "number"},
+            "music": {"type": "object", "properties": {"asset": {"type": "string"},
+                                                       "drop_at_shot": {"type": "integer"}}},
+            "shots": {"type": "array", "minItems": 3, "maxItems": 10, "items": SHOT_SCHEMA},
+            "cta": {"type": "object", "required": ["text"], "properties": {"text": {"type": "string"}}},
+            "caption": {"type": "string"},
+        },
+    },
+}
+
+
+def claude_storyboard(brief: dict, cast: list[dict], music: list[str]) -> dict:
+    import requests
+    user = {
+        "brief": {k: brief.get(k) for k in ["subject", "goal", "theme", "language", "ticket_url"]},
+        "distributie": cast,
+        "muzica_disponibila": music,
+        "limite": {"cadre": "4–8", "durata_totala_s": "20–35", "durata_cadru_s": "2–8"},
+    }
+    r = requests.post("https://api.anthropic.com/v1/messages", timeout=300, headers={
+        "x-api-key": os.environ["ANTHROPIC_API_KEY"], "anthropic-version": "2023-06-01",
+        "content-type": "application/json"}, json={
+        "model": CLAUDE_MODEL, "max_tokens": 16000, "system": SYSTEM,
+        "tools": [STORYBOARD_TOOL], "tool_choice": {"type": "tool", "name": "storyboard"},
+        "messages": [{"role": "user", "content": "Scrie storyboard-ul pentru:\n" +
+                      json.dumps(user, ensure_ascii=False, indent=1)}]})
+    if r.status_code >= 400:
+        raise RuntimeError(f"Claude {r.status_code}: {r.text[:300]}")
+    data = r.json()
+    block = next(b for b in data["content"] if b["type"] == "tool_use")
+    usage = data.get("usage", {})
+    # Opus: 5 $ / M intrare, 25 $ / M ieșire (de verificat pe factură)
+    cost = usage.get("input_tokens", 0) / 1e6 * 5 + usage.get("output_tokens", 0) / 1e6 * 25
+    return block["input"], round(cost, 4), usage
+
+
+def route(shot: dict, cast_by_id: dict, quality: str) -> dict:
+    """Routerul de modele (docs/10-productie-video.md). Întoarce lanțul de modele: primul care merge câștigă."""
+    d = float(shot.get("duration_s") or 5)
+    speakers = {l.get("avatar_id") for l in shot.get("dialogue") or []}
+    if quality == "draft":
+        chain, res = ["veo-3.1-fast-generate-001"], "720p"
+    elif shot.get("kind") in ("dialogue", "documentary") or len(shot.get("dialogue") or []) > 1:
+        chain, res = ["bytedance-seedance-v2.5", "veo-3.1-generate-001"], "1080p"
+    else:
+        chain, res = ["kling-4", "veo-3.1-fast-generate-001"], "1080p"
+    first = chain[0]
+    return {"chain": chain, "model": first, "resolution": res, "duration_s": d,
+            "est_cost_usd": round(RATE_USD_PER_S[first] * d, 2),
+            "voice_from": [cast_by_id[s]["name"] for s in speakers if s in cast_by_id]}
+
+
+def handle_new_briefs(quality: str, auto: bool, log: list):
+    for brief in db("GET", "briefs", {"status": "eq.new", "order": "created_at", "limit": "3"}):
+        if not take("briefs", brief["id"], "new", "scripting"):
+            continue
+        try:
+            cast_in = brief.get("cast") or []
+            ids = [c["avatar_id"] for c in cast_in if c.get("avatar_id")]
+            avatars = {a["id"]: a for a in db("GET", "avatars", {
+                "id": f"in.({','.join(ids)})", "select": "id,name,description,personality,sheet_url"})} if ids else {}
+            cast = [{"avatar_id": c["avatar_id"], "name": avatars.get(c["avatar_id"], {}).get("name"),
+                     "descriere_fizica": avatars.get(c["avatar_id"], {}).get("description"),
+                     "personalitate": avatars.get(c["avatar_id"], {}).get("personality"),
+                     "rol": c.get("role"), "role_reference_intern": c.get("role_reference"),
+                     "prezenta": c.get("presence")} for c in cast_in if c.get("avatar_id")]
+            sb, cost, usage = claude_storyboard(brief, cast, list_music())
+            cast_by_id = {c["avatar_id"]: c for c in cast}
+            for i, shot in enumerate(sb["shots"], 1):
+                shot["index"] = i
+                shot["route"] = route(shot, cast_by_id, quality)
+            sb["cta"]["url"] = brief.get("ticket_url")
+            sb["cta"]["ai_label"] = True
+            sb["est_cost_usd"] = round(sum(s["route"]["est_cost_usd"] for s in sb["shots"]), 2)
+            sb["quality"] = quality
+            status = "approved" if auto else "draft"
+            script = db("POST", "scripts", body={"brief_id": brief["id"], "storyboard": sb, "status": status})[0]
+            db("POST", "jobs", body={"type": "script.write", "status": "done", "provider": "anthropic",
+                                    "model": CLAUDE_MODEL, "cost_usd": cost, "script_id": script["id"],
+                                    "input": {"brief_id": brief["id"]}, "output": {"usage": usage},
+                                    "worker_id": WORKER_ID}, prefer="return=minimal")
+            db("PATCH", "briefs", {"id": f"eq.{brief['id']}"}, {"status": "scripted"}, prefer="return=minimal")
+            log.append(f"brief {brief['id'][:8]} → script {script['id'][:8]} ({len(sb['shots'])} cadre, "
+                       f"~{sb['est_cost_usd']} $ video, {status})")
+        except Exception as e:
+            db("PATCH", "briefs", {"id": f"eq.{brief['id']}"}, {"status": "failed"}, prefer="return=minimal")
+            log.append(f"brief {brief['id'][:8]} eșuat: {e}")
+
+
+# ───────────── 2. Cadrele-cheie pe motorul nostru ─────────────
+def handle_approved_scripts(auto: bool, log: list):
+    statuses = "(approved,draft)" if auto else "(approved)"
+    for script in db("GET", "scripts", {"status": f"in.{statuses}", "order": "created_at", "limit": "3"}):
+        if not take("scripts", script["id"], script["status"], "keyframes"):
+            continue
+        sb = script["storyboard"]
+        ids = sorted({a for s in sb["shots"] for a in s.get("avatar_ids") or []})
+        sheets = {a["id"]: a.get("sheet_url") for a in db("GET", "avatars", {
+            "id": f"in.({','.join(ids)})", "select": "id,sheet_url"})} if ids else {}
+        rows = []
+        for s in sb["shots"]:
+            refs = [sheets[a] for a in s.get("avatar_ids") or [] if sheets.get(a)]
+            base = {"prompt": s["image_prompt"], "width": KEYFRAME_W, "height": KEYFRAME_H, "seed": s["index"] * 101,
+                    "script_id": script["id"], "shot_index": s["index"], "role": "start",
+                    "out_path": f"scripts/{script['id']}/shot-{s['index']}/start.jpg"}
+            if refs:
+                rows.append({"type": "keyframe", "input": {**base, "refs": refs}})
+            else:
+                rows.append({"type": "image.t2i", "input": base})
+            if s.get("end_frame_prompt") and refs:
+                rows.append({"type": "keyframe", "input": {**base, "prompt": s["end_frame_prompt"], "refs": refs,
+                                                           "role": "end", "seed": s["index"] * 101 + 7,
+                             "out_path": f"scripts/{script['id']}/shot-{s['index']}/end.jpg"}})
+        db("POST", "jobs", body=[{**r, "provider": "engine", "script_id": script["id"]} for r in rows],
+           prefer="return=minimal")
+        log.append(f"script {script['id'][:8]}: {len(rows)} cadre-cheie în coadă")
+        kick_engine()
+
+
+# ───────────── 3. Animarea: ElevenLabs flows/video ─────────────
+def script_jobs(script_id: str, types: list[str]) -> list[dict]:
+    return db("GET", "jobs", {"script_id": f"eq.{script_id}", "type": f"in.({','.join(types)})",
+                              "select": "id,type,status,input,output,error", "order": "created_at"})
+
+
+def handle_keyframed_scripts(log: list):
+    for script in db("GET", "scripts", {"status": "eq.keyframes", "limit": "5"}):
+        jobs = script_jobs(script["id"], ["keyframe", "image.t2i"])
+        if any(j["status"] == "failed" for j in jobs):
+            db("PATCH", "scripts", {"id": f"eq.{script['id']}"}, {"status": "failed"}, prefer="return=minimal")
+            log.append(f"script {script['id'][:8]}: un cadru-cheie a eșuat")
+            continue
+        if not jobs or any(j["status"] != "done" for j in jobs):
+            continue
+        if not take("scripts", script["id"], "keyframes", "videos"):
+            continue
+        frames = {}
+        for j in jobs:
+            frames.setdefault(j["input"]["shot_index"], {})[j["input"].get("role", "start")] = j["output"]["path"]
+        rows = []
+        for s in script["storyboard"]["shots"]:
+            f = frames.get(s["index"], {})
+            rows.append({"type": "video.generate", "provider": "elevenlabs", "script_id": script["id"],
+                         "max_attempts": 200, "input": {"shot_index": s["index"], "start": f.get("start"),
+                                                        "end": f.get("end"), "route": s["route"],
+                                                        "prompt": video_prompt(s, script["storyboard"])}})
+        db("POST", "jobs", body=rows, prefer="return=minimal")
+        log.append(f"script {script['id'][:8]}: {len(rows)} cadre trimise la animat")
+
+
+def video_prompt(shot: dict, sb: dict) -> str:
+    lines = " ".join(f'Character says in Romanian, clearly and naturally: \"{d["line"]}\"'
+                     for d in shot.get("dialogue") or [])
+    vl = sb.get("visual_language") or {}
+    return (f"{shot['motion_prompt']} {lines} Sound: {shot.get('sfx') or 'natural room tone'}. "
+            f"No music. Keep the face, body and clothes exactly as in the first frame. "
+            f"Photorealistic, handheld documentary feel, {vl.get('film', '')}, vertical 9:16.").strip()
+
+
+def el(method: str, path: str, body=None):
+    import requests
+    r = requests.request(method, f"{EL_API}{path}", json=body, timeout=120,
+                         headers={"xi-api-key": os.environ["ELEVENLABS_API_KEY"], "Content-Type": "application/json"})
+    return r.status_code, (r.json() if r.text and r.headers.get("content-type", "").startswith("application/json")
+                           else {"raw": r.text[:300]})
+
+
+def img_ref(path: str) -> dict:
+    import requests
+    data = requests.get(public_url(path), timeout=60).content
+    return {"type": "inline_base64", "content_base64": base64.b64encode(data).decode(), "mime_type": "image/jpeg"}
+
+
+def submit_video(inp: dict) -> tuple[str, str, float]:
+    """Încearcă modelele din lanțul routerului; un model refuzat (422/403/404) nu costă nimic."""
+    r = inp["route"]
+    errors = []
+    for model in r["chain"]:
+        d = r["duration_s"]
+        if model.startswith("veo"):
+            d = min((4, 6, 8), key=lambda x: (x < d, abs(x - d)))
+        body = {"model_id": model, "prompt": inp["prompt"], "duration_secs": d, "resolution": r["resolution"],
+                "generate_audio": True, "start_frame": img_ref(inp["start"])}
+        body["aspect_ratio"] = "auto" if model.startswith("bytedance") else "9:16"
+        if inp.get("end"):
+            body["end_frame"] = img_ref(inp["end"])
+        code, res = el("POST", "/flows/video", body)
+        if code < 300 and res.get("id"):
+            return model, res["id"], d
+        errors.append(f"{model}: {code} {json.dumps(res)[:200]}")
+    raise RuntimeError(" | ".join(errors))
+
+
+def handle_video_jobs(log: list):
+    import requests
+    for _ in range(20):
+        job = (rpc("claim_job", {"p_worker": WORKER_ID, "p_types": ["video.generate"]}) or [None])[0]
+        if not job:
+            break
+        inp, out = job["input"], job.get("output") or {}
+        try:
+            if not out.get("generation_id"):
+                model, gen_id, d = submit_video(inp)
+                out = {"generation_id": gen_id, "model": model, "duration_s": d, "submitted_at": time.time()}
+            code, res = el("GET", f"/flows/video/{out['generation_id']}")
+            status = res.get("status")
+            if status == "failed":
+                raise RuntimeError(f"{res.get('failure_reason')}: {res.get('error_message')}")
+            if status != "completed":
+                # încă se generează: înapoi în coadă peste 20 s, cu generation_id păstrat (nu se mai plătește o dată)
+                db("PATCH", "jobs", {"id": f"eq.{job['id']}"},
+                   {"status": "queued", "worker_id": None, "output": out, "model": out["model"],
+                    "run_after": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + 20))},
+                   prefer="return=minimal")
+                continue
+            video = requests.get(res["content_url"], timeout=300).content
+            path = f"scripts/{job['script_id']}/shot-{inp['shot_index']}/video.mp4"
+            upload(path, video, "video/mp4")
+            db("POST", "assets", body={"script_id": job["script_id"], "shot_index": inp["shot_index"], "kind": "video",
+                                      "url": path, "meta": {"model": out["model"], "duration_s": out["duration_s"],
+                                                            "generation_id": out["generation_id"]}},
+               prefer="return=minimal")
+            cost = round(RATE_USD_PER_S.get(out["model"], 0) * float(out["duration_s"]), 4)
+            db("PATCH", "jobs", {"id": f"eq.{job['id']}"}, {"model": out["model"]}, prefer="return=minimal")
+            rpc("finish_job", {"p_id": job["id"], "p_output": {**out, "path": path, "cost_source": "tarif",
+                                                                "seconds": round(time.time() - out["submitted_at"])},
+                               "p_error": None, "p_cost_usd": cost})
+            log.append(f"cadrul {inp['shot_index']} animat ({out['model']}, {cost} $)")
+        except Exception as e:
+            db("PATCH", "jobs", {"id": f"eq.{job['id']}"}, {"status": "failed", "error": str(e)[:900],
+                                                           "output": out or None}, prefer="return=minimal")
+            log.append(f"cadrul {inp.get('shot_index')} eșuat: {str(e)[:200]}")
+
+
+# ───────────── 4. Montajul ─────────────
+def handle_video_scripts(log: list):
+    for script in db("GET", "scripts", {"status": "eq.videos", "limit": "5"}):
+        jobs = script_jobs(script["id"], ["video.generate"])
+        if any(j["status"] == "failed" for j in jobs):
+            db("PATCH", "scripts", {"id": f"eq.{script['id']}"}, {"status": "failed"}, prefer="return=minimal")
+            log.append(f"script {script['id'][:8]}: un cadru video a eșuat")
+            continue
+        if not jobs or any(j["status"] != "done" for j in jobs):
+            continue
+        if not take("scripts", script["id"], "videos", "montage"):
+            continue
+        db("POST", "jobs", body={"type": "montage.render", "script_id": script["id"],
+                                "input": {"script_id": script["id"], "variant": "A"}}, prefer="return=minimal")
+        log.append(f"script {script['id'][:8]}: montajul pus în coadă (lab)")
+
+
+def step(log: list):
+    quality = os.environ.get("QUALITY", "draft")
+    auto = os.environ.get("AUTO_APPROVE", "1") == "1"
+    for fn, args in [(handle_new_briefs, (quality, auto)), (handle_approved_scripts, (auto,)),
+                     (handle_keyframed_scripts, ()), (handle_video_jobs, ()), (handle_video_scripts, ())]:
+        try:
+            fn(*args, log)
+        except Exception as e:  # un pas stricat nu le oprește pe celelalte
+            log.append(f"{fn.__name__}: {e}")
+
+
+@app.function(image=image, secrets=secrets, timeout=900)
+def step_once():
+    log = []
+    step(log)
+    print("\n".join(log) or "nimic de făcut")
+    return log
+
+
+@app.function(image=image, secrets=secrets, timeout=900, schedule=modal.Cron("* * * * *"), max_containers=1)
+def tick():
+    step_once.local()
+
+
+@app.function(image=image, secrets=secrets)
+@modal.fastapi_endpoint(method="POST")
+def kick():
+    """Apelat de web/ după un brief nou sau o aprobare de storyboard: nu mai așteaptă cron-ul."""
+    step_once.spawn()
+    return {"ok": True}

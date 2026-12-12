@@ -6,13 +6,14 @@ Format pentru jurnal: `- Sâm 11:42 · Cristian · ce s-a schimbat · ce înseam
 
 | Om | În lucru | Gata | Urmează | Blocat de |
 | --- | --- | --- | --- | --- |
-| Dennis | `pipeline/`: creierul și routerul; testul Qwen-Image-Edit pe H100 | Specificațiile 09 (avatar) și 10 (producția video, router) | `pipeline/`: creierul și routerul | |
+| Dennis | `pipeline/` scris, de publicat pe Modal și testat cu un brief; testul Qwen-Image-Edit pe H100 | Specificațiile 09 (avatar) și 10 (producția video, router) | `pipeline/`: creierul și routerul | |
 | Cristian | M3: publicarea (Blotato) și cifrele | M1: schema aplicată pe Supabase (migrările 1 și 2), workerul rulează pe lab, proba `noop` trecută | M2 subtitrări, muzică, eticheta AI; M3 publicarea | |
 | Răzvan | Design: toate ecranele desenate (pașii rămași + componente), așteaptă aprobarea lui Dennis; codul A5 oprit | M5: schelet `web/`; M4: design aprobat; logo final; 12 ecrane noi pe desktop și mobil (`docs/design/`) | A5 în cod: login, Brief nou, Clipuri | Aprobarea ecranelor noi (Dennis) |
 | Iulian | Organizatori, materiale, juriu | | | |
 
 ## Jurnal
 
+- Sâm 12:55 · Dennis · `pipeline/app.py`: brief → storyboard regizat (Claude Opus 5.5) → cadre-cheie pe engine → video ElevenLabs cu sunet nativ → `montage.render`; netestat live încă (`pipeline/README.md`) · Răzvan: brief nou = rând în `briefs` cu `status='new'`; statusul scriptului (`draft`, `keyframes`, `videos`, `montage`, `failed`) și `storyboard.shots[].route` pentru Storyboard; Cristian: `montage.render` vine de la `pipeline-modal`
 - Sâm 14:10 · Cristian · **prima postare a mers:** clip de test [TEST] publicat automat pe TikTok `user978791483`, privat (`SELF_ONLY`), eticheta AI, în 24 s de la job (`npm run probe:tiktok` din `worker/`); Instagram neatins (acolo totul e public, deci doar clipuri aprobate) · Dennis: postarea de test e privată pe contul TikTok, o poți șterge din aplicație; Răzvan: rândul e în `posts` (status `published`)
 - Sâm 14:00 · Cristian · cheia Blotato și conturile alese de Dennis (Instagram 81516 neurotech.group, TikTok 66123 user978791483) puse pe lab; contul nu se mai ghicește (în Blotato sunt și conturi personale); `tiktok_privacy` pe job pentru probe (`SELF_ONLY`) · urmează prima postare de probă pe TikTok, privată
 - Sâm 12:30 · Răzvan · design: 12 ecrane noi, desktop + mobil (360 px, verificate în Chrome): brief creativ de aprobat, clipul (variante, modificare prin text, export Premiere), biblioteca de avatare, avatar nou cu acord, documentare și trend, publicare, stări, notificări, pop-up-uri, dropdown-uri, tabele, setări; harta ecran → rută în `docs/design/README.md` · Dennis: aprobi ecranele noi; Cristian: vezi Publicare și Tabele (statusurile din `posts` și `jobs`)

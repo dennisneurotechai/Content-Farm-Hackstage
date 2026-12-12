@@ -4,6 +4,8 @@ Orice decizie care îi atinge pe ceilalți: ce s-a decis, de ce, cine, când. Ce
 
 | Când | Decizia | De ce | Cine |
 | --- | --- | --- | --- |
+| Sâm 12 dec, 12:55 | `pipeline/` pe Modal (`content-farm-pipeline`): statusurile brief `new → scripting → scripted / failed`; script `draft → approved → keyframes → videos → montage / failed`; joburi noi `script.write` (cost Claude) și `video.generate` (ElevenLabs, ale pipeline-ului); `shot.route` în storyboard = modelul, rezoluția și costul estimat pe cadru | Răzvan arată `route` în Storyboard și butonul Aprobă storyboard = `scripts.status = 'approved'`; Cristian primește `montage.render` ca în contract | Dennis |
+| Sâm 12 dec, 12:55 | Pentru poarta de 14:00: `AUTO_APPROVE=1`, `QUALITY=draft` (Veo 3.1 Fast 720p pe toate cadrele). După poartă: `QUALITY=final` și aprobarea storyboard-ului de om | Clip cap-coadă ieftin acum, calitate după | Dennis |
 | Sâm 12 dec, 12:40 | Conturile de publicare: Instagram al Neurotech (în Blotato: `neurotech.group`, id 81516) și TikTok `user978791483` (id 66123), prin Blotato | Conturi de test alese de Dennis | Dennis |
 | Sâm 12 dec, 12:40 | Dennis declară că avem autorizarea lui Selly și a artiștilor Global Records și din universul Nibiru pentru prezentare. Fiecare avatar al unei persoane reale are totuși acordul scris în `avatars.consent` (cine, până când, ce e permis) | Regula 9.2 și „Human First”; juriul poate întreba | Dennis |
 | Sâm 12 dec, 12:40 | Storyboard-ul se scrie după `docs/12-regie.md`: fișa completă pe cadru, limbajul vizual blocat o dată pe clip, 180°/30°, tăietura cu motiv și tip, cârligul în primele 2 s | Clipuri regizate, nu generate la întâmplare | Dennis |
