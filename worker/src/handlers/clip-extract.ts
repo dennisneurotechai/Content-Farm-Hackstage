@@ -2,14 +2,16 @@
 // ex. uploads/episod.mp4, sub 50 MB), plus opțional { title, count (5–10), cta, rights, preset: 'headline' (implicit) | 'vertical',
 // format (rețeta unui trend din radar, pentru Claude), avoid ([[start_s, end_s], ...] deja folosite, nu se mai aleg) }. rights: cine deține drepturile (obligatoriu:
 // lucrăm doar pe conținut pentru care avem drept). Pași: descărcare → Whisper pe tot episodul → Claude alege momentele → potrivire pe cuvinte
-// → pentru fiecare moment: tăiere 9:16 cu cadraj pe față, script nou cu storyboard source_footage, asset video, joburi montage.render A/B/C
+// → pentru fiecare moment: tăiere 9:16 cu cadraj pe față, script nou cu storyboard source_footage, asset video, joburi montage.render
+// headline / signature / clean, fiecare cu hook-ul ei (CC4). CC3: două fețe care nu încap în 9:16 sau o tăietură cu eșantioane
+// fără față întreagă (QA YuNet) trec momentul pe presetul Headline (banda 16:9 cu amândoi)
 // (subtitrări block / word / karaoke). Costul: doar Claude (restul rulează pe lab). Cine îl cere: interfața sau oricine scrie în jobs.
 import { mkdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { CLIPPING, MAX_UPLOAD_BYTES } from '../../../montage/src/constants.ts';
 import { probe } from '../../../montage/src/probe.ts';
-import { snapMoments, transcriptForPrompt } from '../../../montage/src/clipping.ts';
-import { cropPlan, cutLandscape, cutVertical, downloadUrl, transcribeEpisode } from '../../../montage/src/clip-cut.ts';
+import { snapMoments, transcriptForPrompt, type Moment } from '../../../montage/src/clipping.ts';
+import { cropPlan, cutLandscape, cutVertical, downloadUrl, faceCheck, transcribeEpisode } from '../../../montage/src/clip-cut.ts';
 import { CLIP_PRESETS, CLIP_VARIANTS } from '../constants.js';
 import type { ClipStore } from '../clip-store.js';
 import type { MomentPicker } from '../clip-claude.js';
@@ -19,6 +21,12 @@ import type { Handler } from '../types.js';
 export interface ClipExtractDeps {
   clips: ClipStore; montage: MontageStore; pick: MomentPicker; tmpDir: string; log?: (m: string) => void;
   transcribe?: typeof transcribeEpisode;                               // testele dau o transcriere fixă; implicit Whisper
+  faceCheck?: typeof faceCheck;                                         // CC3 QA: testele dau rezultatul; implicit YuNet pe tăietură
+}
+
+/** Hook-urile momentului, câte unul pe variantă (CC4): primul e mereu hook-ul principal, apoi cele diferite de el, fără goluri. */
+export function hooks(m: Moment): string[] {
+  return [m.hook, ...(m.hooks ?? []).map((h) => h.trim()).filter((h) => h && h !== m.hook)];
 }
 
 export function clipExtract(d: ClipExtractDeps): Handler {
@@ -52,13 +60,21 @@ export function clipExtract(d: ClipExtractDeps): Handler {
       for (const [i, m] of moments.entries()) {
         const dur = Math.round((m.end_s - m.start_s) * 1000) / 1000;
         const cut = join(dir, `moment-${i + 1}.mp4`);
-        const headline = preset === 'headline';
-        const plan = headline ? [] : await cropPlan(src, m.start_s, dur, p.width, p.height);   // Headline: imaginea întreagă, fără cadraj
+        let headline = preset === 'headline';
+        let plan = headline ? [] : await cropPlan(src, m.start_s, dur, p.width, p.height);   // Headline: imaginea întreagă, fără cadraj
+        let fallback: string | null = null;                                // CC3: de ce un moment 9:16 a trecut pe Headline
+        if (!headline && plan.some((s) => s.split)) fallback = 'două fețe care nu încap în 9:16';
+        if (!headline && !fallback) {
+          await cutVertical(src, m.start_s, dur, p.width, p.height, plan, cut);
+          const missing = await (d.faceCheck ?? faceCheck)(cut, dur);    // QA pe tăietura finală
+          if (missing) fallback = `${missing} eșantioane fără față întreagă`;
+        }
+        if (fallback) { headline = true; plan = []; log(`clip.extract ${job.id}: moment ${i + 1} trece pe Headline (${fallback})`); }
         if (headline) await cutLandscape(src, m.start_s, dur, CLIP_PRESETS.landscapeHeight, cut);
-        else await cutVertical(src, m.start_s, dur, p.width, p.height, plan, cut);
         if ((await stat(cut)).size > MAX_UPLOAD_BYTES) throw new Error(`moment ${i + 1}: fișierul depășește 50 MB`);
         const scriptId = await d.clips.createScript({
-          kind: 'clipping', source_footage: true, label: CLIPPING.label, title: m.title, caption: m.caption, preset, class: m.class ?? null,
+          kind: 'clipping', source_footage: true, label: CLIPPING.label, title: m.title, caption: m.caption, preset: headline ? 'headline' : preset,
+          class: m.class ?? null, ...(fallback && { framing_fallback: fallback }), hooks: hooks(m),
           ...(headline && { layout: 'letterbox' }), hook: m.hook, headline: m.headline ?? null,
           ...(job.input.cta ? { cta: job.input.cta } : {}),
           source: { url: url ?? null, file: file ?? null, start_s: m.start_s, end_s: m.end_s, rights, job_id: job.id }, why: m.why,
@@ -70,10 +86,12 @@ export function clipExtract(d: ClipExtractDeps): Handler {
         await d.clips.insertAsset({ script_id: scriptId, shot_index: 1, kind: 'video', url: path,
           meta: { source: 'clip.extract', start_s: m.start_s, end_s: m.end_s, crop: plan } });
         const jobs: string[] = [];
-        for (const [variant, style] of Object.entries(headline ? CLIP_PRESETS.headlineVariants : CLIP_VARIANTS)) {
-          jobs.push(await d.clips.enqueue('montage.render', scriptId, { script_id: scriptId, variant, overrides: { subtitle_style: style, sfx: false } }));
+        for (const [k, [variant, style]] of Object.entries(headline ? CLIP_PRESETS.headlineVariants : CLIP_VARIANTS).entries()) {
+          // CC4: fiecare variantă 9:16 are alt hook, deci alt prim cadru; Headline păstrează titlul de sus
+          const overrides = { subtitle_style: style, sfx: false, ...(!headline && k > 0 && hooks(m)[k] ? { hook_text: hooks(m)[k] } : {}) };
+          jobs.push(await d.clips.enqueue('montage.render', scriptId, { script_id: scriptId, variant, overrides }));
         }
-        out.push({ script_id: scriptId, title: m.title, hook: m.hook, start_s: m.start_s, end_s: m.end_s, scenes: plan.length, jobs });
+        out.push({ script_id: scriptId, title: m.title, hook: m.hook, preset: headline ? 'headline' : 'vertical', fallback, start_s: m.start_s, end_s: m.end_s, scenes: plan.length, jobs });
         log(`clip.extract ${job.id}: moment ${i + 1}/${moments.length} „${m.title}” ${m.start_s}–${m.end_s} s, ${plan.length} scene`);
       }
       return { output: { duration_s: p.duration_s, whisper_device: speech.device, proposed: picked.moments.length, moments: out }, costUsd: picked.cost_usd };

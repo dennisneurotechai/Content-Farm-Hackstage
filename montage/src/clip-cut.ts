@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CLIPPING, ENCODE, OUTPUT } from './constants.ts';
 import { py } from './analysis.ts';
-import { cropExpr, cropX, parseSceneCuts, scenes } from './clipping.ts';
+import { cropExpr, cropX, facelessSamples, facesSplit, parseSceneCuts, scenes } from './clipping.ts';
 import type { Face } from './placement.ts';
 import type { Speech } from './speech.ts';
 
@@ -49,14 +49,25 @@ export async function sceneCuts(file: string, start: number, dur: number): Promi
 }
 
 /** Planul de cadraj pe scene: pentru fiecare scenă, x-ul colțului din stânga (fețele găsite cu YuNet în scena aceea). */
-export async function cropPlan(file: string, start: number, dur: number, w: number, h: number): Promise<{ start: number; x: number; faces: number }[]> {
-  const plan: { start: number; x: number; faces: number }[] = [];
+export async function cropPlan(file: string, start: number, dur: number, w: number, h: number): Promise<{ start: number; x: number; faces: number; split: boolean }[]> {
+  const plan: { start: number; x: number; faces: number; split: boolean }[] = [];
   for (const [a, b] of scenes(await sceneCuts(file, start, dur), dur)) {
     let faces: Face[] = [];
     try { faces = (await py<{ faces: Face[] }>('faces', file, start + a, b - a)).faces; } catch { /* fără fețe: centrul */ }
-    plan.push({ start: a, x: cropX(faces, w, h), faces: faces.length });
+    plan.push({ start: a, x: cropX(faces, w, h), faces: faces.length, split: facesSplit(faces, w, h) });   // split: CC3 regula 1
   }
   return plan;
+}
+
+/**
+ * CC3 regula 3, QA pe tăietura 9:16 gata făcută: câte eșantioane (YuNet, numărul vine din analyze.py) n-au nicio față întreagă.
+ * Detectorul căzut întoarce null: atunci nu decidem nimic pe ghicite.
+ */
+export async function faceCheck(file: string, dur: number): Promise<number | null> {
+  try {
+    const r = await py<{ faces: Face[]; samples: number }>('faces', file, 0, dur);
+    return facelessSamples(r.faces, r.samples);
+  } catch { return null; }
 }
 
 /** Taie momentul [start, start+dur] în 9:16 la mărimea de ieșire, cu cadrajul din plan; audio AAC. */

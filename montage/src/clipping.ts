@@ -6,7 +6,7 @@ import type { Face } from './placement.ts';
 import type { Segment, Word } from './speech.ts';
 
 /** Un moment propus de Claude (timpi în episod) și ce ajunge în storyboard. */
-export interface Moment { start_s: number; end_s: number; title: string; hook: string; caption?: string; why?: string;
+export interface Moment { start_s: number; end_s: number; title: string; hook: string; hooks?: string[]; caption?: string; why?: string;
   headline?: string;                                                     // titlul presetului Headline, cu *cuvântul-cheie* între stele
   class?: string }                                                       // amuzant / tensiune / citat / revelație / reacție
 
@@ -85,6 +85,34 @@ export function cropX(faces: Face[], srcW: number, srcH: number): number {
   const centers = [...byT.values()].map((f) => (f.x + f.w / 2) * srcW).sort((a, b) => a - b);
   const cx = centers.length ? centers[Math.floor(centers.length / 2)] : srcW / 2;
   return Math.round(Math.max(0, Math.min(srcW - cw, cx - cw / 2)));
+}
+
+/** Fețele „principale” dintr-un eșantion: cel puțin CLIPPING.mainFaceRatio din lățimea celei mai mari (fără public din fundal). */
+function mainFaces(faces: Face[]): Map<number, Face[]> {
+  const byT = new Map<number, Face[]>();
+  for (const f of faces) byT.set(f.t ?? 0, [...(byT.get(f.t ?? 0) ?? []), f]);
+  for (const [t, fs] of byT) { const big = Math.max(...fs.map((f) => f.w)); byT.set(t, fs.filter((f) => f.w >= big * CLIPPING.mainFaceRatio)); }
+  return byT;
+}
+
+/**
+ * CC3 regula 1: într-un eșantion sunt două fețe principale care nu încap împreună în lățimea 9:16 (de la marginea stângă
+ * a primei la marginea dreaptă a ultimei). Atunci un crop 9:16 ar tăia pe cineva sau ar sta între ei: momentul merge pe Headline.
+ */
+export function facesSplit(faces: Face[], srcW: number, srcH: number): boolean {
+  const cw = Math.min(srcW, Math.round((srcH * 9) / 16));
+  for (const fs of mainFaces(faces).values()) {
+    if (fs.length < 2) continue;
+    const left = Math.min(...fs.map((f) => f.x)) * srcW, right = Math.max(...fs.map((f) => f.x + f.w)) * srcW;
+    if (right - left > cw) return true;
+  }
+  return false;
+}
+
+/** CC3 regula 3 (QA pe tăietura finală): câte eșantioane n-au nicio față întreagă pe lățime (x ≥ 0 și x + w ≤ 1). */
+export function facelessSamples(faces: Face[], samples: number): number {
+  const whole = new Set(faces.filter((f) => f.x >= 0 && f.x + f.w <= 1).map((f) => f.t ?? 0));
+  return Math.max(0, samples - whole.size);
 }
 
 /** Expresia x pentru filtrul crop: cadrajul fiecărei scene, pe rând (t = timpul în bucată). */

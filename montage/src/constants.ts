@@ -175,11 +175,13 @@ export const PY = { python: '.venv/bin/python', script: 'py/analyze.py', languag
  * Clipping din emisiuni (K1): momentele alese au între minS și maxS, cel mult maxMoments, fără suprapuneri.
  * Reîncadrarea 9:16: un singur cadraj fix pe scenă (tăieturile de scenă găsite cu FFmpeg, prag sceneThreshold),
  * centrat pe fața cea mai mare (mediana pe facesPerScene probe); fără față, pe centru. hookS: cât stă hook-ul pe ecran la început.
+ * mainFaceRatio (CC3): o față contează doar dacă are măcar atâta din lățimea celei mai mari din eșantion (publicul din fundal nu);
+ * două fețe principale care nu încap împreună în 9:16 sau o tăietură cu eșantioane fără față întreagă trec momentul pe Headline.
  * transcribeTimeoutMs: transcrierea unui episod întreg (Whisper pe GPU face ~1 h de emisiune în câteva minute).
  */
 export const CLIPPING = {
   minS: 15, maxS: 60, minMoments: 5, maxMoments: 10, sceneThreshold: 0.3, minSceneS: 0.8, hookS: 3.5,
-  maxHeight: 1080, transcribeTimeoutMs: 20 * 60_000, maxPromptChars: 180_000, cutMaxrate: '5M',
+  maxHeight: 1080, transcribeTimeoutMs: 20 * 60_000, maxPromptChars: 180_000, cutMaxrate: '5M', mainFaceRatio: 0.5,
   label: 'Clip ales și montat cu AI',
   styles: ['block', 'word', 'karaoke', 'headline'] as const,
 } as const;

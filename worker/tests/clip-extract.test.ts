@@ -1,6 +1,7 @@
 // Test cap-coadă pentru clip.extract (K1): un „episod” 16:9 generat cu FFmpeg, transcrierea și Claude simulate,
 // tăierea și cadrajul reale. Verifică: momentele potrivite pe cuvinte, fișierul 1080x1920 urcat, scriptul cu storyboard-ul
-// source_footage, cele 3 joburi montage.render (A block, B word, C karaoke), refuzul fără drepturi și folderul temporar șters.
+// source_footage, cele 3 joburi montage.render (headline block, signature word, clean karaoke, fiecare cu hook-ul ei, CC4),
+// trecerea pe Headline la QA-ul de fețe picat (CC3), refuzul fără drepturi și folderul temporar șters.
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -50,10 +51,10 @@ describe('clip.extract', () => {
 
   it('episodul → momente 9:16 urcate, scripturi source_footage, 3 variante pe moment', async () => {
     const f = fakes();
-    const h = clipExtract({ ...f, tmpDir: WORK, log: () => {},
+    const h = clipExtract({ ...f, tmpDir: WORK, log: () => {}, faceCheck: async () => 0,
       transcribe: async () => ({ text: '', segments, device: 'test' }),
       pick: async (t) => { f.calls.prompt = t; return { cost_usd: 0.05, moments: [
-        { start_s: 2.2, end_s: 20, title: 'Primul', hook: 'Uite ce zice', caption: 'Text 1', why: 'amuzant' },
+        { start_s: 2.2, end_s: 20, title: 'Primul', hook: 'Uite ce zice', hooks: ['Uite ce zice', 'Ai crede asta?', ' '], caption: 'Text 1', why: 'amuzant' },
         { start_s: 10, end_s: 30, title: 'Suprapus', hook: 'x', caption: 'x', why: 'x' },
         { start_s: 40.1, end_s: 58, title: 'Al doilea', hook: 'Final', caption: 'Text 2', why: 'citat' },
       ] }; } });
@@ -68,6 +69,8 @@ describe('clip.extract', () => {
     expect(sb.source.rights).toMatch(/Global Records/); expect(sb.shots[0].on_screen_text).toBe('Uite ce zice');
     expect(f.calls.jobs.map((j) => (j.input.overrides as { subtitle_style: string }).subtitle_style)).toEqual(['block', 'word', 'karaoke', 'block', 'word', 'karaoke']);
     expect(f.calls.jobs.every((j) => j.type === 'montage.render')).toBe(true);
+    expect(f.calls.jobs.slice(0, 3).map((j) => [j.input.variant, (j.input.overrides as { hook_text?: string }).hook_text]))
+      .toEqual([['headline', undefined], ['signature', 'Ai crede asta?'], ['clean', undefined]]);   // hook gol: rămâne cel principal
     expect(f.calls.assets.map((a) => a.kind)).toEqual(['video', 'video']);
     const p = await probe(OUT + f.calls.uploads[0].replaceAll('/', '_'));
     expect([p.width, p.height]).toEqual([1080, 1920]);
@@ -83,7 +86,7 @@ describe('clip.extract', () => {
     await h(job({ file: 'uploads/episod.mp4', rights: 'Selly', avoid: [[30, 40]] }));
     const sb = f.calls.scripts[0] as { layout: string; preset: string; class: string; shots: { on_screen_text: string }[] };
     expect([sb.layout, sb.preset, sb.class, sb.shots[0].on_screen_text]).toEqual(['letterbox', 'headline', 'amuzant', 'Am furat *săpunuri*']);
-    expect(f.calls.jobs.map((j) => [j.input.variant, (j.input.overrides as { subtitle_style: string }).subtitle_style])).toEqual([['A', 'headline']]);
+    expect(f.calls.jobs.map((j) => [j.input.variant, (j.input.overrides as { subtitle_style: string }).subtitle_style])).toEqual([['headline', 'headline']]);
     const p = await probe(OUT + f.calls.uploads[0].replaceAll('/', '_'));
     expect([p.width, p.height]).toEqual([1280, 720]);
   }, 120_000);
@@ -98,5 +101,20 @@ describe('clip.extract', () => {
     expect(seen.format).toBe('no context'); expect(seen.avoid).toEqual([[0, 25]]);
     expect((r.output.moments as { title: string }[]).map((m) => m.title)).toEqual(['nou']);
     expect((f.calls.scripts[0] as { format: string }).format).toBe('no context');
+  }, 120_000);
+
+  it('CC3: tăietura 9:16 cu eșantioane fără față întreagă trece pe Headline (16:9), cu motivul în storyboard', async () => {
+    const f = fakes();
+    const h = clipExtract({ ...f, tmpDir: WORK, log: () => {}, faceCheck: async () => 3,
+      transcribe: async () => ({ text: '', segments }),
+      pick: async () => ({ cost_usd: 0, moments: [{ start_s: 2.2, end_s: 20, title: 'T', hook: 'h', hooks: ['h', 'h2', 'h3'], headline: 'Un *titlu*', caption: 'c', why: 'w' }] }) });
+    const r = await h(job({ file: 'uploads/episod.mp4', rights: 'Selly', preset: 'vertical' }));
+    const sb = f.calls.scripts[0] as { preset: string; layout: string; framing_fallback: string; shots: { on_screen_text: string }[] };
+    expect(sb.preset).toBe('headline'); expect(sb.layout).toBe('letterbox'); expect(sb.framing_fallback).toMatch(/3 eșantioane/);
+    expect(sb.shots[0].on_screen_text).toBe('Un *titlu*');
+    expect(f.calls.jobs.map((j) => j.input.variant)).toEqual(['headline']);
+    expect((r.output.moments as { fallback: string }[])[0].fallback).toMatch(/fără față/);
+    const p = await probe(OUT + f.calls.uploads[0].replaceAll('/', '_'));
+    expect(p.width! / p.height!).toBeCloseTo(16 / 9, 1);
   }, 120_000);
 });

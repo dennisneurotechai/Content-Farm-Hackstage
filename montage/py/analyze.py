@@ -85,7 +85,7 @@ def faces(path, start, dur):
             found.append({'t': round(t, 3), 'x': round(float(d[0]) / w, 4), 'y': round(float(d[1]) / h, 4),
                           'w': round(float(d[2]) / w, 4), 'h': round(float(d[3]) / h, 4), 'score': round(float(d[14]), 3)})
     cap.release()
-    return {'faces': found}
+    return {'faces': found, 'samples': FACE_SAMPLES}
 
 
 def main():

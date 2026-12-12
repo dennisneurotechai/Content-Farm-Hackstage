@@ -24,13 +24,13 @@ export const SFX = {
 
 /** Alegerea momentelor din emisiuni (K1): Claude pe transcriere, cu ieșire structurată; prețul Opus 5.5 ca la EDIT_CLAUDE. */
 export const CLIP_CLAUDE = { model: 'claude-opus-5-5', effort: 'medium', maxTokens: 8000, usdPerMTokIn: 4, usdPerMTokOut: 20 } as const;
-/** Variantele fiecărui moment: varianta → stilul subtitrărilor (K1). */
-export const CLIP_VARIANTS = { A: 'block', B: 'word', C: 'karaoke' } as const;
+/** Variantele fiecărui moment 9:16: numele presetului → stilul subtitrărilor (K1, CC4); fiecare cu hook-ul ei (Moment.hooks). */
+export const CLIP_VARIANTS = { headline: 'block', signature: 'word', clean: 'karaoke' } as const;   // CC4: numele = presetul (web/ le afișează)
 /**
  * Preseturile clipping-ului (docs/14-editing-clipping.md): headline (implicit: emisiune cu doi oameni) = tăietura rămâne 16:9
  * (landscapeHeight), montajul o pune pe negru cu titlul sus; vertical = reîncadrare 9:16 pe față, cu variantele CLIP_VARIANTS.
  */
-export const CLIP_PRESETS = { default: 'headline', landscapeHeight: 720, headlineVariants: { A: 'headline' } } as const;
+export const CLIP_PRESETS = { default: 'headline', landscapeHeight: 720, headlineVariants: { headline: 'headline' } } as const;
 
 /**
  * Trendurile (modulul de trend, trends.scan): ce clipuri de pe TikTok o iau în sus, pe o listă urmărită de conturi.

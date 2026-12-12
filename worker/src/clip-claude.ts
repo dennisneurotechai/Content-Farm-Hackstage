@@ -14,12 +14,13 @@ const SCHEMA = {
     moments: {
       type: 'array',
       items: {
-        type: 'object', additionalProperties: false, required: ['start_s', 'end_s', 'title', 'hook', 'headline', 'class', 'caption', 'why'],
+        type: 'object', additionalProperties: false, required: ['start_s', 'end_s', 'title', 'hook', 'hooks', 'headline', 'class', 'caption', 'why'],
         properties: {
           start_s: { type: 'number', description: 'începutul, în secunde, din timpii [..] ai transcrierii' },
           end_s: { type: 'number', description: 'sfârșitul, în secunde' },
           title: { type: 'string', description: 'titlul clipului, scurt' },
           hook: { type: 'string', description: 'textul de pe ecran din primele 3 secunde, maxim 6 cuvinte, fără emoji' },
+          hooks: { type: 'array', items: { type: 'string' }, description: 'exact 3 hook-uri diferite pentru cele 3 variante (Headline, Signature, Clean): unghiuri diferite (întrebare, afirmația-șoc, miza), fiecare maxim 6 cuvinte; primul = hook' },
           headline: { type: 'string', description: 'titlul de sus pe tot clipul (presetul Headline): cea mai tare afirmație din moment, la persoana celui care o spune sau ca citat, 6–12 cuvinte, exact un cuvânt-cheie între *stele*' },
           class: { type: 'string', enum: ['amuzant', 'tensiune', 'citat', 'revelație', 'reacție'] },
           caption: { type: 'string', description: 'textul postării, 1–2 propoziții, fără hashtag-uri inventate' },

@@ -20,7 +20,8 @@ export interface MontageStore {
   upload(path: string, file: string, contentType: string): Promise<void>;
   /** Clipul (script_id, variant): îl găsește sau îl creează; întoarce id-ul. */
   findOrCreateClip(scriptId: string, variant: string): Promise<string>;
-  updateClip(clipId: string, fields: { video_url: string; timeline: Timeline }): Promise<void>;
+  /** ai_label: false la clipping (filmare reală, doar editată, CC4); true la clipurile generate. */
+  updateClip(clipId: string, fields: { video_url: string; timeline: Timeline; ai_label?: boolean }): Promise<void>;
   /** Clipul cu timeline-ul lui (montage.export_xml). */
   getClip(clipId: string): Promise<{ id: string; variant: string; timeline: Timeline | null }>;
 }
@@ -74,7 +75,7 @@ export function supabaseMontageStore(db: SupabaseClient): MontageStore {
     },
     async updateClip(clipId, f) {
       // la fiecare randare clipul revine la draft: trebuie aprobat din nou
-      const { error } = await db.from('clips').update({ video_url: f.video_url, timeline: f.timeline, status: 'draft', ai_label: true }).eq('id', clipId);
+      const { error } = await db.from('clips').update({ video_url: f.video_url, timeline: f.timeline, status: 'draft', ai_label: f.ai_label ?? true }).eq('id', clipId);
       if (error) throw new Error(`clips update: ${error.message}`);
     },
     async getClip(clipId) {

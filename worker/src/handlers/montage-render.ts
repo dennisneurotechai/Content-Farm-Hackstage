@@ -127,7 +127,7 @@ export function montageRender(store: MontageStore, tmpRoot: string, opts: Render
 
       const path = `clips/${clipId}/${variant}.mp4`;
       await store.upload(path, out, 'video/mp4');
-      await store.updateClip(clipId, { video_url: path, timeline });
+      await store.updateClip(clipId, { video_url: path, timeline, ai_label: !sb.source_footage });   // CC4: filmarea reală nu e „generată”
       const items = (k: string) => timeline.tracks.find((t) => t.kind === k)?.items ?? [];
       return {
         output: { clip_id: clipId, variant, video_url: path, duration_s: timeline.duration_s, size_bytes: size,

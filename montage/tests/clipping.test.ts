@@ -2,7 +2,7 @@
 // expresia de crop, filmarea reală în timeline (fără tăieri, hook doar la început, eticheta) și stilurile de subtitrare.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cropExpr, cropX, parseSceneCuts, scenes, snapMoments, transcriptForPrompt, wordsIn } from '../src/clipping.ts';
+import { cropExpr, cropX, parseSceneCuts, scenes, snapMoments, transcriptForPrompt, wordsIn, facelessSamples, facesSplit } from '../src/clipping.ts';
 import { buildTimeline, track } from '../src/timeline.ts';
 import { buildAss } from '../src/ass.ts';
 import { CLIPPING } from '../src/constants.ts';
@@ -76,4 +76,22 @@ test('Headline: 16:9 pe negru, titlul pe tot clipul cu *cuvântul-cheie* în ser
   const args = buildFfmpegArgs(tl, { 'e.mp4': '/x/e.mp4' }, '/x/o.mp4', '/x/s.ass').join(' ');
   assert.match(args, /force_original_aspect_ratio=decrease,pad=1080:1920:\(ow-iw\)\/2:\(oh-ih\)\/2:black/);
   assert.match(args, /fontsdir='[^']*assets\/fonts\/'/);
+});
+
+test('CC3 facesSplit: doi oameni la capetele cadrului 16:9 nu încap în 9:16; doi apropiați da; publicul mic nu contează', () => {
+  const W = 1920, H = 1080;                                                // lățimea 9:16 = 608 px
+  const far = [{ t: 1, x: 0.1, y: 0.3, w: 0.1, h: 0.2 }, { t: 1, x: 0.75, y: 0.3, w: 0.1, h: 0.2 }];
+  const near = [{ t: 1, x: 0.4, y: 0.3, w: 0.08, h: 0.2 }, { t: 1, x: 0.52, y: 0.3, w: 0.08, h: 0.2 }];
+  const crowd = [{ t: 1, x: 0.45, y: 0.3, w: 0.12, h: 0.2 }, { t: 1, x: 0.9, y: 0.1, w: 0.03, h: 0.05 }];
+  assert.equal(facesSplit(far, W, H), true);
+  assert.equal(facesSplit(near, W, H), false);
+  assert.equal(facesSplit(crowd, W, H), false);
+  assert.equal(facesSplit([far[0], { ...far[1], t: 2 }], W, H), false);     // în eșantioane diferite: nu e split
+});
+
+test('CC3 facelessSamples: eșantioanele fără nicio față întreagă pe lățime (tăiată la margine = lipsă)', () => {
+  const faces = [{ t: 1, x: 0.3, y: 0.2, w: 0.3, h: 0.2 }, { t: 1, x: 0.8, y: 0.2, w: 0.3, h: 0.2 },
+    { t: 2, x: -0.1, y: 0.2, w: 0.3, h: 0.2 }, { t: 3, x: 0.2, y: 0.2, w: 0.3, h: 0.2 }];
+  assert.equal(facelessSamples(faces, 8), 6);                              // doar t=1 și t=3 au față întreagă
+  assert.equal(facelessSamples([], 8), 8);
 });
