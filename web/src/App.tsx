@@ -1,55 +1,32 @@
-import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { useAuth } from './lib/auth'
+import Shell from './components/Shell'
+import Login from './pages/Login'
+import BriefNou from './pages/BriefNou'
+import Briefuri from './pages/Briefuri'
+import Clipuri from './pages/Clipuri'
 import Placeholder from './pages/Placeholder'
-import { useConnection } from './lib/useConnection'
 
-const NAV = [
-  { to: '/avatare', label: 'Avatare' },
-  { to: '/briefuri', label: 'Brief-uri' },
-  { to: '/clipuri', label: 'Clipuri' },
-  { to: '/cifre', label: 'Cifre' },
-]
-
-const CONN_LABEL = {
-  'lipsa-config': 'Supabase neconfigurat',
-  verific: 'Se verifică legătura',
-  conectat: 'Conectat la Supabase',
-  eroare: 'Eroare Supabase',
-} as const
-
-const WAIT = 'Ecranul se construiește după aprobarea designului.'
-
+// Toate rutele cer login: RLS deschide datele doar pentru `authenticated`.
 export default function App() {
-  const { state, detail } = useConnection()
+  const { session, loading } = useAuth()
+
+  if (loading) return null
+  if (!session) return <Login />
 
   return (
-    <div className="shell">
-      <header className="topbar">
-        <span className="brand">Content Farm</span>
-        <nav className="nav">
-          {NAV.map((item) => (
-            <NavLink key={item.to} to={item.to} className="nav-pill">
-              {item.label}
-            </NavLink>
-          ))}
-        </nav>
-        <span className={`conn conn-${state}`} title={detail}>
-          <span className="dot" />
-          {CONN_LABEL[state]}
-        </span>
-      </header>
-
-      <main>
-        <Routes>
-          <Route path="/" element={<Navigate to="/clipuri" replace />} />
-          <Route path="/avatare" element={<Placeholder title="Avatare" note={WAIT} />} />
-          <Route path="/briefuri" element={<Placeholder title="Brief-uri" note={WAIT} />} />
-          <Route path="/clipuri" element={<Placeholder title="Clipuri" note={WAIT} />} />
-          <Route path="/cifre" element={<Placeholder title="Cifre" note={WAIT} />} />
-          <Route path="*" element={<Navigate to="/clipuri" replace />} />
-        </Routes>
-      </main>
-
-      <footer className="footer muted">Conținut generat cu AI, etichetat la publicare.</footer>
-    </div>
+    <Routes>
+      <Route element={<Shell />}>
+        <Route index element={<Navigate to="/briefuri" replace />} />
+        <Route path="/briefuri" element={<Briefuri />} />
+        <Route path="/briefuri/nou" element={<BriefNou />} />
+        <Route path="/briefuri/:id" element={<Placeholder title="Storyboard" note="Aprobare pe cadre, cu modelul, rezoluția și costul din route." back={{ to: '/briefuri', label: 'Brief-uri' }} />} />
+        <Route path="/clipuri" element={<Clipuri />} />
+        <Route path="/clipuri/:id" element={<Placeholder title="Clipul" note="Variante, modificare prin text, aprobă sau respinge, export Premiere." back={{ to: '/clipuri', label: 'Clipuri' }} />} />
+        <Route path="/avatare" element={<Placeholder title="Avatare" note="Biblioteca, ghidul pas cu pas, planșele, vocea și acordul." />} />
+        <Route path="/cifre" element={<Placeholder title="Cifre" note="Vizualizări, utilizări ale sunetului, clicuri spre bilet, cost pe clip." />} />
+        <Route path="*" element={<Navigate to="/briefuri" replace />} />
+      </Route>
+    </Routes>
   )
 }
