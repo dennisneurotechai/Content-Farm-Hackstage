@@ -207,3 +207,6 @@ a.tr-source:hover { color: var(--royal); text-decoration: underline; }
 .tr-grow { flex: 1 1 0; }
 .tr-skeleton-sm { height: 180px; border-radius: 24px; }
 .tr-doc-empty { margin-bottom: 32px; }
+
+/* QA 13 dec: „Vezi sursa” are pe telefon zonă de atingere de 44 px (padding vertical, margine negativă care păstrează aspectul) */
+@media (max-width: 720px) { .tr-source { padding: 14px 0; margin: -14px 0; } }

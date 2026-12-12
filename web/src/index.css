@@ -621,3 +621,10 @@ textarea.input { border-radius: var(--r-ctl); }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 .bf-cast-top > .bf-name-row { flex: 1 1 auto; }   /* numele cu bifa ocupă locul liber; alegerea „cât apare” rămâne în dreapta */
+
+/* QA 13 dec: ținte de atingere de cel puțin 44 px pe telefon (logo, firimitura „← Înapoi”), fără să mute aspectul:
+   zona sensibilă crește prin padding, iar marginile negative păstrează locul vizual. */
+@media (max-width: 720px) {
+  .brand { min-width: 44px; min-height: 44px; justify-content: center; }
+  .crumb { min-height: 44px; padding: 10px 8px 10px 0; margin: -10px 0 -2px -2px; }
+}

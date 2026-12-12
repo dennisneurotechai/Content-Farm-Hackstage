@@ -107,7 +107,7 @@ export default function Trenduri() {
   useEffect(() => {
     const sb = supabase
     if (!sb) return
-    const load = () => sb.from('trends').select('*').limit(200).then(({ data }) => {
+    const load = () => sb.from('trends').select('*').order('created_at', { ascending: false }).limit(300).then(({ data }) => {
       const list = ((data as Trend[]) ?? []).sort((a, b) => (b.structure?.score ?? -1) - (a.structure?.score ?? -1))
       setRows(list)
     })
@@ -118,10 +118,12 @@ export default function Trenduri() {
 
   // Doar clipurile din categoriile bifate; sunetele (fără categorie) rămân; rândurile vechi, fără categorie, nu mai apar
   const onCats = new Set(cats.filter((c) => c.on).map((c) => c.id))
-  // Doar ultima scanare, pe fiecare tip (clip / sunet): trendurile vechi, negăsite din nou, nu mai apar (Cristian, 13 dec 00:05)
-  const lastOf = (type: string) => (rows ?? []).filter((t) => (t.structure?.type ?? 'video') === type).map((t) => t.structure?.scanned_at ?? '').sort().pop()
-  const lastScan: Record<string, string | undefined> = { video: lastOf('video'), sound: lastOf('sound') }
-  const fresh = (rows ?? []).filter((t) => { const ty = t.structure?.type ?? 'video'; return !lastScan[ty] || t.structure?.scanned_at === lastScan[ty] })
+  // Doar ultima scanare, pe fiecare tip și categorie (clip / sunet × muzică, comedie...): trendurile vechi, negăsite din nou,
+  // nu mai apar (Cristian, 13 dec 00:05); o categorie lipsă din ultima scanare își păstrează scanarea ei cea mai recentă
+  const keyOf = (t: Trend) => `${t.structure?.type ?? 'video'}|${t.structure?.category ?? ''}`
+  const lastScan: Record<string, string> = {}
+  for (const t of rows ?? []) { const k = keyOf(t), s = t.structure?.scanned_at ?? ''; if (s > (lastScan[k] ?? '')) lastScan[k] = s }
+  const fresh = (rows ?? []).filter((t) => !lastScan[keyOf(t)] || (t.structure?.scanned_at ?? '') === lastScan[keyOf(t)])
   const all = fresh.filter((t) => !cats.length || t.structure?.type === 'sound' || onCats.has(t.structure?.category ?? ''))
   const count = (k: Kind) => all.filter((t) => k === 'all' || kindOf(t) === k).length
   const shown = all.filter((t) => (kind === 'all' || kindOf(t) === kind) && (region === 'all' || t.structure?.region === region)
