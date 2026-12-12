@@ -204,7 +204,7 @@ Plasa de siguranță: video demo înregistrat duminică dimineața; brief-ul din
 ## Funcții noi cerute de Dennis (sâmbătă 15:24)
 
 1. **Avatarul de calitate maximă** (Dennis, `pipeline/`): pachetul standard pe avatar prin Nano Banana Pro (`gemini-3-pro-image`, ElevenLabs): portret de profil 2K, planșa feței 4K, planșa generală 4K, planșa expresiilor 4K, cu toate pozele sursă ca referințe (până la 10). Planșele vechi se șterg automat. Portretul devine poza de profil și referința pentru cadre. ~1,1 $ pe avatar.
-2. **Analiza trendurilor / Internet Intelligence** (Cristian, din 16:55; inițial Dennis + Iulian, manual): devine măsurată automat. Detaliile la „Radarul viral”, mai jos.
+2. **Analiza trendurilor / Internet Intelligence** (Cristian, din 16:55, brief complet în `docs/14-editing-clipping.md`; inițial Dennis + Iulian, manual): devine măsurată automat. Detaliile la „Radarul viral”, mai jos.
 3. **Clipping din emisiuni** (Cristian, lab): link YouTube sau upload → transcriere (Whisper) → Claude alege momentele bune (amuzante, tensionate, citate) → tăiere verticală cu reîncadrare pe vorbitor → subtitrări în mai multe stiluri → variante → aprobare → publicare.
 4. **Scurtmetraj AI** (Dennis): același pipeline, pe scene, cu storyboard lung.
 
@@ -226,6 +226,6 @@ Plasa de siguranță: video demo înregistrat duminică dimineața; brief-ul din
 
 **Reguli:**
 - Tokenul Apify doar în `worker/.env` pe lab, niciodată în repo.
-- La Claude ajung cifrele, durata, descrierea, hashtag-urile, sunetul și transcrierea. Nu trimitem numele contului și nici fețele (regula „fără date personale reale în tool-uri AI”).
-- Nu descărcăm și nu republicăm clipuri străine. Copiem structura, nu conținutul.
+- Claude primește tot (cont, descriere, transcriere, cadre); decizia lui Dennis, 17:00.
+- Clipping facem doar pe conținutul oamenilor implicați, cu acord (canalul lui Selly). Din clipurile altora luăm formatul.
 - Limite oneste, de spus și juriului: din exterior nu se văd watch time-ul și completion rate-ul.
