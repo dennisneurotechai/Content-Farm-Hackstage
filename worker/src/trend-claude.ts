@@ -26,7 +26,7 @@ Pentru fiecare spui:
 - personaj: autorul are mereu cifre mari, clipul merge prin om, nu prin structură (îl notăm, nu îl propunem);
 - format: un cont obișnuit care a depășit mult urmăritorii sau mediana lui; structura și hook-ul se pot refolosi;
 - trend: același sunet, aceeași structură sau aceeași provocare apare la mai mulți creatori din listă, în aceeași săptămână.
-Rețeta e concretă și scurtă, pe secunde. Scrii în română, fără emoji. Nu inventa ce nu reiese din date.`;
+Rețeta e concretă și scurtă, pe secunde. Scrii în română corectă, cu toate diacriticele (ă, â, î, ș, ț), fără emoji. Nu inventa ce nu reiese din date.`;
 
 export function claudeTrendClassifier(apiKey: string): TrendClassifier {
   const client = new Anthropic({ apiKey });
