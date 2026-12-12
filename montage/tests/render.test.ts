@@ -11,7 +11,7 @@ import { buildTimeline, track } from '../src/timeline.ts';
 import { analyzeShotAudio } from '../src/shot-audio.ts';
 import { measure, measureSegments } from '../src/loudness.ts';
 import { probe } from '../src/probe.ts';
-import { render } from '../src/render.ts';
+import { loudnormFilter, render } from '../src/render.ts';
 import { MAX_UPLOAD_BYTES, SOUND } from '../src/constants.ts';
 
 const TMP = fileURLToPath(new URL('../tmp/render-test/', import.meta.url));
@@ -68,7 +68,8 @@ test('sunetul (M2d): -14 LUFS, vârf sub -1 dBTP, niciun cadru sub -30 LUFS; pat
     media, 'm.mp3', 10, { analysis, sfx: { 2: 'sfx.mp3' }, endCard: { src: 'card.mp4', text: 'Ia-ți bilet' } });
   const local: Record<string, string> = { 's1.mp4': `${D}s1.mp4`, 's2.mp4': `${D}s2.mp4`, 's3.mp4': `${D}s3.mp4`,
     'sfx.mp3': `${D}sfx.mp3`, 'm.mp3': `${D}music.mp3`, 'card.mp4': `${D}card.mp4` };
-  await render(tl, local, `${D}out.mp4`, D);
+  const rep = await render(tl, local, `${D}out.mp4`, D);
+  assert.equal(rep.normalization, 'linear');                             // limitatorul ține loudnorm pe câștig constant
 
   const total = await measure(`${D}out.mp4`);
   assert.ok(Math.abs(total.integrated_lufs - SOUND.targetLufs) <= 1, `integrat ${total.integrated_lufs}`);
@@ -76,4 +77,12 @@ test('sunetul (M2d): -14 LUFS, vârf sub -1 dBTP, niciun cadru sub -30 LUFS; pat
   for (const s of await measureSegments(`${D}out.mp4`, track(tl, 'video').filter((v) => !v.card)))
     assert.ok(s.lufs > -30, `cadrul de la ${s.start_s} s: ${s.lufs} LUFS`);
   assert.ok(Math.abs((await probe(`${D}out.mp4`)).duration_s - tl.duration_s) < 0.15);
+});
+
+test('loudnorm: limitator doar când câștigul spre țintă ar urca vârful peste limită', () => {
+  const m = { input_i: '-24', input_tp: '-3', input_lra: '5', input_thresh: '-34', target_offset: '0' };
+  const f = loudnormFilter(m);                                           // +10 dB ar duce vârful la +7: limitat la -11,5 înainte
+  assert.match(f, /^aresample=192000,alimiter=limit=0\.2661:/);
+  assert.match(f, /measured_TP=-11\.50:/);
+  assert.ok(!loudnormFilter({ ...m, input_tp: '-20' }).includes('alimiter'));   // vârful rămâne sub limită: fără limitator
 });

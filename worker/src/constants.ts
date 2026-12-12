@@ -19,5 +19,5 @@ export const SFX = {
   creditsPerSecond: 40,
   usdPerSecond: 0.002,
   minS: 0.5, maxS: 30, marginS: 1, defaultS: 4,
-  pathPrefix: 'sfx',                 // media/scripts/<script_id>/sfx/shot-<n>.mp3
+  pathPrefix: 'sfx',                 // media/scripts/<script_id>/sfx/shot-<n>-<timp>.mp3
 } as const;

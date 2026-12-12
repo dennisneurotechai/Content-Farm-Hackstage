@@ -114,12 +114,23 @@ export function buildFfmpegArgs(tl: Timeline, local: Record<string, string>, out
 /** Ce măsoară loudnorm la prima trecere (print_format=json). */
 export interface LoudnormMeasure { input_i: string; input_tp: string; input_lra: string; input_thresh: string; target_offset: string }
 
-/** Filtrul loudnorm la ținta din SOUND, cu măsurătoarea (trecerea 2) sau fără (trecerea de măsurare). */
+/**
+ * Filtrul loudnorm la ținta din SOUND, cu măsurătoarea (trecerea 2) sau fără (trecerea de măsurare).
+ * Cu măsurătoare: dacă vârfurile mixului, ridicate cu câștigul spre țintă, ar trece de vârful permis, întâi un limitator
+ * le taie exact cât trebuie, la limiterRate (de 4× eșantionarea: prinde și vârfurile dintre eșantioane); așa loudnorm rămâne liniar (un singur câștig pe tot clipul), nu trece pe AGC (dynamic).
+ */
 export function loudnormFilter(m?: LoudnormMeasure): string {
-  const base = `loudnorm=I=${SOUND.targetLufs}:TP=${SOUND.truePeakDb - SOUND.tpMarginDb}:LRA=${SOUND.lra}`;
-  return m ? `${base}:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:` +
-    `measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true:print_format=summary,aresample=${OUTPUT.audioRate}`
-    : `${base}:print_format=json`;
+  const tpTarget = SOUND.truePeakDb - SOUND.tpMarginDb;
+  const base = `loudnorm=I=${SOUND.targetLufs}:TP=${tpTarget}:LRA=${SOUND.lra}`;
+  if (!m) return `${base}:print_format=json`;
+  const gain = SOUND.targetLufs - Number(m.input_i);
+  let tp = Number(m.input_tp), pre = '';
+  if (tp + gain > tpTarget) {
+    tp = tpTarget - gain;                                                // vârful permis înainte de câștig
+    pre = `aresample=${SOUND.limiterRate},alimiter=limit=${Math.max(SOUND.limiterMin, 10 ** (tp / 20)).toFixed(4)}:level=false:attack=${SOUND.limiterAttackMs}:release=${SOUND.limiterReleaseMs},`;
+  }
+  return `${pre}${base}:measured_I=${m.input_i}:measured_TP=${tp.toFixed(2)}:measured_LRA=${m.input_lra}:` +
+    `measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true:print_format=summary,aresample=${OUTPUT.audioRate}`;
 }
 
 /** Ultimul obiect JSON din stderr-ul loudnorm. */
@@ -129,8 +140,11 @@ export function parseLoudnorm(stderr: string): LoudnormMeasure {
   return JSON.parse(j) as LoudnormMeasure;
 }
 
+/** Ce raportează randarea: cum a normalizat loudnorm (linear = câștig constant, dynamic = AGC) și cât s-a coborât pentru vârf. */
+export interface RenderReport { normalization: string; peak_fix_db: number }
+
 /** Randează timeline-ul în outFile (MP4, sunet normalizat); workDir ține fișierele auxiliare (texts.ass, mixul brut). */
-export async function render(tl: Timeline, local: Record<string, string>, outFile: string, workDir: string): Promise<void> {
+export async function render(tl: Timeline, local: Record<string, string>, outFile: string, workDir: string): Promise<RenderReport> {
   const ass = buildAss(tl);
   const assFile = ass ? join(workDir, 'texts.ass') : undefined;
   if (assFile) await writeFile(assFile, ass!, 'utf8');
@@ -138,14 +152,15 @@ export async function render(tl: Timeline, local: Record<string, string>, outFil
   const big = { maxBuffer: 16 * 1024 * 1024 };
   await run('ffmpeg', buildFfmpegArgs(tl, local, raw, assFile), big);                          // 1: imaginea și mixul brut
   const { stderr } = await run('ffmpeg', ['-hide_banner', '-nostats', '-i', raw, '-vn', '-af', loudnormFilter(), '-f', 'null', '-'], big);   // 2: măsurarea
-  await run('ffmpeg', ['-hide_banner', '-y', '-loglevel', 'error', '-i', raw, '-map', '0:v', '-map', '0:a', '-c:v', 'copy',
+  const pass3 = await run('ffmpeg', ['-hide_banner', '-y', '-nostats', '-i', raw, '-map', '0:v', '-map', '0:a', '-c:v', 'copy',
     '-af', loudnormFilter(parseLoudnorm(stderr)), '-c:a', ENCODE.audioCodec, '-b:a', ENCODE.audioBitrate, '-ar', String(OUTPUT.audioRate),
     '-movflags', '+faststart', outFile], big);                                                  // 3: normalizat, imaginea copiată
+  const normalization = (pass3.stderr.match(/Normalization Type:\s+(\w+)/)?.[1] ?? 'necunoscut').toLowerCase();
   // 4: vârful real pe fișierul codat; peste țintă = sunetul din mixul normalizat, coborât cu depășirea
   let down = 0;
   for (let pass = 0; pass < SOUND.tpFixPasses; pass++) {
     const tp = (await measure(outFile)).true_peak_dbtp;
-    if (!(tp > SOUND.truePeakDb)) return;
+    if (!(tp > SOUND.truePeakDb)) return { normalization, peak_fix_db: Math.round(down * 100) / 100 };
     down += tp - SOUND.truePeakDb + SOUND.tpFixExtraDb;
     const fixed = join(workDir, 'fixed.mp4');
     await run('ffmpeg', ['-hide_banner', '-y', '-loglevel', 'error', '-i', raw, '-map', '0:v', '-map', '0:a', '-c:v', 'copy',
@@ -153,4 +168,5 @@ export async function render(tl: Timeline, local: Record<string, string>, outFil
       '-ar', String(OUTPUT.audioRate), '-movflags', '+faststart', fixed], big);
     await rename(fixed, outFile);
   }
+  return { normalization, peak_fix_db: Math.round(down * 100) / 100 };
 }

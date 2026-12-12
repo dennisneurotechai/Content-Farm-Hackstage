@@ -47,6 +47,9 @@ describe('sfx.generate', () => {
     const inserted: number[] = [];
     await sfxGenerate(store([], inserted), ok, 'tmp/sfx-test/')(job({ script_id: 's', shot_index: 2 }));
     expect(inserted).toEqual([2]);
+    const again: number[] = [];                                         // force: refăcut, deși are deja efect
+    await sfxGenerate(store([{ id: 'a', kind: 'sfx', shot_index: 2, url: 'u', created_at: 'x' }], again), ok, 'tmp/sfx-test/')(job({ script_id: 's', shot_index: 2, force: true }));
+    expect(again).toEqual([2]);
     const bad: SfxClient = { async generate() { throw new Error('HTTP 500'); } };
     await expect(sfxGenerate(store([], []), bad, 'tmp/sfx-test/')(job({ script_id: 's' }))).rejects.toThrow(/HTTP 500/);
   });

@@ -1,6 +1,7 @@
 // Efectele sonore ale cadrelor (M3c): din shot.sfx (text) face efectul cu ElevenLabs Sound Effects,
-// îl urcă în media/scripts/<script_id>/sfx/shot-<n>.mp3 și îl scrie în assets (kind 'sfx', shot_index).
-// Idempotent: un cadru care are deja asset sfx nu se mai generează (variantele și editările nu cumpără din nou).
+// îl urcă în media/scripts/<script_id>/sfx/shot-<n>-<timp>.mp3 și îl scrie în assets (kind 'sfx', shot_index).
+// Idempotent: un cadru care are deja asset sfx nu se mai generează (variantele și editările nu cumpără din nou);
+// force = se refac oricum (un efect prost), montajul ia apoi cel mai nou asset al cadrului.
 // Folosit de handlerul sfx.generate și, înainte de montaj, de montage.render (dacă există cheia ELEVENLABS_API_KEY).
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -35,8 +36,8 @@ export const sfxDuration = (shotS?: number) => Math.min(SFX.maxS, Math.max(SFX.m
  * Întoarce câte s-au făcut și costul total; un efect care cade se notează, restul merg mai departe.
  */
 export async function ensureSfx(store: MontageStore, client: SfxClient, scriptId: string, sb: Storyboard, assets: AssetRow[],
-  tmpDir: string, shots?: number[]): Promise<{ created: number[]; costUsd: number; notes: string[] }> {
-  const have = new Set(assets.filter((a) => a.kind === 'sfx' && a.shot_index !== null).map((a) => a.shot_index!));
+  tmpDir: string, shots?: number[], force = false): Promise<{ created: number[]; costUsd: number; notes: string[] }> {
+  const have = force ? new Set<number>() : new Set(assets.filter((a) => a.kind === 'sfx' && a.shot_index !== null).map((a) => a.shot_index!));
   const out = { created: [] as number[], costUsd: 0, notes: [] as string[] };
   for (const shot of sb.shots) {
     const text = shot.sfx?.trim();
@@ -46,7 +47,7 @@ export async function ensureSfx(store: MontageStore, client: SfxClient, scriptId
       const res = await client.generate(text, dur);
       const file = join(tmpDir, `sfx-${shot.index}.mp3`);
       await writeFile(file, res.audio);
-      const path = `scripts/${scriptId}/${SFX.pathPrefix}/shot-${shot.index}.mp3`;
+      const path = `scripts/${scriptId}/${SFX.pathPrefix}/shot-${shot.index}-${Date.now()}.mp3`;   // nume nou la fiecare generare (force nu suprascrie)
       await store.upload(path, file, 'audio/mpeg');
       await store.insertAsset({ script_id: scriptId, shot_index: shot.index, kind: 'sfx', url: path,
         meta: { text, duration_s: dur, model: SFX.model, credits: res.credits, cost_usd: res.costUsd } });

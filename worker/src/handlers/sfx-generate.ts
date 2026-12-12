@@ -1,5 +1,5 @@
-// Handlerul jobului sfx.generate (M3c): input { script_id, shot_index? } → efectele sonore lipsă ale scriptului
-// (sau doar ale cadrului dat), cu ElevenLabs, în assets kind 'sfx'. Costul real intră în jobs.cost_usd.
+// Handlerul jobului sfx.generate (M3c): input { script_id, shot_index?, force? } → efectele sonore lipsă ale scriptului
+// (sau doar ale cadrului dat; force: true = refăcute chiar dacă există), cu ElevenLabs, în assets kind 'sfx'. Costul real intră în jobs.cost_usd.
 // Cine îl cere: pipeline/ după storyboard (vezi docs/DECISIONS.md); montage.render face oricum ce lipsește.
 import { mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -16,7 +16,7 @@ export function sfxGenerate(store: MontageStore, client: SfxClient, tmpRoot: str
     await mkdir(dir, { recursive: true });
     try {
       const [sb, assets] = await Promise.all([store.getStoryboard(scriptId), store.listAssets(scriptId)]);
-      const r = await ensureSfx(store, client, scriptId, sb, assets, dir, shot === undefined ? undefined : [shot]);
+      const r = await ensureSfx(store, client, scriptId, sb, assets, dir, shot === undefined ? undefined : [shot], job.input.force === true);
       if (r.notes.length && !r.created.length) throw new Error(r.notes.join('; '));   // n-a mers nimic: reîncercare
       return { output: { script_id: scriptId, created: r.created, notes: r.notes }, costUsd: r.costUsd };
     } finally {

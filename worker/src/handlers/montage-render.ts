@@ -119,7 +119,7 @@ export function montageRender(store: MontageStore, tmpRoot: string, opts: Render
       const timeline = buildTimeline(sb, media, musicSrc, musicInfo, extras);
       if (Object.keys(overrides).length) timeline.overrides = { ...overrides };
       const out = join(dir, 'out.mp4');
-      await render(timeline, local, out, dir);
+      const report = await render(timeline, local, out, dir);
       const size = (await stat(out)).size;
       if (size > MAX_UPLOAD_BYTES) throw new Error(`clipul are ${(size / 1048576).toFixed(1)} MB, peste limita de 50 MB`);
 
@@ -132,7 +132,7 @@ export function montageRender(store: MontageStore, tmpRoot: string, opts: Render
       return {
         output: { clip_id: clipId, variant, video_url: path, duration_s: timeline.duration_s, size_bytes: size,
           shots: items('video').filter((v) => !v.card).length, music: !!musicSrc, end_card: !!extras.endCard, sfx: Object.keys(sfx).map(Number),
-          lufs: loud.integrated_lufs, true_peak_db: loud.true_peak_dbtp, subtitles: items('subtitles').length, notes,
+          lufs: loud.integrated_lufs, true_peak_db: loud.true_peak_dbtp, ...report, subtitles: items('subtitles').length, notes,
           ...(musicInfo && { bpm: musicInfo.bpm ?? null, drop_s: musicInfo.drop_s ?? null, music_in_s: items('music')[0]?.in_s ?? null }) },
         costUsd: sfxCost,                                                // doar efectele sonore noi; FFmpeg și analizele rulează pe lab
       };

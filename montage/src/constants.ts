@@ -86,20 +86,21 @@ export const EDIT_SHORTER_RATIO = 0.75;
 export const SOUND = {
   targetLufs: -14, truePeakDb: -1, lra: 11,
   tpMarginDb: 0.5,                 // loudnorm țintește vârful cu atât sub truePeakDb; codarea AAC îl mai poate urca
+  limiterMin: 0.0625, limiterAttackMs: 5, limiterReleaseMs: 50, limiterRate: 192000,   // limitatorul dinaintea loudnorm (0.0625 = minimul alimiter, -24 dB)
   tpFixPasses: 2, tpFixExtraDb: 0.2,   // dacă fișierul final are vârful peste truePeakDb: sunetul recodat mai încet cu depășirea + extra
   shotTargetLufs: -18, maxShotGainDb: 12,
   compressor: 'acompressor=threshold=-20dB:ratio=3:attack=5:release=120:makeup=2',
-  bedGainDb: -6, bedFadeS: 0.05, roomWindowS: 1, roomHopS: 0.1, silenceDb: -65, rate: 16000,
+  bedGainDb: -3, bedFadeS: 0.05, roomWindowS: 1, roomHopS: 0.1, silenceDb: -65, rate: 16000,
   duck: 'sidechaincompress=threshold=0.02:ratio=8:attack=15:release=350',
 } as const;
 
 /**
- * Subtitrările pe vorbire (M2e): o replică pe eveniment, cel mult maxLines rânduri de cel mult charsPerLine caractere
- * (la mărimea stilului subtitles). Replicile mai scurte de minEventS pe axa clipului se sar.
+ * Subtitrările pe vorbire (M2e): o replică pe eveniment, cel mult maxLines rânduri (câte caractere încap pe rând se calculează
+ * în speech.ts din mărimea stilului subtitles și CHAR_WIDTH). Replicile mai scurte de minEventS pe axa clipului se sar.
  * Vorbirea nu se taie: începutul static (headSkipS) se sare doar până la speechLeadS înainte de primul cuvânt, iar finalul cadrului
  * se lungește până la ultimul cuvânt + speechTailS, cu cel mult maxExtendS în plus față de storyboard.
  */
-export const SUBS = { maxLines: 2, charsPerLine: 24, minEventS: 0.25, speechLeadS: 0.05, speechTailS: 0.15, maxExtendS: 1.5 } as const;
+export const SUBS = { maxLines: 2, minEventS: 0.25, speechLeadS: 0.05, speechTailS: 0.15, maxExtendS: 1.5 } as const;
 
 /**
  * Locurile posibile pentru textul pe ecran (M2f), în ordinea preferinței: align ASS (8 = sus, 2 = jos, 5 = centru) și marginea verticală.

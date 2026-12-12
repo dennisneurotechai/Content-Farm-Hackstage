@@ -52,7 +52,7 @@ Fișierele (poze, video, audio) stau în Supabase Storage, în bucket-ul `media`
 
 ### Efectele sonore (`sfx.generate`)
 
-- **Jobul:** `insert into jobs (type, input, script_id) values ('sfx.generate', '{"script_id": "<id>"}', '<id>')`, opțional cu `"shot_index": 3`. Din `storyboard.shots[].sfx` (text) face efectul cu ElevenLabs Sound Effects (`eleven_text_to_sound_v3`, durata cadrului + 1 s). Îl urcă în `media/scripts/<id>/sfx/shot-<n>.mp3` și îl scrie în `assets` (`kind = 'sfx'`, `shot_index`, `meta` cu textul, creditele și costul). Costul intră în `jobs.cost_usd`.
+- **Jobul:** `insert into jobs (type, input, script_id) values ('sfx.generate', '{"script_id": "<id>"}', '<id>')`, opțional cu `"shot_index": 3` și `"force": true` (refăcut chiar dacă există; montajul ia cel mai nou). Din `storyboard.shots[].sfx` (text) face efectul cu ElevenLabs Sound Effects (`eleven_text_to_sound_v3`, durata cadrului + 1 s). Îl urcă în `media/scripts/<id>/sfx/shot-<n>-<timp>.mp3` și îl scrie în `assets` (`kind = 'sfx'`, `shot_index`, `meta` cu textul, creditele și costul). Costul intră în `jobs.cost_usd`.
 - **Idempotent:** un cadru care are deja asset `sfx` nu se mai generează. `montage.render` face oricum, înainte de montaj, efectele care lipsesc, deci jobul separat e opțional (ca efectele să fie gata mai devreme).
 - **Cheia:** `ELEVENLABS_API_KEY` în `worker/.env` pe lab. Fără ea, `sfx.generate` așteaptă în coadă, iar montajul merge fără efecte noi.
 
@@ -121,7 +121,7 @@ O listă de piste (video, voce, efecte, muzică, subtitrări), fiecare cu bucă�
   - pe textul pe ecran: `place` (`top`, `high`, `lower`, `center`), ales ca să nu acopere fețe;
   - pista `sfx`: efectul sonor al cadrului (`src`, `start_s`, `duration_s`, `gain_db`).
 - **Subtitrările (M2e)** urmează vorbirea reală: o replică pe eveniment, cel mult 2 rânduri, la momentul ei. Replicile din storyboard nerostite nu mai apar. Începutul static se sare doar până la prima vorbă, iar cadrul se lungește (cel mult +1,5 s, cât are fișierul) ca ultima vorbă să nu fie tăiată.
-- **Sunetul (M2d):** vocea fiecărui cadru adusă spre -18 LUFS și comprimată; patul de ambient sub imagine (se oprește înainte de liniștea unui smash, continuă sub card); efectele sub voce; muzica scade sub replici (ducking). Mixul se normalizează în două treceri la -14 LUFS, iar vârful real se verifică pe fișierul codat (≤ -1 dBTP). Cifrele ies în `jobs.output.lufs` și `true_peak_db`; pe orice clip: `cd worker && npm run -s measure -- <clip_id>`.
+- **Sunetul (M2d):** vocea fiecărui cadru adusă spre -18 LUFS și comprimată; patul de ambient sub imagine (se oprește înainte de liniștea unui smash, continuă sub card); efectele sub voce; muzica scade sub replici (ducking). Mixul se normalizează în două treceri la -14 LUFS, liniar (un singur câștig; un limitator la 192 kHz taie înainte doar vârfurile care l-ar împiedica), iar vârful real se verifică pe fișierul codat (≤ -1 dBTP). `jobs.output.normalization` spune `linear` sau `dynamic`. Cifrele ies în `jobs.output.lufs` și `true_peak_db`; pe orice clip: `cd worker && npm run -s measure -- <clip_id>`.
 - **Cardul final (M2g):** 1,2 s după ultimul cadru, cu `storyboard.cta.text` în centru, pe primul cadru estompat (bucla). Fișierul e în `media/clips/<clip_id>/<variant>-card.mp4`. Eticheta AI o pune montajul o singură dată, în colț; dacă textul generat o conține, montajul o scoate.
 
 ### Montajul (`montage.render`): ce primește și ce scoate

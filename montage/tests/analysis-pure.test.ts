@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { burntFrames, cleanRange } from '../src/burn.ts';
 import { placeText, band, textHeight } from '../src/placement.ts';
-import { noOverlap, speechEvents, splitSegment, spokenIn, speechSpan, type Speech } from '../src/speech.ts';
+import { charsPerLine, maxChars, noOverlap, speechEvents, splitSegment, spokenIn, speechSpan, type Speech } from '../src/speech.ts';
 import { roomTone } from '../src/shot-audio.ts';
 import { SUBS } from '../src/constants.ts';
 
@@ -49,7 +49,9 @@ test('subtitrări: replicile lungi se rup în cel mult 2 rânduri, suprapunerile
   const words = 'Și tu ce ai acolo acum în noaptea asta lungă de vară la mare cu toți'.split(' ').map((w, i) => ({ w, s: i * 0.3, e: i * 0.3 + 0.25 }));
   const parts = splitSegment({ text: words.map((w) => w.w).join(' '), s: 0, e: 5, words });
   assert.ok(parts.length >= 2);
-  for (const p of parts) assert.ok(p.text.length <= SUBS.maxLines * SUBS.charsPerLine, p.text);
+  for (const p of parts) assert.ok(p.text.length <= maxChars, p.text);
+  assert.equal(charsPerLine, 22);                                         // 900 px utili / (72 × 0,56)
+  assert.equal(maxChars, SUBS.maxLines * 22);
   assert.equal(parts.map((p) => p.text).join(' '), words.map((w) => w.w).join(' '));
   const n = noOverlap([{ text: 'b', start_s: 1, end_s: 2 }, { text: 'a', start_s: 0, end_s: 1.5 }]);
   assert.deepEqual(n, [{ text: 'a', start_s: 0, end_s: 1 }, { text: 'b', start_s: 1, end_s: 2 }]);

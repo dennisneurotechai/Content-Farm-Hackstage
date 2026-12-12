@@ -122,7 +122,8 @@ describe('montage.render: efecte sonore, card final, analize (M2d–M2g, M3c)', 
     const { client, asked } = gen();
     const r = await montageRender(store, WORK, { sfx: client })(job({ script_id: 's1' }));
     expect(asked).toEqual(['neon care bâzâie:2.5']);                    // cadrul 2 avea deja efect: nu se mai cumpără
-    expect(calls.inserted.map((x) => [x.shot_index, x.kind, x.url])).toEqual([[1, 'sfx', 'scripts/s1/sfx/shot-1.mp3']]);
+    expect(calls.inserted.map((x) => [x.shot_index, x.kind])).toEqual([[1, 'sfx']]);
+    expect(calls.inserted[0].url).toMatch(/^scripts\/s1\/sfx\/shot-1-\d+\.mp3$/);
     expect(r.costUsd).toBeCloseTo(0.005);
     expect(r.output.sfx).toEqual([1, 2]);
     expect(r.output.end_card).toBe(true);

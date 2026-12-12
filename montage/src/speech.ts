@@ -1,7 +1,7 @@
 // Subtitrările pe vorbirea reală (M2e): din transcrierea unui cadru (py/analyze.py transcribe, timpi în fișierul sursă)
 // face evenimente de subtitrare pe axa clipului, o replică pe eveniment, cel mult SUBS.maxLines rânduri.
 // Funcții pure; folosite de buildTimeline.
-import { SUBS } from './constants.ts';
+import { CHAR_WIDTH, OUTPUT, SUBS, TEXT_STYLES } from './constants.ts';
 
 /** Un cuvânt și o replică (segment Whisper), cu timpii în fișierul sursă al cadrului. */
 export interface Word { w: string; s: number; e: number }
@@ -13,7 +13,10 @@ export interface Speech { text: string; segments: Segment[] }
 export interface SubEvent { text: string; start_s: number; end_s: number }
 
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
-const maxChars = SUBS.maxLines * SUBS.charsPerLine;
+/** Câte caractere încap pe un rând de subtitrare, la lățimea utilă și mărimea fontului (estimare cu CHAR_WIDTH). */
+export const charsPerLine = Math.floor((OUTPUT.width - 2 * TEXT_STYLES.subtitles.marginH) / (TEXT_STYLES.subtitles.size * CHAR_WIDTH));
+/** Cel mult atâtea caractere într-un eveniment de subtitrare. */
+export const maxChars = SUBS.maxLines * charsPerLine;
 
 /** Împarte o replică lungă în bucăți de cel mult maxChars, după cuvinte, cu timpii cuvintelor. */
 export function splitSegment(seg: Segment): Segment[] {
