@@ -2,12 +2,15 @@
 // Bucla: rulează joburi cât există, doarme POLL_MS când coada e goală,
 // readuce joburile abandonate la fiecare STALE_MINUTES, se oprește curat la SIGTERM/SIGINT.
 import { loadConfig } from './config.js';
-import { supabaseQueue } from './queue.js';
+import { supabaseClient, supabaseQueue } from './queue.js';
 import { runOnce } from './runner.js';
-import { handlers } from './handlers/index.js';
+import { createHandlers } from './handlers/index.js';
+import { supabaseMontageStore } from './montage-store.js';
 
 const cfg = loadConfig();
-const queue = supabaseQueue(cfg.supabaseUrl, cfg.serviceRoleKey);
+const db = supabaseClient(cfg.supabaseUrl, cfg.serviceRoleKey);
+const queue = supabaseQueue(db);
+const handlers = createHandlers({ montage: supabaseMontageStore(db), tmpDir: cfg.tmpDir });
 let stopping = false;
 
 // Oprire curată: termină jobul curent, apoi iese (systemd trimite SIGTERM)

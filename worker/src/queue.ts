@@ -18,9 +18,12 @@ export interface Queue {
   requeueStale(minutes: number): Promise<number>;
 }
 
+/** Clientul Supabase al workerului, cu cheia service_role (trece peste RLS). */
+export const supabaseClient = (url: string, serviceRoleKey: string): SupabaseClient =>
+  createClient(url, serviceRoleKey, { auth: { persistSession: false } });
+
 /** Coada reală, prin PostgREST (rpc). Cheia service_role e necesară: funcțiile nu sunt date lui anon. */
-export function supabaseQueue(url: string, serviceRoleKey: string): Queue {
-  const db: SupabaseClient = createClient(url, serviceRoleKey, { auth: { persistSession: false } });
+export function supabaseQueue(db: SupabaseClient): Queue {
   return {
     async claim(workerId, types) {
       // claim_job ia atomic (FOR UPDATE SKIP LOCKED) cel mai vechi job queued dintre tipurile cerute

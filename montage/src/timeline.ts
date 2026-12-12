@@ -46,7 +46,7 @@ export function buildTimeline(sb: Storyboard, media: ShotMedia[], musicSrc?: str
   for (const shot of order) {
     const m = byShot.get(shot.index);
     if (!m) continue;                                                    // cadru fără video: sărit
-    const want = 'duration_s' in shot && shot.duration_s ? shot.duration_s : m.duration_s;
+    const want = (shot as { duration_s?: number }).duration_s || m.duration_s;   // fără durată în storyboard: tot fișierul
     const d = r3(Math.min(m.duration_s, want));
     shotStart.set(shot.index, t);
     video.push({ src: m.src, start_s: r3(t), in_s: 0, duration_s: d, shot_index: shot.index, audio: m.has_audio });

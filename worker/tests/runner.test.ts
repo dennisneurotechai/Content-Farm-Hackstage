@@ -1,7 +1,8 @@
 // Teste pentru runOnce (src/runner.ts) cu o coadă în memorie, fără Supabase.
 import { describe, expect, it } from 'vitest';
 import { runOnce } from '../src/runner.js';
-import { handlers } from '../src/handlers/index.js';
+import { createHandlers } from '../src/handlers/index.js';
+import type { MontageStore } from '../src/montage-store.js';
 import type { Finish, Queue } from '../src/queue.js';
 import type { Job } from '../src/types.js';
 
@@ -21,6 +22,7 @@ function fakeQueue(jobs: Partial<Job>[]) {
   return { q, finished, asked };
 }
 const quiet = () => {};
+const handlers = createHandlers({ montage: {} as MontageStore, tmpDir: '/nu-se-foloseste' });
 
 describe('runOnce', () => {
   it('coadă goală → idle', async () => {

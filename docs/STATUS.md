@@ -13,6 +13,7 @@ Format pentru jurnal: `- Sâm 11:42 · Cristian · ce s-a schimbat · ce înseam
 
 ## Jurnal
 
+- Sâm 12:05 · Cristian · handlerul `montage.render` în worker: ia cel mai nou video pe cadru din `assets`, muzica, randează, urcă în `media/clips/<clip_id>/<variant>.mp4`, scrie `clips` (o reluare actualizează același clip); teste: worker 12/12, montage 8/8 · Dennis: pune jobul ca în `docs/02-plan.md` și clipul iese singur; Răzvan: clipul apare în `clips` ca `draft` de la începutul montajului, cu `video_url` la final
 - Sâm 11:50 · Cristian · `montage/`: timeline din storyboard + cadre, randare FFmpeg 1080×1920 30 fps (cadre de orice rezoluție/fps, cu sau fără sunet, muzică în buclă, eticheta AI în colț); 8 teste, inclusiv o randare reală · urmează handlerul `montage.render` în worker
 - Sâm 11:35 · Cristian · formatul `clips.timeline` (versiunea 1) și contractul jobului `montage.render` în `docs/02-plan.md` · **Dennis:** `pipeline/` pune `montage.render` cu `{script_id, variant}` după ultimul cadru video din `assets` (confirmă-mi pe grup); video-urile în `assets` cu `kind='video'`, `shot_index`, `url` = calea din `media`; pentru drop, `storyboard.music.drop_s`. **Răzvan:** clipul apare în `clips` cu `video_url` (cale în `media`, public: `<SUPABASE_URL>/storage/v1/object/public/media/<cale>`)
 - Sâm 11:14 · Dennis · verdictul testului video: Seedance 2.5 pentru dialog, Kling 4 pentru cadre simple, Veo pentru ciorne; secretul `content-farm-supabase` creat în Modal · următorul pas: `modal deploy engine/app.py` de pe MacBook

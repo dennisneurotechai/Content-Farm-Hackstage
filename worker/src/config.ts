@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+
 // Configurația workerului, citită o singură dată din mediu (worker/.env pe lab).
 // Singurul loc cu valorile implicite; restul codului primește obiectul Config.
 
@@ -8,10 +10,14 @@ export interface Config {
   pollMs: number;                               // pauza când coada e goală
   staleMinutes: number;                         // după cât timp un job running e considerat abandonat
   retrySeconds: number;                         // amânarea reîncercării după eșec
+  tmpDir: string;                               // fișierele temporare ale joburilor (worker/tmp/, în .gitignore)
 }
 
 /** Valorile implicite pentru câmpurile opționale. */
-export const DEFAULTS = { workerId: 'lab-1', pollMs: 2000, staleMinutes: 15, retrySeconds: 30 } as const;
+export const DEFAULTS = {
+  workerId: 'lab-1', pollMs: 2000, staleMinutes: 15, retrySeconds: 30,
+  tmpDir: fileURLToPath(new URL('../tmp/', import.meta.url)),   // worker/tmp/
+} as const;
 
 /** Citește un număr întreg pozitiv din mediu sau întoarce valoarea implicită. */
 function positiveInt(env: NodeJS.ProcessEnv, name: string, fallback: number): number {
@@ -33,5 +39,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     pollMs: positiveInt(env, 'POLL_MS', DEFAULTS.pollMs),
     staleMinutes: positiveInt(env, 'STALE_MINUTES', DEFAULTS.staleMinutes),
     retrySeconds: positiveInt(env, 'RETRY_SECONDS', DEFAULTS.retrySeconds),
+    tmpDir: env.TMP_DIR || DEFAULTS.tmpDir,
   };
 }
