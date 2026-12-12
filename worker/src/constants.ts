@@ -45,7 +45,10 @@ export const TRENDS = {
   vphLow: 100, vphHigh: 100_000, outperfFull: 3, engagementFull: 0.15, shareFull: 0.05,
   weights: { velocity: 40, outperf: 30, engagement: 15, share: 15 },
   settingsKey: 'trend_accounts', hashtagsKey: 'trend_hashtags', searchesKey: 'trend_searches',
-  categoriesKey: 'trend_categories',                // categoriile bifate (trend-categories.ts); când există, înlocuiesc cele trei chei de mai sus
+  categoriesKey: 'trend_categories',
+  // Clipurile din căutări (Cristian, 13 dec 00:05: „cel mai bun trend” era un cont rusesc cu 607 urmăritori): sub minFollowers nu intră deloc,
+  // iar reperul „normal” e cel puțin followersFloor, ca un cont mic să nu ia punctajul maxim la depășire doar pentru că e mic
+  minFollowers: 5000, followersFloor: 20_000,                // categoriile bifate (trend-categories.ts); când există, înlocuiesc cele trei chei de mai sus
   apifyActor: 'clockworks~tiktok-scraper', apifyPerQuery: 15, apifyTimeoutS: 240, apifyDays: 7, ytDlp: '../montage/.venv/bin/yt-dlp', timeoutMs: 120_000,
   coverBackfill: 60, coverTimeoutMs: 30_000,   // copertele lipsă completate la fiecare scanare (cel mult atâtea), cu yt-dlp pe clipul TikTok
 } as const;

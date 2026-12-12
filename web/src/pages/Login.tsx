@@ -1,16 +1,21 @@
 import { useState, type FormEvent } from 'react'
 import Logo from '../components/Logo'
 import { supabase } from '../lib/supabase'
+import '../styles/sistem.css'
+
+// Ecranul de intrare (ruta /login, grupul „Sistem”): un card centrat cu logoul, titlul, Email + Parola și mesajul de eroare.
+// Intrarea e cu parolă (signInWithPassword) sau cu link pe email (signInWithOtp, fără conturi noi). Înscrierile publice sunt oprite.
+// Etichetele „Email”, „Parola” și butonul „Intră” le folosesc testele automate (worker/tmp/shot.mjs): nu se redenumesc.
 
 type Msg = { kind: 'error' | 'ok'; text: string } | null
 
-// Login echipă: email + parolă sau link pe email. Înscrierile publice sunt oprite în Supabase.
 export default function Login() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<Msg>(null)
 
+  // Intrarea cu parolă (neschimbată); mesajul de eroare fără detalii tehnice.
   async function withPassword(e: FormEvent) {
     e.preventDefault()
     if (!supabase) return
@@ -21,6 +26,7 @@ export default function Login() {
     if (error) setMsg({ kind: 'error', text: /invalid/i.test(error.message) ? 'Emailul sau parola nu se potrivesc.' : 'Nu am putut intra. Încearcă din nou.' })
   }
 
+  // Linkul pe email (neschimbat): doar pentru conturi existente.
   async function withLink() {
     if (!supabase) return
     if (!email.trim()) {
@@ -38,36 +44,41 @@ export default function Login() {
   }
 
   return (
-    <div className="login fade-in">
-      <div className="login-box">
-        <div className="login-head">
-          <Logo size={56} label="Content Farm" />
-          <div style={{ fontSize: 17, fontWeight: 600 }}>Content Farm</div>
-          <h1 style={{ fontSize: 34, margin: '8px 0 0' }}>Intră în cont</h1>
-          <p className="muted" style={{ fontSize: 16 }}>Doar pentru echipă. Conturile le face administratorul.</p>
-        </div>
+    <main className="sys-login fade-in">
+      <div className="sys-login-box">
+        <section className="card sys-login-card" aria-labelledby="login-title">
+          <header className="sys-login-head">
+            <Logo size={56} label="Content Farm" />
+            <h1 id="login-title">Intră în Content Farm</h1>
+            <p>Doar pentru echipă. Conturile le face administratorul.</p>
+          </header>
 
-        {!supabase ? (
-          <div className="card alert alert-error" style={{ width: '100%' }}>
-            Supabase nu e configurat: lipsesc VITE_SUPABASE_URL și VITE_SUPABASE_ANON_KEY în web/.env.local.
-          </div>
-        ) : (
-          <form className="card login-form" onSubmit={withPassword}>
-            <div>
-              <label className="label" htmlFor="email" style={{ fontSize: 14 }}>Email</label>
-              <input id="email" className="input" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nume@echipa.test" />
+          {!supabase ? (
+            /* Lipsește configurarea locală: mesajul e pentru cine pornește aplicația. */
+            <div className="alert alert-error sys-config" role="alert">
+              Aplicația nu e legată de baza de date. Lipsesc <code>VITE_SUPABASE_URL</code> și <code>VITE_SUPABASE_ANON_KEY</code> în <code>web/.env.local</code>.
             </div>
-            <div>
-              <label className="label" htmlFor="pass" style={{ fontSize: 14 }}>Parola</label>
-              <input id="pass" className="input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Parola" />
-            </div>
-            {msg && <div className={`alert ${msg.kind === 'error' ? 'alert-error' : 'alert-ok'}`}>{msg.text}</div>}
-            <button type="submit" className="btn btn-primary" disabled={busy || !email || !password}>Intră</button>
-            <button type="button" className="btn btn-secondary" disabled={busy} onClick={withLink} style={{ fontSize: 15 }}>Trimite-mi un link pe email</button>
-          </form>
-        )}
-        <p className="muted small" style={{ textAlign: 'center', fontSize: 12 }}>Înscrierile publice sunt oprite. Datele din aplicație sunt fictive.</p>
+          ) : (
+            <form className="sys-login-form" onSubmit={withPassword}>
+              <div className="sys-field">
+                <label className="label" htmlFor="email">Email</label>
+                <input id="email" className="input" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nume@echipa.test" />
+              </div>
+              <div className="sys-field">
+                <label className="label" htmlFor="pass">Parola</label>
+                <input id="pass" className="input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Parola" />
+              </div>
+              {/* Mesajul: anunțat de cititoarele de ecran (role=alert la eroare, status la succes). */}
+              {msg && <div className={`alert ${msg.kind === 'error' ? 'alert-error' : 'alert-ok'}`} role={msg.kind === 'error' ? 'alert' : 'status'}>{msg.text}</div>}
+              <div className="sys-login-actions">
+                <button type="submit" className="btn btn-primary" disabled={busy || !email || !password}>Intră</button>
+                <button type="button" className="btn btn-secondary" disabled={busy} onClick={withLink}>Trimite-mi un link pe email</button>
+              </div>
+            </form>
+          )}
+        </section>
+        <p className="sys-login-foot">Înscrierile publice sunt oprite. Datele din aplicație sunt fictive.</p>
       </div>
-    </div>
+    </main>
   )
 }

@@ -60,8 +60,9 @@ export function trendsScan(d: TrendScanDeps): Handler {
     if (d.apify && queries.length) {
       try {
         const found = await (d.apify.search ?? apifySearch)(d.apify.token, queries);
-        const byId = new Map(found.map((e) => [e.id, e]));                // același clip din două căutări: o dată
-        const v = scoreAccount([...byId.values()], nowS, (e) => e.followers ?? 0);   // reperul: urmăritorii autorului
+        // același clip din două căutări: o dată; conturile sub TRENDS.minFollowers nu sunt un semnal pentru agenție
+        const byId = new Map(found.filter((e) => (e.followers ?? 0) >= TRENDS.minFollowers).map((e) => [e.id, e]));
+        const v = scoreAccount([...byId.values()], nowS, (e) => Math.max(e.followers ?? 0, TRENDS.followersFloor));   // reperul: urmăritorii autorului, cu prag minim
         for (const x of v) perSource[x.source ?? '?'] = (perSource[x.source ?? '?'] ?? 0) + 1;
         const seen = new Set(videos.map((x) => x.id));
         videos.push(...v.filter((x) => !seen.has(x.id)));

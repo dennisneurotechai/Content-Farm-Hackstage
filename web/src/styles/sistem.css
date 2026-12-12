@@ -1,0 +1,135 @@
+/* Grupul „Sistem” (docs/17-interfata.md, regula 6): stilurile paginilor Joburi, Job (detaliul unui pas), Setări și Login.
+   Importat din web/src/pages/{Joburi,Job,Setari,Login}.tsx. Folosește doar tokenii din index.css; fără !important.
+   Prefixul `sys-` ține clasele departe de ale celorlalte grupuri. */
+
+/* ───── Joburi: tabelul pe desktop, rândurile compacte pe telefon ───── */
+.sys-table-card { padding: 8px 8px 0; overflow: hidden; }
+.sys-table { font-variant-numeric: tabular-nums; table-layout: fixed; }
+/* Lățimile coloanelor: pasul ia restul, celelalte au loc fix ca să rămână aliniate între pagini. */
+.sys-table col.c-model { width: 17%; }
+.sys-table col.c-status { width: 120px; }
+.sys-table col.c-tries { width: 96px; }
+.sys-table col.c-dur { width: 88px; }
+.sys-table col.c-cost { width: 88px; }
+.sys-table col.c-when { width: 132px; }
+.sys-table tbody tr { transition: background 0.15s; }
+@media (hover: hover) { .sys-table tbody tr:hover { background: rgba(7, 11, 30, 0.025); } }
+.sys-table tbody th, .sys-table td { padding-top: 14px; padding-bottom: 14px; }
+/* Pasul: titlul lucrului și, dedesubt, acțiunea; tot rândul e legătura spre detaliu. */
+.sys-step { display: block; min-width: 0; color: inherit; text-decoration: none; }
+.sys-step-title { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sys-step-sub { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (hover: hover) { .sys-step:hover .sys-step-title { color: var(--royal); } }
+.sys-cell-muted { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Antetul sortabil: butonul are aspectul etichetei; coloana activă e mai închisă. */
+.sys-sort { border: 0; background: transparent; cursor: pointer; padding: 0; font: inherit; color: inherit; display: inline-flex; align-items: center; gap: 4px; }
+.sys-sort.on { color: var(--text); }
+.sys-sort-arrow { font-size: 11px; }
+/* Subsolul cardului: totalul și paginile. */
+.sys-pager { display: flex; align-items: center; gap: 8px; padding: 12px 16px 14px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.sys-pager-info { flex-grow: 1; min-width: 0; }
+.sys-list { display: none; }
+.sys-skel { height: 320px; }
+.sys-alert { margin-bottom: 16px; }
+/* Căutarea din Toolbar e o etichetă flex fără min-width: 0, deci nu se strânge sub lățimea input-ului și împinge filtrul
+   cu ~10 px în afara containerului pe telefon. Reparația locală; locul ei e în index.css (.toolbar .search.compact). */
+.sys-toolbar .search.compact { min-width: 0; }
+/* Între 721 și 900 px căutarea (320 px) și pastilele de stare (~400 px) nu încap pe un rând; căutarea pornește de la 200 px. */
+@media (min-width: 721px) and (max-width: 900px) { .sys-toolbar .search.compact { flex-basis: 200px; } }
+.sys-empty-card { margin-top: 0; }
+.sys-nomatch { padding: 20px 16px; font-size: 15px; color: var(--muted); }
+
+/* ───── Job: detaliile ca listă etichetă–valoare, coloana laterală de 320 px ───── */
+.sys-detail { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+.sys-main, .sys-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.sys-card-title { margin: 0 0 8px; font-size: 20px; letter-spacing: -0.02em; }
+.sys-dl { margin: 0; display: grid; grid-template-columns: minmax(140px, 200px) minmax(0, 1fr); }
+.sys-dl dt, .sys-dl dd { padding: 12px 0; border-top: 1px solid var(--line); }
+.sys-dl-row { display: contents; }
+.sys-dl-row:first-child > dt, .sys-dl-row:first-child > dd { border-top: 0; }
+.sys-dl dt { font-size: 15px; color: var(--muted); }
+.sys-dl dd { margin: 0; font-size: 15px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.sys-mono { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; font-weight: 500; }
+/* Eroarea: text monospațiat, rupt pe rânduri, niciodată în afara cardului. */
+.sys-error { background: rgba(214, 69, 44, 0.06); box-shadow: none; }
+.sys-error .sys-card-title { color: #b3361f; }
+.sys-error pre { margin: 0; max-height: 360px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; line-height: 1.55; color: var(--text-2); user-select: text; -webkit-user-select: text; }
+/* Legăturile din coloana laterală: rânduri de 44 px, cu săgeată. */
+.sys-links { display: flex; flex-direction: column; }
+.sys-link { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 0; border-top: 1px solid var(--line); color: var(--text); text-decoration: none; font-size: 15px; }
+.sys-link:first-child { border-top: 0; }
+.sys-link-label { flex-grow: 1; min-width: 0; }
+.sys-link-label small { display: block; font-size: 13px; color: var(--muted); }
+.sys-link-chev { color: var(--hint); transform: rotate(-90deg); display: inline-flex; }
+@media (hover: hover) { .sys-link:hover .sys-link-label { color: var(--royal); } }
+.sys-media { display: block; width: 100%; border-radius: 16px; background: var(--bg); }
+
+/* ───── Setări: secțiuni în carduri, grilă cu două coloane ───── */
+.sys-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.sys-settings .sys-wide { grid-column: 1 / -1; }
+.sys-section { display: flex; flex-direction: column; padding: 24px; }
+.sys-section-head { margin-bottom: 8px; }
+.sys-section-head h2 { font-size: 20px; letter-spacing: -0.02em; }
+.sys-section-head p { margin-top: 4px; font-size: 14px; color: var(--muted); }
+/* Un rând de setare: eticheta și descrierea în stânga, valoarea sau comutatorul aliniat la dreapta. */
+.sys-row { display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 12px 0; border-top: 1px solid var(--line); }
+.sys-section-head + .sys-row { border-top: 0; }
+.sys-row-label { flex: 1 1 0; min-width: 0; }
+.sys-row-label b { display: block; font-size: 15px; font-weight: 600; }
+.sys-row-label span { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
+.sys-row-value { flex: 0 1 auto; min-width: 0; text-align: right; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.sys-row-value.muted { font-weight: 400; font-size: 13px; }
+.sys-row-end { flex: 0 0 auto; display: flex; justify-content: flex-end; }
+.sys-note { margin-top: auto; padding-top: 12px; font-size: 13px; color: var(--muted); }
+.sys-signout { color: #b3361f; }
+/* Costul de azi: cifra mare, bara plafonului, legătura spre joburi. */
+.sys-cost { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 8px 0 12px; }
+.sys-cost-value { font-size: 40px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+.sys-meter { height: 8px; border-radius: 999px; background: rgba(7, 11, 30, 0.06); overflow: hidden; }
+.sys-meter > span { display: block; height: 100%; border-radius: 999px; background: var(--royal); }
+.sys-meter > span.hot { background: #c93b22; }
+.sys-rules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
+.sys-rules .sys-row:first-child, .sys-rules .sys-row:nth-child(2) { border-top: 0; }
+
+/* ───── Login: un card centrat ───── */
+.sys-login { min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 40px 16px; }
+.sys-login-box { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 20px; }
+.sys-login-card { display: flex; flex-direction: column; gap: 24px; padding: 36px 32px 32px; }
+.sys-login-head { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; }
+.sys-login-head h1 { margin: 4px 0 0; font-size: 28px; line-height: 1.2; letter-spacing: -0.03em; }
+.sys-login-head p { font-size: 15px; color: var(--muted); text-wrap: balance; }
+.sys-login-form { display: flex; flex-direction: column; gap: 16px; }
+.sys-field .label { font-size: 14px; margin-bottom: 8px; }
+.sys-login-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+.sys-login-actions .btn { width: 100%; min-height: 48px; }
+.sys-login-foot { text-align: center; font-size: 12px; color: var(--hint); }
+.sys-config { font-size: 14px; }
+.sys-config code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; overflow-wrap: anywhere; }
+
+/* ───── Telefon ───── */
+@media (max-width: 900px) {
+  .sys-detail { grid-template-columns: minmax(0, 1fr); }
+  .sys-settings { grid-template-columns: minmax(0, 1fr); }
+  .sys-rules { grid-template-columns: minmax(0, 1fr); }
+  .sys-rules .sys-row:nth-child(2) { border-top: 1px solid var(--line); }
+}
+@media (max-width: 900px) {
+  /* Joburi: sub 900 px tabelul dispare (coloana Pasul ar rămâne prea îngustă); rămân rândurile compacte, într-un singur card. */
+  .sys-table-wrap { display: none; }
+  .sys-table-card { padding: 4px 16px 0; }
+  .sys-list { display: flex; flex-direction: column; }
+  .sys-list-row { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
+  .sys-list-row:first-child { border-top: 0; }
+  .sys-list-body { flex: 1 1 0; min-width: 0; }
+  .sys-list-meta { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .sys-pager { padding: 12px 0 14px; }
+}
+@media (max-width: 720px) {
+  .sys-dl { grid-template-columns: minmax(0, 1fr) auto; }
+  .sys-dl dd { text-align: right; }
+  .sys-card-title { font-size: 18px; }
+  .sys-section { padding: 18px; }
+  .sys-section-head h2 { font-size: 18px; }
+  .sys-cost-value { font-size: 34px; }
+  .sys-login-card { padding: 28px 20px 24px; }
+}

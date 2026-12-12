@@ -65,6 +65,7 @@ export function describeJob(j: Job): { title: string; action: string } {
     'image.t2i': `Imaginea${shot != null ? ` cadrului ${shot}` : ''}`,
     'image.edit': `Imaginea editată${shot != null ? `, cadrul ${shot}` : ''}`,
     'video.generate': `Video pentru cadrul ${shot ?? ''}`.trim(),
+    'video.generate.dup': `A doua variantă video, cadrul ${shot ?? ''}`.trim(),
     'sfx.generate': 'Efectele sonore',
     'montage.render': j.status === 'running' || j.status === 'queued' ? `Se montează${variant ? `, ${variant}` : ''}` : `Montajul${variant ? `, ${variant}` : ''}`,
     'montage.export_xml': 'Export pentru Premiere',

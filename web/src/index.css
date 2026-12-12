@@ -492,3 +492,5 @@ textarea.input { border-radius: 20px; resize: vertical; line-height: 1.5; }
 @media (max-width: 720px) { .seg a { min-height: 44px; display: inline-flex; align-items: center; } }
 /* Toolbar pe telefon: căutarea se poate strânge, ca butonul de filtre să nu iasă din ecran. */
 @media (max-width: 720px) { .toolbar .search.compact { min-width: 0; } }
+/* Toolbar între 721 și 900 px: căutarea se strânge, ca filtrele să rămână pe același rând. */
+@media (min-width: 721px) and (max-width: 900px) { .toolbar { flex-wrap: nowrap; } .toolbar .search.compact { flex: 1 1 0; min-width: 0; } }

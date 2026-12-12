@@ -134,6 +134,9 @@ const JOB_TYPE: Record<string, string> = {
   'sfx.generate': 'Efecte sonore',
   'edit.apply': 'Modificare prin text',
   'video.generate': 'Video',
+  'video.generate.dup': 'Video, a doua variantă',   // dublura unui cadru, pornită de pipeline
+  'trends.scan': 'Radarul viral',
+  'voice.vo': 'Vocea',
   'montage.render': 'Montaj',
   'montage.export_xml': 'Export Premiere',
   'publish.post': 'Publicare',

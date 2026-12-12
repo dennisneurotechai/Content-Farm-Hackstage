@@ -88,11 +88,13 @@ describe('radarul pe tot TikTok-ul (Apify) și clasificarea', () => {
       async upsert(rows) { written.push(...rows); return { inserted: rows.length, updated: 0 }; } };
     const job = { id: 'j', type: 'trends.scan', input: {} } as unknown as Job;
     const r = await trendsScan({ store, now: () => NOW * 1000,
-      apify: { token: 't', search: async (_t, q) => q.map((x) => fromApify(it0, x.region, `hashtag:#${x.value}`)!) },
+      // al doilea clip: un cont de 607 urmăritori (cazul din 13 dec), care nu trebuie să intre deloc
+      apify: { token: 't', search: async (_t, q) => q.flatMap((x) => [fromApify(it0, x.region, `hashtag:#${x.value}`)!, fromApify({ ...it0, id: 'tiny', webVideoUrl: 'https://t/tiny', authorMeta: { name: 'mic', fans: 607 } }, x.region, `hashtag:#${x.value}`)!]) },
       classify: async (v) => ({ cost_usd: 0.02, classes: v.map((x) => ({ url: x.url, class: 'format' as const, recipe: 'hook 0–2 s POV', hook_type: 'POV', reuse: 'da', relevant: true })) }) })(job);
     const s = written[0].structure as { class: string; region: string; source: string; metrics: { outperformance: number }; why: string };
     expect([s.class, s.region, s.source]).toEqual(['format', 'INT', 'hashtag:#fyp']);
-    expect(s.metrics.outperformance).toBe(30);                            // 300 mii vizualizări la 10 mii de urmăritori
+    expect(written.filter((w) => w.structure.type === 'video').map((w) => w.source_url)).toEqual(['https://t/x1']);   // contul de 607 urmăritori a ieșit
+    expect(s.metrics.outperformance).toBe(15);                            // 300 mii vizualizări față de pragul de 20 mii (autorul are doar 10 mii)
     expect(s.why).toMatch(/urmăritorii autorului/);
     expect(r.costUsd).toBe(0.02);
   });

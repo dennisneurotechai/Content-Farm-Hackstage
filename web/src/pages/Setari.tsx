@@ -1,26 +1,65 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { TOASTS } from '../lib/notify'
 import { money, platformLabel, when } from '../lib/data'
+import PageHeader from '../components/PageHeader'
+import '../styles/sistem.css'
 
+// Pagina Setări (ruta /setari, grupul „Sistem”): Contul, Costuri, Echipa, Modele, Publicare, Notificări și Regulile conținutului,
+// fiecare într-un card cu titlu, pe o grilă de două coloane (una pe telefon). Citește costul de azi din `jobs`, plafonul din `settings`
+// și ultimele postări din `posts`; comutatorul de notificări scrie doar în localStorage. Cheile de acces nu apar și nu se cer aici.
+
+// Modelele folosite: [ce, cum, pastila].
 const MODELS: [string, string, string][] = [
   ['Calitatea', 'Ciornă: Veo 3.1 Fast · Final: Seedance 2.5 sau Veo 3.1', 'Pe cadru'],
   ['Imaginile', 'Motorul nostru (Z-Image); oamenii pe Nano Banana Pro', 'Automat'],
   ['Avatarul', 'Pachetul de 4 planșe la calitate maximă', '~1,1 $'],
 ]
-const RULES: [string, string][] = [
-  ['Eticheta AI pe tot ce generăm', 'Mereu'],
-  ['Chip și voce reale doar cu acord', 'Mereu'],
-  ['Muzica doar din materialele organizatorilor', 'Mereu'],
-  ['Fără date personale reale în tool-uri AI', 'Mereu'],
+// Echipa: [rolul, ce face], în cuvinte simple, fără nume de foldere.
+const TEAM: [string, string][] = [
+  ['Creierul și producția', 'Documentare, scenariu, imagini, video și voce'],
+  ['Montaj și publicare', 'Montajul, variantele, publicarea și cifrele'],
+  ['Interfața', 'Aplicația pe care o folosește echipa'],
+  ['Organizare și juriu', 'Organizatori, materiale, prezentare'],
+]
+// Conturile de publicare: [platforma, nota].
+const ACCOUNTS: [string, string][] = [
+  ['instagram', 'neurotech.group, prin Blotato; postarea e publică'],
+  ['tiktok', 'Prin Blotato; privat cât durează probele'],
+]
+// Regulile conținutului, aplicate mereu.
+const RULES: string[] = [
+  'Eticheta AI pe tot ce generăm',
+  'Chip și voce reale doar cu acord',
+  'Muzica doar din materialele organizatorilor',
+  'Fără date personale reale în unelte AI',
 ]
 
 type LastPost = { platform: string; status: string; posted_at: string | null; created_at: string }
 
-// Setările (docs/design/ecrane/Setari.dc.html): contul, echipa, conturile de publicare, bugetul, modelele, notificările, regulile.
-// Cheile API nu apar și nu se cer aici: stau în secretele Supabase și pe lab.
+// Cardul unei secțiuni: titlul (h2), o propoziție opțională, rândurile și nota de jos.
+function Section({ title, desc, note, wide, children }: { title: string; desc?: string; note?: ReactNode; wide?: boolean; children: ReactNode }) {
+  return (
+    <section className={`card sys-section${wide ? ' sys-wide' : ''}`} aria-label={title}>
+      <header className="sys-section-head"><h2>{title}</h2>{desc && <p>{desc}</p>}</header>
+      {children}
+      {note && <p className="sys-note">{note}</p>}
+    </section>
+  )
+}
+
+// Un rând de setare: eticheta (și descrierea) în stânga, valoarea sau controlul aliniat la dreapta.
+function Row({ label, hint, children }: { label: string; hint?: string; children?: ReactNode }) {
+  return (
+    <div className="sys-row">
+      <div className="sys-row-label"><b>{label}</b>{hint && <span>{hint}</span>}</div>
+      {children}
+    </div>
+  )
+}
+
 export default function Setari() {
   const { session } = useAuth()
   const [today, setToday] = useState<number | null>(null)
@@ -28,6 +67,7 @@ export default function Setari() {
   const [last, setLast] = useState<LastPost[]>([])
   const [toasts, setToasts] = useState(localStorage.getItem(TOASTS) !== 'off')
 
+  // Citirile (neschimbate): costul de azi, plafonul zilnic, ultimele 20 de postări.
   useEffect(() => {
     if (!supabase) return
     const start = new Date()
@@ -45,87 +85,62 @@ export default function Setari() {
   }, [])
 
   const lastOn = (pl: string) => last.find((x) => x.platform === pl)
+  // Comutatorul de mesaje scurte: doar pe acest dispozitiv.
   const toggleToasts = () => { const on = !toasts; localStorage.setItem(TOASTS, on ? 'on' : 'off'); setToasts(on) }
   const pct = budget && today != null ? Math.min(100, Math.round((today / budget) * 100)) : null
 
   return (
     <>
-      <div className="title-row">
-        <div>
-          <h1>Setări</h1>
-          <p>Contul, echipa, publicarea, bugetul, modelele, notificările și regulile.</p>
-        </div>
-      </div>
+      <PageHeader title="Setări" subtitle="Contul, costurile, echipa, modelele, publicarea și notificările, pe o singură pagină." />
 
-      <div className="cols">
-        <div className="col-main" style={{ gap: 16 }}>
-          <section className="card tight">
-            <h2 style={{ marginBottom: 4 }}>Contul</h2>
-            <div className="row-line"><span className="muted" style={{ flexGrow: 1 }}>Email</span><b>{session?.user.email}</b></div>
-            <div className="row-line"><span className="muted" style={{ flexGrow: 1 }}>Ultima intrare</span><b>{session?.user.last_sign_in_at ? when(session.user.last_sign_in_at) : '–'}</b></div>
-            <div className="row-line"><span style={{ flexGrow: 1 }} /><button type="button" className="btn btn-secondary btn-sm" style={{ color: '#b3361f' }} onClick={() => supabase?.auth.signOut()}>Ieși din cont</button></div>
-          </section>
+      <div className="sys-settings">
+        <Section title="Contul" desc="Cu ce cont ești în aplicație.">
+          <Row label="Email"><span className="sys-row-value">{session?.user.email ?? '–'}</span></Row>
+          <Row label="Ultima intrare"><span className="sys-row-value">{session?.user.last_sign_in_at ? when(session.user.last_sign_in_at) : '–'}</span></Row>
+          <Row label="Ieșirea" hint="Închide sesiunea pe acest dispozitiv.">
+            <span className="sys-row-end"><button type="button" className="btn btn-secondary btn-sm sys-signout" onClick={() => supabase?.auth.signOut()}>Ieși din cont</button></span>
+          </Row>
+        </Section>
 
-          <section className="card tight">
-            <h2 style={{ marginBottom: 4 }}>Echipa</h2>
-            {[['Creierul și producția', 'pipeline, engine'], ['Montaj și publicare', 'montage, publish, worker'], ['Interfața', 'web'], ['Organizare și juriu', 'fără cod']].map(([a, b]) => (
-              <div key={a} className="row-line"><span style={{ flexGrow: 1 }}><b style={{ fontSize: 15 }}>{a}</b><span className="muted small" style={{ display: 'block' }}>{b}</span></span></div>
-            ))}
-            <p className="muted small" style={{ marginTop: 8 }}>Conturile noi le face un administrator în Supabase Auth; înscrierile publice sunt oprite.</p>
-          </section>
+        <Section title="Costuri" desc="Costul măsurat al pașilor rulați azi.">
+          <div className="sys-cost">
+            <span className="sys-cost-value">{money(today)}</span>
+            <Link to="/joburi" className="btn btn-secondary btn-sm">Vezi joburile</Link>
+          </div>
+          {pct != null ? (
+            <>
+              <div className="sys-meter" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Din plafonul zilnic"><span className={pct >= 90 ? 'hot' : undefined} style={{ width: `${pct}%` }} /></div>
+              <p className="sys-note">{pct}% din plafonul de {money(budget)} pe zi.</p>
+            </>
+          ) : <p className="sys-note">Plafonul pe zi nu e setat încă.</p>}
+        </Section>
 
-          <section className="card tight">
-            <h2 style={{ marginBottom: 4 }}>Conturi de publicare</h2>
-            {[['instagram', 'neurotech.group, prin Blotato; postarea e publică'], ['tiktok', 'Prin Blotato; privat cât durează probele']].map(([pl, note]) => {
-              const p = lastOn(pl)
-              return (
-                <div key={pl} className="row-line">
-                  <span style={{ flexGrow: 1 }}><b style={{ fontSize: 15 }}>{platformLabel(pl)}</b><span className="muted small" style={{ display: 'block' }}>{note}</span></span>
-                  <span className="muted small">{p ? `ultima: ${when(p.posted_at ?? p.created_at)}` : 'nicio postare'}</span>
-                </div>
-              )
-            })}
-            <p className="muted small" style={{ marginTop: 8 }}>Cheile API stau doar în secretele Supabase și pe lab. Interfața nu le arată și nu le cere.</p>
-          </section>
-        </div>
+        <Section title="Echipa" desc="Cine răspunde de fiecare parte." note="Conturile noi le face administratorul; înscrierile publice sunt oprite.">
+          {TEAM.map(([a, b]) => <Row key={a} label={a} hint={b} />)}
+        </Section>
 
-        <aside className="col-side" style={{ gap: 16 }}>
-          <section className="card tight">
-            <h2>Costul de azi</h2>
-            <div style={{ fontSize: 32, fontWeight: 600, margin: '8px 0', letterSpacing: '-0.02em' }}>{money(today)}</div>
-            {pct != null ? (
-              <>
-                <div style={{ height: 8, borderRadius: 999, background: 'rgba(7,11,30,0.06)' }}><div style={{ height: 8, borderRadius: 999, width: `${pct}%`, background: pct >= 90 ? '#c93b22' : 'var(--royal)' }} /></div>
-                <p className="muted small" style={{ marginTop: 8 }}>{pct}% din plafonul de {money(budget)} pe zi.</p>
-              </>
-            ) : <p className="muted small">Plafonul pe zi nu e setat încă.</p>}
-            <Link to="/joburi" className="btn btn-secondary btn-sm" style={{ marginTop: 12 }}>Vezi joburile</Link>
-          </section>
+        <Section title="Modele" desc="Ce modele rulează în producție." note="Modelul pe fiecare cadru îl alege sistemul; costul real apare în Joburi.">
+          {MODELS.map(([a, b, c]) => <Row key={a} label={a} hint={b}><span className="sys-row-end"><span className="pill pill-gray">{c}</span></span></Row>)}
+        </Section>
 
-          <section className="card tight">
-            <h2 style={{ marginBottom: 4 }}>Modelele</h2>
-            {MODELS.map(([a, b, c]) => (
-              <div key={a} className="row-line"><span style={{ flex: '1 1 0', minWidth: 0 }}><b style={{ fontSize: 15 }}>{a}</b><span className="muted small" style={{ display: 'block' }}>{b}</span></span><span className="pill pill-gray">{c}</span></div>
-            ))}
-            <p className="muted small" style={{ marginTop: 8 }}>Ruta pe cadru o alege pipeline-ul; costul real apare în Joburi.</p>
-          </section>
+        <Section title="Publicare" desc="Conturile pe care pleacă clipurile." note="Cheile de acces stau doar pe server; aplicația nu le arată și nu le cere.">
+          {ACCOUNTS.map(([pl, note]) => {
+            const p = lastOn(pl)
+            return <Row key={pl} label={platformLabel(pl)} hint={note}><span className="sys-row-value muted">{p ? `Ultima: ${when(p.posted_at ?? p.created_at)}` : 'Nicio postare'}</span></Row>
+          })}
+        </Section>
 
-          <section className="card tight">
-            <h2 style={{ marginBottom: 4 }}>Notificări</h2>
-            <div className="row-line">
-              <span style={{ flexGrow: 1 }}><b style={{ fontSize: 15 }}>Mesaje scurte în colț</b><span className="muted small" style={{ display: 'block' }}>Clip montat, storyboard gata, job eșuat</span></span>
-              <button type="button" role="switch" aria-checked={toasts} aria-label="Mesaje scurte" onClick={toggleToasts} className="switch" data-on={toasts}><span /></button>
-            </div>
-            <p className="muted small" style={{ marginTop: 8 }}>Setarea rămâne doar pe acest dispozitiv.</p>
-          </section>
+        <Section title="Notificări" desc="Ce vezi în aplicație când se termină ceva." note="Setarea rămâne doar pe acest dispozitiv.">
+          <Row label="Mesaje scurte în colț" hint="Clip montat, storyboard gata, pas eșuat">
+            <span className="sys-row-end"><button type="button" role="switch" aria-checked={toasts} aria-label="Mesaje scurte" onClick={toggleToasts} className="switch" data-on={toasts}><span /></button></span>
+          </Row>
+        </Section>
 
-          <section className="card tight">
-            <h2 style={{ marginBottom: 4 }}>Regulile</h2>
-            {RULES.map(([a, c]) => (
-              <div key={a} className="row-line"><span style={{ flex: '1 1 0', minWidth: 0, fontSize: 14 }}>{a}</span><span className="pill pill-green">{c}</span></div>
-            ))}
-          </section>
-        </aside>
+        <Section title="Regulile conținutului" desc="Se aplică mereu, la fiecare clip." wide>
+          <div className="sys-rules">
+            {RULES.map((a) => <Row key={a} label={a}><span className="sys-row-end"><span className="pill pill-green">Mereu</span></span></Row>)}
+          </div>
+        </Section>
       </div>
     </>
   )

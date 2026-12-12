@@ -29,7 +29,7 @@ Pentru fiecare spui:
 - personaj: autorul are mereu cifre mari, clipul merge prin om, nu prin structură (îl notăm, nu îl propunem);
 - format: un cont obișnuit care a depășit mult urmăritorii sau mediana lui; structura și hook-ul se pot refolosi;
 - trend: același sunet, aceeași structură sau aceeași provocare apare la mai mulți creatori din listă, în aceeași săptămână.
-relevant: agenția face doar muzică și divertisment pentru artiști. Marchezi relevant=false orice nu ține de categoriile primite: știri, politică, accidente, război, tutoriale, lecții, educație, sănătate, reclame, conținut religios sau patriotic de ocazie, podcasturi străine fără legătură cu muzica sau vedetele.
+relevant: agenția face doar muzică și divertisment pentru artiști. Marchezi relevant=false orice nu ține de categoriile primite: știri, politică, accidente, război, tutoriale, lecții, educație, sănătate, reclame, conținut religios sau patriotic de ocazie, podcasturi străine fără legătură cu muzica sau vedetele. Tot relevant=false: clipuri în altă limbă decât româna sau engleza, edituri de fani și desene cu mascote ale unor artiști străini necunoscuți în România, conținut pentru copii. Publicul e cel din România: un trend contează doar dacă un artist român l-ar putea folosi mâine.
 Rețeta e concretă și scurtă, pe secunde. Scrii în română corectă, cu toate diacriticele (ă, â, î, ș, ț), fără emoji. Nu inventa ce nu reiese din date.`;
 
 export function claudeTrendClassifier(apiKey: string): TrendClassifier {
