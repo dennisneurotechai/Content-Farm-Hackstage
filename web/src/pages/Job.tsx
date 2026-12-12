@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { JOB_STATUS, duration, jobLabel, mediaUrl, modelLabel, money, when, type Job as JobRow } from '../lib/data'
+import { JOB_STATUS, duration, mediaUrl, modelLabel, money, when, type Job as JobRow } from '../lib/data'
+import { describeJob, useJobTitles } from '../lib/jobTitles'
 import Modal from '../components/Modal'
 
 type Full = JobRow & { output: Record<string, unknown> | null; worker_id: string | null }
@@ -10,6 +11,7 @@ type Full = JobRow & { output: Record<string, unknown> | null; worker_id: string
 export default function Job() {
   const { id } = useParams()
   const [job, setJob] = useState<Full | null | undefined>(undefined)
+  useJobTitles(job ? [job] : [])
   const [ask, setAsk] = useState(false)
   const [err, setErr] = useState<string | null>(null)
 
@@ -54,7 +56,7 @@ export default function Job() {
     <>
       <Link to="/joburi" className="crumb">Toate joburile</Link>
       <div className="title-row" style={{ marginTop: 8 }}>
-        <div><h1>{jobLabel(job)}</h1></div>
+        <div><h1 className="one-line">{describeJob(job).title}</h1><p style={{ display: 'block' }}>{describeJob(job).action}</p></div>
         <div className="title-actions">
           <span className={`pill pill-${t}`} style={{ fontSize: 14, padding: '8px 14px', alignSelf: 'center' }}>{l}</span>
           {job.status === 'failed' && <button type="button" className="btn btn-primary" onClick={() => setAsk(true)}>Reîncearcă</button>}

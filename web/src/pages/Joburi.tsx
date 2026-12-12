@@ -4,7 +4,8 @@ import { supabase } from '../lib/supabase'
 import FilterBar from '../components/FilterBar'
 import Icon from '../components/Icon'
 import { useSticky } from '../lib/cache'
-import { JOB_STATUS, duration, jobLabel, modelLabel, money, when, type Job } from '../lib/data'
+import { describeJob, useJobTitles } from '../lib/jobTitles'
+import { JOB_STATUS, duration, modelLabel, money, when, type Job } from '../lib/data'
 
 const PAGE = 25
 type SortKey = 'created_at' | 'cost_usd' | 'status' | 'type'
@@ -12,6 +13,8 @@ type SortKey = 'created_at' | 'cost_usd' | 'status' | 'type'
 // Tabelul de joburi (docs/design/ecrane/Tabele.dc.html): filtru, căutare, sortare, pagini; un rând deschide detaliul.
 export default function Joburi() {
   const [rows, setRows] = useSticky<Job[] | null>('joburi', null)
+  useJobTitles(rows ?? [])
+  const shown = (rows ?? []).filter((j) => { if (!q.trim()) return true; const d = describeJob(j); return `${d.title} ${d.action}`.toLowerCase().includes(q.trim().toLowerCase()) })
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(0)
   const [status, setStatus] = useState<'all' | Job['status']>('all')
@@ -24,7 +27,6 @@ export default function Joburi() {
     async function load() {
       let query = sb.from('jobs').select('*', { count: 'exact' })
       if (status !== 'all') query = query.eq('status', status)
-      if (q.trim()) query = query.ilike('type', `%${q.trim()}%`)
       const { data, count } = await query.order(sort.key, { ascending: sort.asc, nullsFirst: false }).range(page * PAGE, page * PAGE + PAGE - 1)
       setRows((data as Job[]) ?? [])
       setTotal(count ?? 0)
@@ -32,7 +34,7 @@ export default function Joburi() {
     load()
     const ch = sb.channel('joburi').on('postgres_changes', { event: '*', schema: 'public', table: 'jobs' }, () => load()).subscribe()
     return () => { sb.removeChannel(ch) }
-  }, [page, status, q, sort])
+  }, [page, status, sort])
 
   const pages = Math.max(1, Math.ceil(total / PAGE))
   const th = (label: string, key: SortKey, cls = '') => (
@@ -53,17 +55,17 @@ export default function Joburi() {
         </div>
       </div>
 
-      <label className="search"><Icon name="search" size={18} /><input type="search" aria-label="Caută după tip" placeholder="Caută după tip" value={q} onChange={(e) => { setPage(0); setQ(e.target.value) }} /></label>
+      <label className="search"><Icon name="search" size={18} /><input type="search" aria-label="Caută un clip sau o acțiune" placeholder="Caută un clip sau o acțiune" value={q} onChange={(e) => { setPage(0); setQ(e.target.value) }} /></label>
       <FilterBar value={status} onChange={(k) => { setPage(0); setStatus(k) }}
         options={[['all', 'Toate'], ['running', 'Rulează'], ['queued', 'În coadă'], ['failed', 'Eșuate'], ['done', 'Gata']]} />
       <div className="show-mobile" style={{ flexDirection: 'column', gap: 10, marginBottom: 12 }}>
-        {(rows ?? []).map((j) => {
+        {shown.map((j) => {
           const [l, t] = JOB_STATUS[j.status]
           return (
             <Link key={j.id} to={`/joburi/${j.id}`} className="card" style={{ padding: 14, textDecoration: 'none', color: 'inherit', display: 'flex', alignItems: 'center', gap: 12 }}>
               <span style={{ flexGrow: 1, minWidth: 0 }}>
-                <span className="one-line" style={{ display: 'block', fontSize: 15, fontWeight: 600 }}>{jobLabel(j)}</span>
-                <span className="one-line muted" style={{ display: 'block', fontSize: 12, marginTop: 2 }}>{j.model ? modelLabel(j.model) : j.provider ?? '–'} · {money(j.cost_usd)} · {when(j.created_at)}</span>
+                <span className="one-line" style={{ display: 'block', fontSize: 15, fontWeight: 600 }}>{describeJob(j).title}</span>
+                <span className="one-line muted" style={{ display: 'block', fontSize: 12, marginTop: 2 }}>{describeJob(j).action} · {j.model ? modelLabel(j.model) : j.provider ?? '–'} · {money(j.cost_usd)} · {when(j.created_at)}</span>
               </span>
               <span className={`pill pill-${t}`}>{l}</span>
             </Link>
@@ -85,11 +87,11 @@ export default function Joburi() {
               </tr>
             </thead>
             <tbody>
-              {(rows ?? []).map((j) => {
+              {shown.map((j) => {
                 const [l, t] = JOB_STATUS[j.status]
                 return (
                   <tr key={j.id}>
-                    <th scope="row"><Link to={`/joburi/${j.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>{jobLabel(j)}</Link></th>
+                    <th scope="row"><Link to={`/joburi/${j.id}`} style={{ color: 'inherit', textDecoration: 'none' }}><span className="one-line" style={{ display: 'block', maxWidth: 360 }}>{describeJob(j).title}</span><span className="muted one-line" style={{ display: 'block', fontSize: 12, fontWeight: 400, maxWidth: 360 }}>{describeJob(j).action}</span></Link></th>
                     <td className="muted hide-mobile">{j.model ? modelLabel(j.model) : j.provider ?? '–'}</td>
                     <td><span className={`pill pill-${t}`}>{l}</span></td>
                     <td className="num hide-mobile">{j.attempts} din {j.max_attempts}</td>

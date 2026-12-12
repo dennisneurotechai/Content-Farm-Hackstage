@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { JOB_STATUS, duration, isClipping, jobLabel, mediaUrl, modelLabel, money, type Clip, type Job, type StoryMeta } from '../lib/data'
+import { JOB_STATUS, duration, isClipping, mediaUrl, modelLabel, money, type Clip, type Job, type StoryMeta } from '../lib/data'
 import MomentCard from '../components/MomentCard'
 import Icon from '../components/Icon'
 import { LazyVideo } from '../components/Media'
 import { STORY_COLS, storyOf, useSticky } from '../lib/cache'
+import { describeJob, useJobTitles } from '../lib/jobTitles'
 import FilterBar from '../components/FilterBar'
 
 type Filter = 'all' | 'clipping' | 'ai'
@@ -16,6 +17,7 @@ type Project = { id: string; title: string; status: Job['status'] | null; at: st
 export default function Clipuri() {
   const [clips, setClips] = useSticky<Clip[] | null>('clipuri.clips', null)
   const [jobs, setJobs] = useSticky<Job[]>('clipuri.jobs', [])
+  useJobTitles(jobs)
   const [err, setErr] = useState<string | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
   const [episodes, setEpisodes] = useSticky<Job[]>('clipuri.episodes', [])
@@ -155,8 +157,8 @@ export default function Clipuri() {
               return (
                 <Link key={j.id} to={`/joburi/${j.id}`} className="row-line" style={{ color: 'inherit', textDecoration: 'none' }}>
                   <span style={{ flexGrow: 1, minWidth: 0 }}>
-                    <span className="one-line" style={{ display: 'block', fontSize: 14, fontWeight: 600 }}>{jobLabel(j)}</span>
-                    <span className="one-line muted" style={{ display: 'block', fontSize: 12 }}>{j.model ? modelLabel(j.model) : j.provider ?? '–'} · {money(j.cost_usd)}</span>
+                    <span className="one-line" style={{ display: 'block', fontSize: 14, fontWeight: 600 }}>{describeJob(j).title}</span>
+                    <span className="one-line muted" style={{ display: 'block', fontSize: 12 }}>{describeJob(j).action} · {j.model ? modelLabel(j.model) : j.provider ?? '–'} · {money(j.cost_usd)}</span>
                   </span>
                   <span className={`pill pill-${tone}`}>{label}</span>
                 </Link>
@@ -180,7 +182,7 @@ export default function Clipuri() {
                   const [label, tone] = JOB_STATUS[j.status]
                   return (
                     <tr key={j.id}>
-                      <th scope="row"><Link to={`/joburi/${j.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>{jobLabel(j)}</Link></th>
+                      <th scope="row"><Link to={`/joburi/${j.id}`} style={{ color: 'inherit', textDecoration: 'none' }}><span className="one-line" style={{ display: 'block', maxWidth: 300 }}>{describeJob(j).title}</span><span className="muted one-line" style={{ display: 'block', fontSize: 12, fontWeight: 400, maxWidth: 300 }}>{describeJob(j).action}</span></Link></th>
                       <td className="muted">{j.model ? modelLabel(j.model) : j.provider ?? '–'}</td>
                       <td>
                         <span className={`pill pill-${tone}`} title={j.error ?? undefined}>{label}{j.status === 'failed' || j.attempts > 1 ? ` · ${j.attempts}/${j.max_attempts}` : ''}</span>

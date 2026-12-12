@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
-import { CLIP_STATUS, EDIT_STATUS, JOB_STATUS, POST_STATUS, aiTag, jobLabel, mediaUrl, money, platformLabel, variantName, when, type Clip as ClipRow, type Edit, type Job, type Post } from '../lib/data'
+import { CLIP_STATUS, EDIT_STATUS, JOB_STATUS, POST_STATUS, aiTag, mediaUrl, money, platformLabel, variantName, when, type Clip as ClipRow, type Edit, type Job, type Post } from '../lib/data'
+import { describeJob } from '../lib/jobTitles'
 import Modal from '../components/Modal'
 
 type Sibling = ClipRow & { timeline: unknown }
@@ -202,7 +203,7 @@ export default function Clip() {
                 const [l, t] = JOB_STATUS[j.status]
                 return (
                   <div key={j.id} className="row-line">
-                    <span className="one-line" style={{ flex: '1 1 0', fontSize: 14 }}>{jobLabel(j)}</span>
+                    <span className="one-line" style={{ flex: '1 1 0', fontSize: 14 }}>{describeJob(j).action}</span>
                     <span className="muted small">{money(j.cost_usd)}</span>
                     <span className={`pill pill-${t}`} title={j.error ?? undefined}>{l}</span>
                   </div>
