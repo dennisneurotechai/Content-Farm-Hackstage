@@ -11,7 +11,7 @@ LINES = ["Viața de zi cu zi... e ca o închisoare.",
          "Așa că în noaptea asta... am decis să nu mai fie doar un plan.",
          "Ci o evadare.", "Spre cel mai tare festival din estul Europei."]
 # ce cadru stă sub fiecare frază (A..G, H = Selly pe plajă)
-UNDER = [["B"], ["EA"], ["C2"], ["E2"], ["D"], ["EF"], ["EF"], ["G", "I", "EH"]]
+UNDER = [["B"], ["EA"], ["D"], ["D"], ["E2"], ["EF"], ["EF"], ["G", "I", "EH"]]
 LOGO = os.environ.get("LOGO")  # webp/png  # PNG cu logo-ul Beach, Please! (materialele organizatorilor), pe cardul final
 
 
@@ -43,8 +43,12 @@ speech, t = [], t_start
 for g in cuts:
     speech.append((t, g[0])); t = g[1]
 speech.append((t, t_end))
-LEAD = 0.6  # vocea intră după 0,6 s de imagine
+if os.environ.get("TIMING"):  # timpii exacți ai replicilor, din transcrierea cu timpi pe cuvânt (voice.py)
+    import json as _json
+    _t = _json.load(open(os.environ["TIMING"]))
+    speech = [(x["start"], x["end"]) for x in _t]
 print("fraze:", [(round(a, 2), round(b, 2)) for a, b in speech])
+LEAD = 0.6  # vocea intră după 0,6 s de imagine
 
 # 2. tăieturile: fiecare frază își ține cadrul până începe următoarea
 bounds = [0.0] + [LEAD + speech[i + 1][0] - 0.05 for i in range(len(speech) - 1)] + [LEAD + speech[-1][1] + 3.6]
@@ -81,7 +85,9 @@ ass = ["[Script Info]", "PlayResX: 1080", "PlayResY: 1920", "", "[V4+ Styles]",
        "Style: Label,Inter Medium,30,&H99FFFFFF,&H99FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,1,0,9,40,40,250,1",
        "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"]
 for (a, b), line in zip(speech, LINES):
-    ass.append(f"Dialogue: 0,{ts(LEAD + a - 0.07)},{ts(LEAD + b + 0.15)},Sub,,0,0,0,,{line}")
+    nxt = [x[0] for x in speech if x[0] > a]
+    end = min(LEAD + b + 0.15, LEAD + nxt[0] - 0.09) if nxt else LEAD + b + 0.15
+    ass.append(f"Dialogue: 0,{ts(LEAD + a - 0.07)},{ts(end)},Sub,,0,0,0,,{line}")
 if not LOGO:
     ass.append(f"Dialogue: 0,{ts(logo_at)},{ts(total)},Card,,0,0,0,,{{\\fs110}}BEACH, PLEASE!")
 ass.append(f"Dialogue: 0,{ts(logo_at + 0.6)},{ts(total)},Sub,,0,0,0,,Bilete: beachplease.ro")

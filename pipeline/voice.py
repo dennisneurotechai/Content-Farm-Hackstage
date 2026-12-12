@@ -119,6 +119,38 @@ def _transcript(mp3: bytes) -> str:
     return r.json().get("text", "") if r.status_code < 300 else ""
 
 
+def _timing(mp3: bytes, lines: list) -> list:
+    """Începutul și sfârșitul fiecărei replici în audio, din transcrierea cu timpi pe cuvânt (pentru tăieturile montajului)."""
+    import difflib, requests
+    r = requests.post(f"{API}/speech-to-text", headers={"xi-api-key": _key()}, timeout=180,
+                      data={"model_id": "scribe_v1", "language_code": "ro", "timestamps_granularity": "word"},
+                      files={"file": ("vo.mp3", mp3, "audio/mpeg")})
+    r.raise_for_status()
+    heard = [(w2, w["start"], w["end"]) for w in r.json().get("words", []) if w.get("type") == "word"
+             for w2 in _words(w["text"]).split()]
+    script = [(tok, li) for li, line in enumerate(lines) for tok in _words(line).split()]
+    sm = difflib.SequenceMatcher(None, [t for t, _ in script], [h for h, _, _ in heard], autojunk=False)
+    span = {}
+    for a, b, n in sm.get_matching_blocks():
+        for k in range(n):
+            li = script[a + k][1]
+            st, en = heard[b + k][1], heard[b + k][2]
+            lo, hi = span.get(li, (st, en))
+            span[li] = (min(lo, st), max(hi, en))
+    out, prev_end = [], 0.0
+    for li in range(len(lines)):
+        st, en = span.get(li, (prev_end, prev_end + 0.5))
+        out.append({"line": lines[li], "start": round(st, 3), "end": round(en, 3)})
+        prev_end = en
+    return out
+
+
+@app.function(image=image, secrets=secrets, timeout=300)
+def align(audio: bytes, lines: list = None) -> bytes:
+    import json
+    return json.dumps(_timing(audio, lines or LINES), ensure_ascii=False, indent=2).encode()
+
+
 @app.function(image=image, secrets=secrets, timeout=900)
 def direct(lines: list = None, context: str = CONTEXT, takes_per_beat: int = 2) -> dict:
     import difflib, json, subprocess, tempfile, requests
@@ -153,9 +185,13 @@ def direct(lines: list = None, context: str = CONTEXT, takes_per_beat: int = 2) 
                        "potrivire_text": round(best[0], 3)})
     open(f"{d}/list.txt", "w").write("".join(f"file '{p}'\n" for p in parts))
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", f"{d}/list.txt",
-                    "-af", "loudnorm=I=-16:TP=-1.5", "-b:a", "192k", f"{d}/vo.mp3"], check=True)
-    return {"selly_vo.mp3": open(f"{d}/vo.mp3", "rb").read(),
-            "regie_voce.json": json.dumps(report, ensure_ascii=False, indent=2).encode()}
+                    "-af", "silenceremove=start_periods=1:start_threshold=-40dB:stop_periods=-1:stop_duration=0.45:"
+                    "stop_threshold=-40dB:stop_silence=0.4,loudnorm=I=-16:TP=-1.5",  # pauzele lungi din v3 strânse la 0,4 s
+                    "-b:a", "192k", f"{d}/vo.mp3"], check=True)
+    vo = open(f"{d}/vo.mp3", "rb").read()
+    return {"selly_vo.mp3": vo,
+            "regie_voce.json": json.dumps(report, ensure_ascii=False, indent=2).encode(),
+            "timing.json": json.dumps(_timing(vo, lines), ensure_ascii=False, indent=2).encode()}
 
 
 
@@ -192,6 +228,8 @@ def main(mode: str = "direct", audio: str = "", outdir: str = "~/Downloads/selly
     os.makedirs(outdir, exist_ok=True)
     if mode == "direct":
         files = direct.remote()
+    elif mode == "align":  # timpii replicilor pentru un voiceover existent
+        files = {"timing.json": align.remote(open(os.path.expanduser(audio), "rb").read())}
     elif mode == "v3":
         files = v3.remote()
     elif mode == "clone":
