@@ -44,6 +44,15 @@ begin
   exception when check_violation then null;
   end;
 
+  -- 6b. migrarea 2: voice_sample acceptat, un kind necunoscut refuzat
+  insert into avatars(name, kind) values ('v', 'fictional') returning id into j.avatar_id;
+  insert into avatar_assets(avatar_id, kind, url) values (j.avatar_id, 'voice_sample', 'avatars/v/voice.wav');
+  begin
+    insert into avatar_assets(avatar_id, kind, url) values (j.avatar_id, 'nimic', 'x');
+    raise exception 'kind necunoscut acceptat';
+  exception when check_violation then null;
+  end;
+
   -- 7. cast trebuie să fie listă
   begin
     insert into briefs(subject, goal, "cast") values ('s', 'song', '{}');
