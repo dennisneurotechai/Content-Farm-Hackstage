@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CLIPPING, ENCODE, OUTPUT } from './constants.ts';
 import { py } from './analysis.ts';
-import { cropExpr, cropX, facelessSamples, facesSplit, parseSceneCuts, scenes } from './clipping.ts';
+import { cropExpr, cropX, facelessSamples, facesSplit, mergePlan, parseSceneCuts, pickSpeaker, scenes, speechPieces, type MouthFace } from './clipping.ts';
 import type { Face } from './placement.ts';
 import type { Speech } from './speech.ts';
 
@@ -48,15 +48,33 @@ export async function sceneCuts(file: string, start: number, dur: number): Promi
   return parseSceneCuts(stderr);
 }
 
-/** Planul de cadraj pe scene: pentru fiecare scenă, x-ul colțului din stânga (fețele găsite cu YuNet în scena aceea). */
-export async function cropPlan(file: string, start: number, dur: number, w: number, h: number): Promise<{ start: number; x: number; faces: number; split: boolean }[]> {
-  const plan: { start: number; x: number; faces: number; split: boolean }[] = [];
+/** Un pas din planul de cadraj: de la start (secunde în moment) crop la x; split = doi oameni nerezolvați; speaker = ales după gură. */
+export interface CropStep { start: number; x: number; faces: number; split: boolean; speaker?: boolean }
+
+/**
+ * Planul de cadraj pe scene: pentru fiecare scenă, x-ul colțului din stânga (fețele găsite cu YuNet în scena aceea).
+ * opts.speaker (presetul vertical, CC3 regula 2): o scenă cu doi oameni care nu încap în 9:16 se împarte pe bucățile de
+ * vorbire (opts.segs, timpi relativi la moment) și fiecare primește crop pe cine vorbește (mișcarea gurii); dacă nu se poate
+ * decide, pasul rămâne split și momentul trece pe Headline.
+ */
+export async function cropPlan(file: string, start: number, dur: number, w: number, h: number,
+  opts: { speaker?: boolean; segs?: [number, number][] } = {}): Promise<CropStep[]> {
+  const plan: CropStep[] = [];
+  let prev: MouthFace | null = null;
   for (const [a, b] of scenes(await sceneCuts(file, start, dur), dur)) {
     let faces: Face[] = [];
     try { faces = (await py<{ faces: Face[] }>('faces', file, start + a, b - a)).faces; } catch { /* fără fețe: centrul */ }
-    plan.push({ start: a, x: cropX(faces, w, h), faces: faces.length, split: facesSplit(faces, w, h) });   // split: CC3 regula 1
+    const split = facesSplit(faces, w, h);                                // CC3 regula 1
+    if (!split || !opts.speaker) { plan.push({ start: a, x: cropX(faces, w, h), faces: faces.length, split }); continue; }
+    for (const [pa, pb] of speechPieces(a, b, opts.segs ?? [])) {
+      let m: MouthFace[] = [];
+      try { m = (await py<{ faces: MouthFace[] }>('mouth', file, start + pa, pb - pa)).faces; } catch { /* rămâne nerezolvat */ }
+      const who = pickSpeaker(m, prev);
+      if (who) { prev = who; plan.push({ start: pa, x: cropX([who], w, h), faces: m.length, split: false, speaker: true }); }
+      else plan.push({ start: pa, x: cropX(faces, w, h), faces: faces.length, split: true });
+    }
   }
-  return plan;
+  return mergePlan(plan, w);
 }
 
 /**

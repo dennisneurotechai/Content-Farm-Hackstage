@@ -67,13 +67,16 @@ export function clipExtract(d: ClipExtractDeps): Handler {
         const dur = Math.round((m.end_s - m.start_s) * 1000) / 1000;
         const cut = join(dir, `moment-${i + 1}.mp4`);
         let headline = preset === 'headline';
-        let plan = headline ? [] : await cropPlan(src, m.start_s, dur, p.width, p.height);   // Headline: imaginea întreagă, fără cadraj
+        // vertical: crop pe cine vorbește în scenele cu doi oameni (CC3 regula 2), pe bucățile de vorbire ale momentului
+        const segs = speech.segments.filter((s) => s.e > m.start_s && s.s < m.end_s)
+          .map((s) => [Math.max(0, s.s - m.start_s), Math.min(dur, s.e - m.start_s)] as [number, number]);
+        let plan = headline ? [] : await cropPlan(src, m.start_s, dur, p.width, p.height, { speaker: true, segs });   // Headline: imaginea întreagă
         let fallback: string | null = null;                                // CC3: de ce un moment 9:16 a trecut pe Headline
-        if (!headline && plan.some((s) => s.split)) fallback = 'două fețe care nu încap în 9:16';
+        if (!headline && plan.some((s) => s.split)) fallback = 'două fețe care nu încap în 9:16, vorbitorul nedecis';
         if (!headline && !fallback) {
           await cutVertical(src, m.start_s, dur, p.width, p.height, plan, cut);
           const missing = await (d.faceCheck ?? faceCheck)(cut, dur);    // QA pe tăietura finală
-          if (missing) fallback = `${missing} eșantioane fără față întreagă`;
+          if (missing && missing > CLIPPING.facelessMax) fallback = `${missing} eșantioane fără față întreagă`;
         }
         if (fallback) { headline = true; plan = []; log(`clip.extract ${job.id}: moment ${i + 1} trece pe Headline (${fallback})`); }
         if (headline) await cutLandscape(src, m.start_s, dur, CLIP_PRESETS.landscapeHeight, cut);
@@ -100,7 +103,7 @@ export function clipExtract(d: ClipExtractDeps): Handler {
           const overrides = { subtitle_style: style, sfx: false, ...(k > 0 && alt ? { hook_text: alt } : {}) };
           jobs.push(await d.clips.enqueue('montage.render', scriptId, { script_id: scriptId, variant, overrides }));
         }
-        out.push({ script_id: scriptId, title: m.title, hook: m.hook, preset: headline ? 'headline' : 'vertical', fallback, start_s: m.start_s, end_s: m.end_s, scenes: plan.length, jobs });
+        out.push({ script_id: scriptId, title: m.title, hook: m.hook, preset: headline ? 'headline' : 'vertical', fallback, start_s: m.start_s, end_s: m.end_s, scenes: plan.length, speaker_steps: plan.filter((s) => 'speaker' in s && s.speaker).length, jobs });
         log(`clip.extract ${job.id}: moment ${i + 1}/${moments.length} „${m.title}” ${m.start_s}–${m.end_s} s, ${plan.length} scene`);
       }
       return { output: { duration_s: p.duration_s, whisper_device: speech.device, proposed: picked.moments.length, moments: out }, costUsd: picked.cost_usd };

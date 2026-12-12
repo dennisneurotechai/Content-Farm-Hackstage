@@ -119,4 +119,14 @@ describe('clip.extract', () => {
     const p = await probe(OUT + f.calls.uploads[0].replaceAll('/', '_'));
     expect(p.width! / p.height!).toBeCloseTo(16 / 9, 1);
   }, 120_000);
+
+  it('CC3: un singur eșantion fără față (mâna la față) se tolerează: momentul rămâne 9:16', async () => {
+    const f = fakes();
+    const h = clipExtract({ ...f, tmpDir: WORK, log: () => {}, faceCheck: async () => 1,
+      transcribe: async () => ({ text: '', segments }),
+      pick: async () => ({ cost_usd: 0, moments: [{ start_s: 2.2, end_s: 20, title: 'T', hook: 'h', caption: 'c', why: 'w' }] }) });
+    await h(job({ file: 'uploads/episod.mp4', rights: 'Selly', preset: 'vertical' }));
+    expect((f.calls.scripts[0] as { preset: string }).preset).toBe('vertical');
+    expect(f.calls.jobs.map((j) => j.input.variant)).toEqual(['headline', 'signature', 'clean']);
+  }, 120_000);
 });

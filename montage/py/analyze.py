@@ -2,6 +2,7 @@
 
   analyze.py transcribe <fișier> <start_s> <durată_s> [limba]  → JSON: textul rostit, segmentele și cuvintele, cu timpi în fișier
   analyze.py faces <fișier> <start_s> <durată_s>              → JSON: fețele găsite (x, y, w, h în fracțiuni din cadru)
+  analyze.py mouth <fișier> <start_s> <durată_s>              → JSON: fețele principale cu mișcarea gurii (cine vorbește, CC3)
 
 Rezultatul merge pe stdout ca un singur JSON; erorile pe stderr, cu cod de ieșire diferit de 0.
 Modelele stau în montage/.cache/ (Whisper se descarcă la prima rulare; YuNet îl pune py/setup.sh).
@@ -16,6 +17,9 @@ WHISPER_MODEL = 'large-v3-turbo'   # cel mai bun raport viteză / calitate pe RT
 FACE_MODEL = os.path.join(CACHE, 'models', 'face_detection_yunet_2023mar.onnx')
 FACE_SAMPLES = 8                   # cadre citite pe bucată, la intervale egale
 FACE_SCORE = 0.7                   # încrederea minimă a detectorului
+MOUTH_WINDOWS = 4                  # ferestre pe bucată în care măsurăm gura
+MOUTH_FRAMES = 6                   # cadre consecutive pe fereastră (la fps-ul sursei)
+MOUTH_MATCH = 0.08                 # două detecții sunt aceeași față dacă centrele diferă cu mai puțin de atât (fracțiune din lățime)
 
 
 def _cuda_libs():
@@ -88,12 +92,59 @@ def faces(path, start, dur):
     return {'faces': found, 'samples': FACE_SAMPLES}
 
 
+def mouth(path, start, dur):
+    """Vorbitorul activ după mișcarea gurii: în MOUTH_WINDOWS ferestre de MOUTH_FRAMES cadre consecutive, pentru fiecare față
+    detectată în primul cadru, diferența medie dintre cadre în zona gurii (de la nas până sub colțurile gurii), raportată la
+    mișcarea întregului cadru (ca o mișcare de cameră să nu pară vorbire). Fețele se potrivesc între ferestre după centru."""
+    import cv2
+    import numpy as np
+    cap = cv2.VideoCapture(path)
+    detector = None
+    tracks = []                                                    # {x, y, w, h, motion: [..]} în fracțiuni din cadru
+    for k in range(MOUTH_WINDOWS):
+        cap.set(cv2.CAP_PROP_POS_MSEC, (start + dur * (k + 0.5) / MOUTH_WINDOWS) * 1000)
+        frames = []
+        for _ in range(MOUTH_FRAMES):
+            ok, img = cap.read()
+            if not ok:
+                break
+            frames.append(img)
+        if len(frames) < 2:
+            continue
+        h, w = frames[0].shape[:2]
+        if detector is None:
+            detector = cv2.FaceDetectorYN.create(FACE_MODEL, '', (w, h), FACE_SCORE)
+        detector.setInputSize((w, h))
+        _, dets = detector.detect(frames[0])
+        grays = [cv2.cvtColor(f, cv2.COLOR_BGR2GRAY).astype(np.float32) for f in frames]
+        whole = np.mean([np.mean(np.abs(grays[i + 1] - grays[i])) for i in range(len(grays) - 1)]) + 1.0
+        for d in (dets if dets is not None else []):
+            fx, fy, fw, fh = (float(v) for v in d[:4])
+            nose_y, mr_x, mr_y, ml_x, ml_y = float(d[9]), float(d[10]), float(d[11]), float(d[12]), float(d[13])
+            x0, x1 = int(max(0, min(mr_x, ml_x) - 0.15 * fw)), int(min(w, max(mr_x, ml_x) + 0.15 * fw))
+            y0, y1 = int(max(0, nose_y)), int(min(h, max(mr_y, ml_y) + 0.25 * fh))
+            if x1 - x0 < 4 or y1 - y0 < 4:
+                continue
+            m = np.mean([np.mean(np.abs(grays[i + 1][y0:y1, x0:x1] - grays[i][y0:y1, x0:x1])) for i in range(len(grays) - 1)]) / whole
+            cx = (fx + fw / 2) / w
+            t = next((t for t in tracks if abs(t['x'] + t['w'] / 2 - cx) < MOUTH_MATCH), None)
+            if t is None:
+                t = {'x': fx / w, 'y': fy / h, 'w': fw / w, 'h': fh / h, 'motion': []}
+                tracks.append(t)
+            t['motion'].append(float(m))
+    cap.release()
+    return {'faces': [{'x': round(t['x'], 4), 'y': round(t['y'], 4), 'w': round(t['w'], 4), 'h': round(t['h'], 4),
+                       'motion': round(float(sum(t['motion']) / len(t['motion'])), 4), 'seen': len(t['motion'])} for t in tracks]}
+
+
 def main():
     cmd, path, start, dur = sys.argv[1], sys.argv[2], float(sys.argv[3]), float(sys.argv[4])
     if cmd == 'transcribe':
         res = transcribe(path, start, dur, sys.argv[5] if len(sys.argv) > 5 else 'ro')
     elif cmd == 'faces':
         res = faces(path, start, dur)
+    elif cmd == 'mouth':
+        res = mouth(path, start, dur)
     else:
         raise SystemExit(f'comandă necunoscută: {cmd}')
     print(json.dumps(res, ensure_ascii=False))

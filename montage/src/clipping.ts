@@ -109,6 +109,49 @@ export function facesSplit(faces: Face[], srcW: number, srcH: number): boolean {
   return false;
 }
 
+/** O față din analyze.py mouth: poziția și mișcarea medie a gurii (raportată la mișcarea cadrului). */
+export interface MouthFace extends Face { motion: number; seen?: number }
+
+/**
+ * CC3 regula 2: cine vorbește. Dintre fețele principale, cea cu cea mai multă mișcare a gurii, dacă o bate pe a doua de
+ * CLIPPING.speakerMargin ori; la egalitate întoarce prev (vorbitorul nu se schimbă pe ghicite). Fără fețe: null.
+ */
+export function pickSpeaker(faces: MouthFace[], prev: MouthFace | null = null): MouthFace | null {
+  if (!faces.length) return prev;
+  const big = Math.max(...faces.map((f) => f.w));
+  const main = faces.filter((f) => f.w >= big * CLIPPING.mainFaceRatio).sort((a, b) => b.motion - a.motion);
+  if (main.length === 1) return main[0];
+  if (main[0].motion >= main[1].motion * CLIPPING.speakerMargin) return main[0];
+  if (prev) {                                                            // la egalitate: aceeași față ca înainte, dacă e tot acolo
+    const same = main.find((f) => Math.abs(f.x + f.w / 2 - (prev.x + prev.w / 2)) < 0.08);
+    if (same) return same;
+  }
+  return main[0];
+}
+
+/** Bucățile de vorbire dintr-o scenă [a, b] (timpi relativi la moment), după segmentele transcrierii, de cel puțin minS. */
+export function speechPieces(a: number, b: number, segs: [number, number][], minS = CLIPPING.speakerMinS): [number, number][] {
+  const cuts = [a, ...segs.map(([s]) => s).filter((s) => s > a + minS && s < b - minS).sort((x, y) => x - y), b];
+  const out: [number, number][] = [];
+  for (let i = 0; i < cuts.length - 1; i++) {
+    if (out.length && cuts[i + 1] - cuts[i] < minS) { out[out.length - 1][1] = cuts[i + 1]; continue; }
+    if (out.length && cuts[i] - out[out.length - 1][0] < minS) { out[out.length - 1][1] = cuts[i + 1]; continue; }
+    out.push([cuts[i], cuts[i + 1]]);
+  }
+  return out;
+}
+
+/** Unește bucățile vecine din planul de cadraj care au aproape același x (sub CLIPPING.speakerMergeFrac din lățime) și aceeași stare split. */
+export function mergePlan<T extends { start: number; x: number; split?: boolean }>(plan: T[], srcW: number): T[] {
+  const out: T[] = [];
+  for (const p of plan) {
+    const last = out[out.length - 1];                                    // un pas nerezolvat (split) nu se pierde în unire
+    if (last && last.split === p.split && Math.abs(last.x - p.x) < srcW * CLIPPING.speakerMergeFrac) continue;
+    out.push(p);
+  }
+  return out;
+}
+
 /** CC3 regula 3 (QA pe tăietura finală): câte eșantioane n-au nicio față întreagă pe lățime (x ≥ 0 și x + w ≤ 1). */
 export function facelessSamples(faces: Face[], samples: number): number {
   const whole = new Set(faces.filter((f) => f.x >= 0 && f.x + f.w <= 1).map((f) => f.t ?? 0));

@@ -2,7 +2,7 @@
 // expresia de crop, filmarea reală în timeline (fără tăieri, hook doar la început, eticheta) și stilurile de subtitrare.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cropExpr, cropX, parseSceneCuts, scenes, snapMoments, transcriptForPrompt, wordsIn, facelessSamples, facesSplit } from '../src/clipping.ts';
+import { cropExpr, cropX, parseSceneCuts, scenes, snapMoments, transcriptForPrompt, wordsIn, facelessSamples, facesSplit, mergePlan, pickSpeaker, speechPieces } from '../src/clipping.ts';
 import { buildTimeline, track } from '../src/timeline.ts';
 import { buildAss } from '../src/ass.ts';
 import { CLIPPING } from '../src/constants.ts';
@@ -94,4 +94,23 @@ test('CC3 facelessSamples: eșantioanele fără nicio față întreagă pe lăț
     { t: 2, x: -0.1, y: 0.2, w: 0.3, h: 0.2 }, { t: 3, x: 0.2, y: 0.2, w: 0.3, h: 0.2 }];
   assert.equal(facelessSamples(faces, 8), 6);                              // doar t=1 și t=3 au față întreagă
   assert.equal(facelessSamples([], 8), 8);
+});
+
+test('CC3 pickSpeaker: fața cu gura care se mișcă mai mult; la egalitate rămâne vorbitorul de dinainte; insigna mică nu contează', () => {
+  const a = { x: 0.1, y: 0.3, w: 0.15, h: 0.3, motion: 3 }, b = { x: 0.7, y: 0.3, w: 0.15, h: 0.3, motion: 1 };
+  const icon = { x: 0.02, y: 0.8, w: 0.05, h: 0.08, motion: 9 };
+  assert.equal(pickSpeaker([a, b, icon]), a);
+  assert.equal(pickSpeaker([{ ...a, motion: 1.1 }, b], b)?.x, 0.7);        // 1,1 vs 1: sub prag, rămâne b
+  assert.equal(pickSpeaker([{ ...a, motion: 1.1 }, b], null)?.x, 0.1);     // fără istoric: cea mai mare mișcare
+  assert.equal(pickSpeaker([], b), b);
+});
+
+test('CC3 speechPieces: scena tăiată la începuturile de frază, fără bucăți sub 1,5 s', () => {
+  assert.deepEqual(speechPieces(0, 10, [[0, 3], [3.2, 6], [6.5, 7], [7.1, 10]]), [[0, 3.2], [3.2, 7.1], [7.1, 10]]);
+  assert.deepEqual(speechPieces(2, 4, [[2.5, 3]]), [[2, 4]]);                // scenă scurtă: o singură bucată
+});
+
+test('CC3 mergePlan: pașii vecini cu același cadraj se unesc, un pas nerezolvat rămâne', () => {
+  const p = mergePlan([{ start: 0, x: 100, split: false }, { start: 2, x: 120, split: false }, { start: 4, x: 900, split: false }, { start: 6, x: 905, split: true }], 1920);
+  assert.deepEqual(p.map((s) => s.start), [0, 4, 6]);
 });

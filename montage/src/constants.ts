@@ -178,11 +178,16 @@ export const PY = { python: '.venv/bin/python', script: 'py/analyze.py', languag
  * centrat pe fața cea mai mare (mediana pe facesPerScene probe); fără față, pe centru. hookS: cât stă hook-ul pe ecran la început.
  * mainFaceRatio (CC3): o față contează doar dacă are măcar atâta din lățimea celei mai mari din eșantion (publicul din fundal nu);
  * două fețe principale care nu încap împreună în 9:16 sau o tăietură cu eșantioane fără față întreagă trec momentul pe Headline.
+ * Vorbitorul activ (CC3 regula 2, presetul vertical): o scenă cu doi oameni se împarte pe bucățile de vorbire din transcriere
+ * (cel puțin speakerMinS); pe fiecare, crop pe fața cu cea mai multă mișcare a gurii, dacă bate a doua față de speakerMargin ori
+ * (altfel rămâne vorbitorul de dinainte); bucățile vecine cu cadraj apropiat (sub speakerMergeFrac din lățime) se unesc.
  * transcribeTimeoutMs: transcrierea unui episod întreg (Whisper pe GPU face ~1 h de emisiune în câteva minute).
  */
 export const CLIPPING = {
   minS: 15, maxS: 60, minMoments: 5, maxMoments: 10, sceneThreshold: 0.3, minSceneS: 0.8, hookS: 3.5,
   maxHeight: 1080, transcribeTimeoutMs: 20 * 60_000, maxPromptChars: 180_000, cutMaxrate: '5M', mainFaceRatio: 0.5,
+  speakerMinS: 1.5, speakerMargin: 1.25, speakerMergeFrac: 0.04,
+  facelessMax: 1,   // QA: un eșantion din 8 fără față se tolerează (mâna la față când râde); mai multe = Headline
   label: 'Clip ales și montat cu AI',
   styles: ['block', 'word', 'karaoke', 'headline'] as const,
 } as const;
