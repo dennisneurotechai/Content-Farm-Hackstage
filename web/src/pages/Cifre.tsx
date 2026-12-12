@@ -131,7 +131,7 @@ export default function Cifre() {
           </div>
         </section>
       )}
-      <p className="muted" style={{ fontSize: 12, margin: '16px 8px 0' }}>Cifrele vin din metrics și post_clicks; costul e cel măsurat în jobs, pe tot scriptul.</p>
+      <p className="muted" style={{ fontSize: 12, margin: '16px 8px 0' }}>Cifrele vin de pe TikTok și Instagram, iar clicurile din linkul urmărit; costul e cel măsurat la fiecare pas al clipului.</p>
     </>
   )
 }

@@ -83,7 +83,7 @@ export default function Documentare() {
 
       <h2 style={{ margin: '0 4px 12px' }}>Formatele de trend</h2>
       {trends.length === 0 ? (
-        <section className="card tight"><p className="muted">Niciun format salvat încă. Le adaugă Iulian sau creierul în tabela trends.</p></section>
+        <section className="card tight"><p className="muted">Niciun format salvat încă. Le adaugă radarul viral, din pagina Trenduri.</p></section>
       ) : (
         <div className="clip-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))' }}>
           {trends.map((t) => (

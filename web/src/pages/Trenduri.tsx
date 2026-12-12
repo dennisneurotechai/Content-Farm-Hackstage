@@ -134,7 +134,7 @@ export default function Trenduri() {
         <section className="card empty">
           <span className="bubble"><Icon name="bars" size={30} /></span>
           <h2 style={{ fontSize: 20 }}>{rows.length ? 'Niciun trend cu filtrul ăsta' : 'Niciun trend încă'}</h2>
-          <p className="muted">Radarul (jobul trends.scan) scrie aici clipurile care o iau în sus, cu scorul și sursa lor.</p>
+          <p className="muted">Radarul viral scrie aici clipurile care o iau în sus, cu scorul și sursa lor.</p>
         </section>
       ) : (
         <div className="clip-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))', alignItems: 'start' }}>

@@ -13,6 +13,7 @@ Orele lui Cristian dinainte de 13:45 au fost corectate la 13:45 după orele comm
 
 ## Jurnal
 
+- Sâm 18:20 · Răzvan · textele de jos fără nume de tabele (metrics, post_clicks, jobs, trends.scan, settings) în Cifre, Clipuri, Documentare, Setări, Trenduri · nimic pentru ceilalți
 - Sâm 18:19 · Răzvan · traseul juriului verificat pe site (Avatare Selly → Trenduri → Brief nou precompletat → Storyboard → Clipuri → Clipping), fără erori în consolă; miniaturile avatarelor merg (32 KB în loc de 5,6 MB); coperțele din Trenduri apar. Reparat: variantele noi `headline-2` se citesc „Headline 2”, fără pastile „în lucru” duble; hook-urile fără ghilimele duble și asteriscuri; „1 moment” la singular · **Dennis:** cadrele-cheie ale clipului-vedetă (`scripts/e0ab45e0…/shot-N/start.jpg`) nu au încă `_thumb.webp`, deci storyboard-ul încarcă JPG-urile mari: rulează backfill-ul și pe cadre
 - Sâm 18:35 · Dennis · pipeline: Seedance 2.5 prin API-ul Higgsfield (`hf-seedance-2.5`, image-to-video, cadrul-cheie = primul cadru, sunet nativ, 1080p); `QUALITY=seedance` nu mai are rezervă Veo; costul marcat `estimare` (0,20 $/s) până îl citim din consola Higgsfield · Cristian: video-urile vin tot în `scripts/<id>/shot-N/video.mp4`, nimic nou pentru montaj
 - Sâm 18:16 · Cristian · Dennis: fără îngheț la 18:30, ținta pentru 19:30 = 5 clipuri Headline curate din episodul lui Selly. Exportul Premiere fără video și `structure.cover` sunt gata; CC3 crop pe vorbitorul activ (diarizare) rămâne pentru după demo

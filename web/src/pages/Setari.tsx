@@ -98,7 +98,7 @@ export default function Setari() {
                 <div style={{ height: 8, borderRadius: 999, background: 'rgba(7,11,30,0.06)' }}><div style={{ height: 8, borderRadius: 999, width: `${pct}%`, background: pct >= 90 ? '#c93b22' : 'var(--royal)' }} /></div>
                 <p className="muted small" style={{ marginTop: 8 }}>{pct}% din plafonul de {money(budget)} pe zi.</p>
               </>
-            ) : <p className="muted small">Plafonul pe zi nu e setat (cheia <code>daily_budget_usd</code> din tabela settings).</p>}
+            ) : <p className="muted small">Plafonul pe zi nu e setat încă.</p>}
             <Link to="/joburi" className="btn btn-secondary btn-sm" style={{ marginTop: 12 }}>Vezi joburile</Link>
           </section>
 

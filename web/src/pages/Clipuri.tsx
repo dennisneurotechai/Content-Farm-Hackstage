@@ -199,7 +199,7 @@ export default function Clipuri() {
           </>
         )}
       </section>
-      <p className="muted" style={{ fontSize: 12, margin: '16px 8px 0' }}>Costurile sunt cele scrise de fiecare job în tabela jobs, nu estimări.</p>
+      <p className="muted" style={{ fontSize: 12, margin: '16px 8px 0' }}>Costurile sunt cele măsurate la fiecare pas, nu estimări.</p>
     </>
   )
 }
