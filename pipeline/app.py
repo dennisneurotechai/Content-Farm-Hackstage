@@ -42,7 +42,7 @@ KEYFRAME_W, KEYFRAME_H = 864, 1536
 # Tarifele măsurate în testul de vineri / sâmbătă (docs/10-productie-video.md), $ pe secundă, preț întreg.
 # API-ul ElevenLabs nu întoarce costul pe generare; îl calculăm din tarif și îl marcăm ca atare în jobs.output.
 RATE_USD_PER_S = {
-    "kling-4": 0.14,
+    "bytedance-seedance-v2-fast": 0.30,  # nemăsurat încă, estimare
     "bytedance-seedance-v2.5": 0.62,
     "veo-3.1-generate-001": 0.24,
     "veo-3.1-fast-generate-001": 0.12,
@@ -216,7 +216,7 @@ def route(shot: dict, cast_by_id: dict, quality: str) -> dict:
     elif shot.get("kind") in ("dialogue", "documentary") or len(shot.get("dialogue") or []) > 1:
         chain, res = ["bytedance-seedance-v2.5", "veo-3.1-generate-001"], "1080p"
     else:
-        chain, res = ["kling-4", "veo-3.1-fast-generate-001"], "1080p"
+        chain, res = ["bytedance-seedance-v2-fast", "veo-3.1-fast-generate-001"], "1080p"
     first = chain[0]
     return {"chain": chain, "model": first, "resolution": res, "duration_s": d,
             "est_cost_usd": round(RATE_USD_PER_S[first] * d, 2),

@@ -21,7 +21,7 @@ unset A E
 python3 -m modal deploy app.py
 ```
 
-`QUALITY=draft`: toate cadrele pe Veo 3.1 Fast 720p (ieftin, pentru poarta de 14:00). `QUALITY=final`: routerul complet (Seedance 2.5 pentru dialog, Kling 4 pentru cadre simple, cu Veo ca rezervă).
+`QUALITY=draft`: toate cadrele pe Veo 3.1 Fast 720p (ieftin, pentru poarta de 14:00). `QUALITY=final`: routerul complet (Seedance 2.5 pentru dialog, Seedance 2 Fast pentru cadre simple (Kling nu e în API-ul ElevenLabs), cu Veo ca rezervă).
 
 ## Test
 
