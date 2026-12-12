@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>Brief nou (mobil)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F5F5F7}
+a{color:#2E44CE}a:hover{color:#070B1E}
+input,textarea,select{font:inherit;font-size:16px;color:#070B1E}
+input::placeholder,textarea::placeholder{color:#7A808E}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 1200px; box-sizing: border-box; padding: 56px 16px 120px; background: #F5F5F7; font-family: -apple-system, 'SF Pro Text', system-ui, sans-serif; color: #070B1E; letter-spacing: -0.01em; display: flex; flex-direction: column; gap: 14px">
+  <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px">
+    <svg width="32" height="32" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#070B1E"></rect><rect x="12" y="30" width="9" height="20" rx="4.5" fill="#5A9CEE"></rect><rect x="24" y="14" width="16" height="36" rx="6" fill="#FFFFFF"></rect><path d="M29.5 26.5L36 32l-6.5 5.5z" fill="#2E44CE"></path><rect x="43" y="24" width="9" height="26" rx="4.5" fill="#5A9CEE"></rect></svg>
+    <h1 style="margin: 0; flex-grow: 1; font-size: 28px; font-weight: 600; letter-spacing: -0.03em">Brief nou</h1>
+    <button type="button" style="border: 0; cursor: pointer; padding: 10px 18px; border-radius: 999px; background: #2E44CE; color: #FFFFFF; font: inherit; font-size: 15px; font-weight: 600; box-shadow: 0 4px 14px rgba(7,11,30,0.16)">Pornește</button>
+  </div>
+  <p style="margin: 0 4px; font-size: 15px; color: #5B6170; line-height: 1.45">Scrie ideea cum îți vine. Sistemul o transformă în brief creativ, iar tu îl aprobi.</p>
+
+  <section style="background: #FFFFFF; border-radius: 24px; padding: 18px; box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 8px 24px rgba(7,11,30,0.06)">
+    <label for="idea" style="display: block; font-size: 15px; font-weight: 600; margin-bottom: 10px">Ideea</label>
+    <textarea id="idea" rows="5" placeholder="Un clip în care Deținutul 1 evadează din celulă cu planul tatuat pe corp și ajunge la Beach, Please!" style="width: 100%; box-sizing: border-box; border: 0; resize: none; padding: 14px 16px; border-radius: 20px; background: #F5F5F7; line-height: 1.45"></textarea>
+  </section>
+
+  <section style="background: #FFFFFF; border-radius: 24px; padding: 18px; box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 8px 24px rgba(7,11,30,0.06); display: flex; flex-direction: column; gap: 16px">
+    <div>
+      <div style="font-size: 15px; font-weight: 600; margin-bottom: 10px">Scopul</div>
+      <div style="display: flex; gap: 4px; padding: 4px; background: #F5F5F7; border-radius: 999px">
+        <sc-for list="{{ goals }}" as="g" hint-placeholder-count="2">
+          <button type="button" onClick="{{ g.pick }}" style="{{ g.style }}">{{ g.label }}</button>
+        </sc-for>
+      </div>
+    </div>
+    <sc-if value="{{ isTickets }}" hint-placeholder-val="{{ false }}">
+      <div>
+        <label for="tk" style="display: block; font-size: 15px; font-weight: 600; margin-bottom: 10px">Linkul de bilet</label>
+        <input id="tk" type="url" placeholder="https://bilete.exemplu.ro" style="width: 100%; box-sizing: border-box; border: 0; padding: 14px 16px; border-radius: 999px; background: #F5F5F7">
+      </div>
+    </sc-if>
+    <div>
+      <label for="lg" style="display: block; font-size: 15px; font-weight: 600; margin-bottom: 10px">Limba</label>
+      <select id="lg" style="width: 100%; border: 0; padding: 14px 16px; border-radius: 999px; background: #F5F5F7"><option>Română</option><option>Engleză</option></select>
+    </div>
+    <div>
+      <label for="th" style="display: block; font-size: 15px; font-weight: 600; margin-bottom: 10px">Tema <span style="font-weight: 400; color: #5B6170">(opțional)</span></label>
+      <input id="th" type="text" placeholder="evadare din închisoare" style="width: 100%; box-sizing: border-box; border: 0; padding: 14px 16px; border-radius: 999px; background: #F5F5F7">
+    </div>
+  </section>
+
+  <section style="background: #FFFFFF; border-radius: 24px; padding: 18px; box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 8px 24px rgba(7,11,30,0.06); display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <div style="flex-grow: 1; font-size: 15px; font-weight: 600">Distribuția</div>
+      <button type="button" onClick="{{ togglePicker }}" style="border: 0; cursor: pointer; padding: 9px 16px; border-radius: 999px; background: rgba(46,68,206,0.1); color: #2E44CE; font: inherit; font-size: 15px; font-weight: 600">+ Avatar</button>
+    </div>
+    <sc-if value="{{ picker }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 6px; padding: 8px; background: #F5F5F7; border-radius: 20px">
+        <sc-for list="{{ library }}" as="l" hint-placeholder-count="2">
+          <button type="button" onClick="{{ l.add }}" style="border: 0; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 8px; border-radius: 999px; background: #FFFFFF; font: inherit; font-size: 15px; color: #070B1E; text-align: left">
+            <span style="width: 32px; height: 32px; border-radius: 999px; background: #070B1E; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">{{ l.initials }}</span>{{ l.name }}
+          </button>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-for list="{{ cast }}" as="c" hint-placeholder-count="1">
+      <div style="padding: 14px; background: #F5F5F7; border-radius: 20px; display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <span style="width: 40px; height: 40px; border-radius: 999px; background: #070B1E; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600">{{ c.initials }}</span>
+          <span style="flex-grow: 1; font-size: 16px; font-weight: 600">{{ c.name }}</span>
+        </div>
+        <input type="text" aria-label="Rolul" defaultValue="{{ c.role }}" placeholder="Rolul în poveste" style="border: 0; padding: 12px 16px; border-radius: 999px; background: #FFFFFF">
+        <input type="text" aria-label="Referința de rol" placeholder="Referință de rol, doar internă" style="border: 0; padding: 12px 16px; border-radius: 999px; background: #FFFFFF">
+        <select aria-label="Prezența" style="border: 0; padding: 12px 16px; border-radius: 999px; background: #FFFFFF"><option>În toate cadrele</option><option>Ocazional</option><option>O dată</option></select>
+      </div>
+    </sc-for>
+    <p style="margin: 0; font-size: 12px; color: #5B6170">Referința de rol nu apare niciodată în ce se publică.</p>
+  </section>
+
+  <nav style="position: absolute; left: 16px; right: 16px; bottom: 24px; display: flex; padding: 6px; border-radius: 999px; background: rgba(255,255,255,0.78); backdrop-filter: blur(20px); box-shadow: 0 8px 28px rgba(7,11,30,0.14)">
+    <a href="m-Avatar.dc.html" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0; border-radius: 999px; color: #5B6170; text-decoration: none; font-size: 11px"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg>Avatare</a>
+    <a href="m-Brief.dc.html" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0; border-radius: 999px; color: #2E44CE; text-decoration: none; font-size: 11px; font-weight: 600; background: rgba(46,68,206,0.1)"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="3"></rect><path d="M9 8h6M9 12h6M9 16h4"></path></svg>Brief-uri</a>
+    <a href="m-Clipuri.dc.html" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0; border-radius: 999px; color: #5B6170; text-decoration: none; font-size: 11px"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="3"></rect><path d="M10.5 9.5l4 2.5-4 2.5z"></path></svg>Clipuri</a>
+    <a href="m-Cifre.dc.html" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0; border-radius: 999px; color: #5B6170; text-decoration: none; font-size: 11px"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 20v-8M12 20V5M18 20v-9"></path></svg>Cifre</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1200}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { goal: 'song', picker: false, cast: [{ id: 'a1', name: 'Deținutul 1', initials: 'D1', role: 'Personajul principal, evadatul genial' }] };
+  }
+  renderVals() {
+    const seg = (on) => 'flex: 1; border: 0; cursor: pointer; padding: 10px 8px; border-radius: 999px; font: inherit; font-size: 14px; white-space: nowrap; ' +
+      (on ? 'background: #FFFFFF; color: #070B1E; font-weight: 600; box-shadow: 0 2px 8px rgba(7,11,30,0.1)' : 'background: transparent; color: #3A3F4C');
+    const goals = [['song', 'Lansare de piesă'], ['tickets', 'Vânzare de bilete']].map(([id, label]) => ({ label, style: seg(this.state.goal === id), pick: () => this.setState({ goal: id }) }));
+    const lib = [{ id: 'a1', name: 'Deținutul 1', initials: 'D1' }, { id: 'a2', name: 'Colegul de celulă', initials: 'CC' }, { id: 'a3', name: 'Gardianul', initials: 'GA' }];
+    const ids = this.state.cast.map((c) => c.id);
+    const library = lib.filter((l) => ids.indexOf(l.id) < 0).map((l) => ({ ...l, add: () => this.setState({ picker: false, cast: this.state.cast.concat([{ ...l, role: '' }]) }) }));
+    return {
+      goals, library, cast: this.state.cast, picker: this.state.picker,
+      isTickets: this.state.goal === 'tickets',
+      togglePicker: () => this.setState({ picker: !this.state.picker })
+    };
+  }
+}
+</script>
+</body>
+</html>

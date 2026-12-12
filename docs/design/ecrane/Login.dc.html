@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>Login echipă</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F5F5F7}
+a{color:#2E44CE}a:hover{color:#070B1E}
+input{font:inherit;font-size:16px;color:#070B1E}
+input::placeholder{color:#7A808E}
+</style>
+</helmet>
+<div style="min-height: 900px; background: #F5F5F7; font-family: -apple-system, 'SF Pro Text', 'SF Pro Display', system-ui, sans-serif; color: #070B1E; letter-spacing: -0.01em; display: flex; align-items: center; justify-content: center; padding: 40px 20px; box-sizing: border-box">
+  <div style="width: 100%; max-width: 420px; display: flex; flex-direction: column; align-items: center; gap: 28px">
+    <div style="text-align: center">
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 12px; font-size: 17px; font-weight: 600; margin-bottom: 20px"><svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#070B1E"></rect><rect x="12" y="30" width="9" height="20" rx="4.5" fill="#5A9CEE"></rect><rect x="24" y="14" width="16" height="36" rx="6" fill="#FFFFFF"></rect><path d="M29.5 26.5L36 32l-6.5 5.5z" fill="#2E44CE"></path><rect x="43" y="24" width="9" height="26" rx="4.5" fill="#5A9CEE"></rect></svg>Content Farm</div>
+      <h1 style="margin: 0 0 8px; font-size: 34px; font-weight: 600; letter-spacing: -0.03em">Intră în cont</h1>
+      <p style="margin: 0; font-size: 16px; color: #5B6170">Doar pentru echipă. Conturile le face administratorul.</p>
+    </div>
+    <form style="width: 100%; box-sizing: border-box; background: #FFFFFF; border-radius: 24px; padding: 28px; box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 12px 32px rgba(7,11,30,0.08); display: flex; flex-direction: column; gap: 16px">
+      <div>
+        <label for="email" style="display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px">Email</label>
+        <input id="email" type="email" autocomplete="email" placeholder="nume@echipa.test" style="width: 100%; box-sizing: border-box; border: 0; padding: 14px 18px; border-radius: 999px; background: #F5F5F7">
+      </div>
+      <div>
+        <label for="pass" style="display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px">Parola</label>
+        <input id="pass" type="password" autocomplete="current-password" placeholder="Parola" style="width: 100%; box-sizing: border-box; border: 0; padding: 14px 18px; border-radius: 999px; background: #F5F5F7">
+      </div>
+      <div style="padding: 10px 16px; border-radius: 16px; background: rgba(214,69,44,0.08); color: #B3361F; font-size: 13px">Emailul sau parola nu se potrivesc.</div>
+      <button type="submit" style="border: 0; cursor: pointer; padding: 14px 28px; border-radius: 999px; background: #2E44CE; color: #FFFFFF; font: inherit; font-size: 16px; font-weight: 600; box-shadow: 0 6px 20px rgba(7,11,30,0.16)">Intră</button>
+      <button type="button" style="border: 0; cursor: pointer; padding: 12px 24px; border-radius: 999px; background: rgba(7,11,30,0.06); color: #070B1E; font: inherit; font-size: 15px; font-weight: 600">Trimite-mi un link pe email</button>
+    </form>
+    <p style="margin: 0; font-size: 12px; color: #5B6170; text-align: center">Înscrierile publice sunt oprite. Datele din aplicație sunt fictive.</p>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

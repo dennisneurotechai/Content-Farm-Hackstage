@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>Avatar nou: ghidul</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F5F5F7}
+a{color:#2E44CE}a:hover{color:#070B1E}
+</style>
+</helmet>
+<div style="min-height: 1100px; background: #F5F5F7; font-family: -apple-system, 'SF Pro Text', 'SF Pro Display', system-ui, sans-serif; color: #070B1E; letter-spacing: -0.01em">
+  <header style="position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 24px; padding: 16px 40px; background: rgba(245,245,247,0.72); backdrop-filter: blur(20px)">
+    <span style="display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; white-space: nowrap"><svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#070B1E"></rect><rect x="12" y="30" width="9" height="20" rx="4.5" fill="#5A9CEE"></rect><rect x="24" y="14" width="16" height="36" rx="6" fill="#FFFFFF"></rect><path d="M29.5 26.5L36 32l-6.5 5.5z" fill="#2E44CE"></path><rect x="43" y="24" width="9" height="26" rx="4.5" fill="#5A9CEE"></rect></svg>Content Farm</span>
+    <nav style="display: flex; gap: 4px; padding: 4px; background: rgba(7,11,30,0.05); border-radius: 999px">
+      <a href="Avatar-ghid.dc.html" style="padding: 8px 18px; border-radius: 999px; color: #070B1E; text-decoration: none; font-size: 15px; font-weight: 600; background: rgba(255,255,255,0.85); box-shadow: 0 2px 8px rgba(7,11,30,0.08)">Avatare</a>
+      <a href="Main.dc.html" style="padding: 8px 18px; border-radius: 999px; color: #3A3F4C; text-decoration: none; font-size: 15px">Brief-uri</a>
+      <a href="Clipuri.dc.html" style="padding: 8px 18px; border-radius: 999px; color: #3A3F4C; text-decoration: none; font-size: 15px">Clipuri</a>
+      <a href="Cifre.dc.html" style="padding: 8px 18px; border-radius: 999px; color: #3A3F4C; text-decoration: none; font-size: 15px">Cifre</a>
+    </nav>
+    <div style="flex-grow: 1"></div>
+    <span style="display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; background: #FFFFFF; border-radius: 999px; box-shadow: 0 2px 8px rgba(7,11,30,0.06); font-size: 14px">
+      <span style="width: 28px; height: 28px; border-radius: 999px; background: #2E44CE; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">R</span>Echipa
+    </span>
+  </header>
+
+  <main style="max-width: 1200px; margin: 0 auto; padding: 32px 40px 64px; box-sizing: border-box; display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start">
+    <aside style="flex: 1 1 280px; min-width: 0; background: #FFFFFF; border-radius: 24px; padding: 24px; box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 8px 24px rgba(7,11,30,0.06); display: flex; flex-direction: column; gap: 18px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span style="width: 48px; height: 48px; border-radius: 999px; background: #070B1E; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 600">D1</span>
+        <div><div style="font-size: 17px; font-weight: 600">Deținutul 1</div><div style="font-size: 13px; color: #5B6170">Personaj inventat</div></div>
+      </div>
+      <div>
+        <div style="display: flex; font-size: 13px; margin-bottom: 8px"><span style="flex-grow: 1; font-weight: 600">Consistență</span><span style="color: #5B6170">{{ consistency }}%</span></div>
+        <div style="height: 8px; border-radius: 999px; background: rgba(7,11,30,0.06)"><div style="height: 8px; border-radius: 999px; background: #2E44CE; width: {{ consistency }}%"></div></div>
+      </div>
+      <nav style="display: flex; flex-direction: column; gap: 4px">
+        <sc-for list="{{ steps }}" as="s" hint-placeholder-count="5">
+          <button type="button" onClick="{{ s.pick }}" style="{{ s.style }}">
+            <span style="{{ s.dotStyle }}">{{ s.mark }}</span><span style="flex-grow: 1; text-align: left">{{ s.label }}</span><span style="font-size: 12px; color: #5B6170">{{ s.count }}</span>
+          </button>
+        </sc-for>
+      </nav>
+    </aside>
+
+    <section style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+      <sc-if value="{{ isPhotos }}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-direction: column; gap: 20px">
+          <div style="background: #FFFFFF; border-radius: 24px; padding: 28px; box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 8px 24px rgba(7,11,30,0.06); display: flex; gap: 28px; flex-wrap: wrap; align-items: center">
+            <div style="flex: 0 0 180px; aspect-ratio: 3 / 4; border-radius: 20px; background: #F5F5F7; display: flex; align-items: center; justify-content: center">
+              <svg width="72" height="150" viewBox="0 0 72 150" aria-hidden="true"><circle cx="36" cy="18" r="14" fill="none" stroke="#7A808E" stroke-width="3"></circle><path d="M18 48h36l6 50M18 48l-6 50M28 48v96M44 48v96" fill="none" stroke="#7A808E" stroke-width="3" stroke-linecap="round"></path></svg>
+            </div>
+            <div style="flex: 1 1 320px">
+              <div style="font-size: 13px; color: #5B6170; margin-bottom: 6px">Cererea 3 din 14 · corp întreg</div>
+              <h1 style="margin: 0 0 10px; font-size: 32px; font-weight: 600; letter-spacing: -0.03em">Acum din profil, partea stângă.</h1>
+              <p style="margin: 0 0 20px; font-size: 16px; color: #5B6170; line-height: 1.5">Brațele pe lângă corp, fundal simplu, lumină naturală. Fără ochelari sau șapcă.</p>
+              <div style="display: flex; gap: 10px; flex-wrap: wrap">
+                <button type="button" style="border: 0; cursor: pointer; padding: 14px 24px; border-radius: 999px; background: #2E44CE; color: #FFFFFF; font: inherit; font-size: 16px; font-weight: 600; box-shadow: 0 6px 20px rgba(7,11,30,0.16)">Deschide camera</button>
+                <button type="button" style="border: 0; cursor: pointer; padding: 14px 24px; border-radius: 999px; background: rgba(7,11,30,0.06); color: #070B1E; font: inherit; font-size: 16px; font-weight: 600">Urcă o poză</button>
+              </div>
+            </div>
+          </div>
+          <div style="padding: 14px 20px; border-radius: 20px; background: rgba(214,69,44,0.08); color: #B3361F; font-size: 14px">Poza de la „Din spate” e prea întunecată. Mută-te lângă fereastră și refă-o.</div>
+          <div style="padding: 14px 20px; border-radius: 20px; background: rgba(46,68,206,0.08); color: #2E44CE; font-size: 14px">Văd un tatuaj pe piept. După setul general îți cer o poză de aproape.</div>
+          <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px">
+            <sc-for list="{{ photos }}" as="p" hint-placeholder-count="5">
+              <div style="display: flex; flex-direction: column; gap: 6px">
+                <div style="aspect-ratio: 3 / 4; border-radius: 20px; background: {{ p.tint }}"></div>
+                <div style="font-size: 12px; color: #3A3F4C">{{ p.label }}</div>
+                <span style="{{ p.style }}">{{ p.status }}</span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isSheets }}" hint-placeholder-val="{{ false }}">
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+          <sc-for list="{{ sheets }}" as="s" hint-placeholder-count="6">
+            <div style="background: #FFFFFF; border-radius: 24px; padding: 12px; box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 8px 24px rgba(7,11,30,0.06); display: flex; flex-direction: column; gap: 10px">
+              <div style="aspect-ratio: 4 / 3; border-radius: 18px; background: {{ s.tint }}"></div>
+              <div style="font-size: 15px; font-weight: 600; padding: 0 4px">{{ s.label }}</div>
+              <div style="display: flex; gap: 8px">
+                <button type="button" style="flex: 2; border: 0; cursor: pointer; padding: 10px; border-radius: 999px; background: #2E44CE; color: #FFFFFF; font: inherit; font-size: 14px; font-weight: 600">Aprobă</button>
+                <button type="button" style="flex: 1; border: 0; cursor: pointer; padding: 10px; border-radius: 999px; background: rgba(7,11,30,0.06); color: #070B1E; font: inherit; font-size: 14px; font-weight: 600">Refă</button>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isVoice }}" hint-placeholder-val="{{ false }}">
+        <div style="background: #FFFFFF; border-radius: 24px; padding: 28px; box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 8px 24px rgba(7,11,30,0.06); display: flex; flex-direction: column; gap: 20px">
+          <div>
+            <div style="font-size: 13px; color: #5B6170; margin-bottom: 6px">Vocea · citește textul de pe ecran, entuziasmat</div>
+            <h1 style="margin: 0; font-size: 30px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.25">„Planul e pe mine. Diseară ieșim, și nimeni nu ne mai oprește.”</h1>
+          </div>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap">
+            <button type="button" style="border: 0; cursor: pointer; padding: 14px 24px; border-radius: 999px; background: #2E44CE; color: #FFFFFF; font: inherit; font-size: 16px; font-weight: 600">Înregistrează</button>
+            <button type="button" style="border: 0; cursor: pointer; padding: 14px 24px; border-radius: 999px; background: rgba(7,11,30,0.06); color: #070B1E; font: inherit; font-size: 16px; font-weight: 600">Urcă înregistrări</button>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+            <div style="padding: 14px 16px; border-radius: 20px; background: rgba(31,157,85,0.1)"><div style="font-size: 13px; color: #157A41; font-weight: 600">Urcat</div><div style="font-size: 13px; color: #3A3F4C; margin-top: 4px">2 min 10 s</div></div>
+            <div style="padding: 14px 16px; border-radius: 20px; background: rgba(31,157,85,0.1)"><div style="font-size: 13px; color: #157A41; font-weight: 600">Verificat</div><div style="font-size: 13px; color: #3A3F4C; margin-top: 4px">fără muzică</div></div>
+            <div style="padding: 14px 16px; border-radius: 20px; background: rgba(46,68,206,0.08)"><div style="font-size: 13px; color: #2E44CE; font-weight: 600">Mostră tăiată</div><div style="font-size: 13px; color: #3A3F4C; margin-top: 4px">se lucrează</div></div>
+            <div style="padding: 14px 16px; border-radius: 20px; background: #F5F5F7"><div style="font-size: 13px; color: #3A3F4C; font-weight: 600">Clona vocii</div><div style="font-size: 13px; color: #5B6170; margin-top: 4px">urmează</div></div>
+          </div>
+          <p style="margin: 0; font-size: 13px; color: #5B6170">Pentru o persoană reală, vocea se folosește doar cu acord scris: cine, până când, ce e permis.</p>
+        </div>
+      </sc-if>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { step: 'photos' }; }
+  renderVals() {
+    const cur = this.state.step;
+    const defs = [
+      { id: 'start', label: 'Început', count: 'gata', done: true },
+      { id: 'photos', label: 'Poze', count: '6 / 14' },
+      { id: 'sheets', label: 'Planșe', count: '0 / 6' },
+      { id: 'voice', label: 'Vocea', count: '2 / 4' },
+      { id: 'consent', label: 'Acordul', count: 'fictiv' }
+    ];
+    const steps = defs.map((s, i) => {
+      const on = s.id === cur;
+      return {
+        ...s, mark: s.done ? '✓' : String(i + 1),
+        pick: () => this.setState({ step: s.id }),
+        style: 'border: 0; cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; font: inherit; font-size: 15px; color: #070B1E; ' +
+          (on ? 'background: #F5F5F7; font-weight: 600; box-shadow: 0 2px 8px rgba(7,11,30,0.06)' : 'background: transparent'),
+        dotStyle: 'width: 26px; height: 26px; flex-shrink: 0; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; ' +
+          (s.done ? 'background: rgba(31,157,85,0.12); color: #157A41' : on ? 'background: #2E44CE; color: #FFFFFF' : 'background: rgba(7,11,30,0.06); color: #3A3F4C')
+      };
+    });
+    const pill = (bg, fg) => 'align-self: flex-start; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; background: ' + bg + '; color: ' + fg;
+    const good = pill('rgba(31,157,85,0.12)', '#157A41');
+    const photos = [
+      { label: 'Din față', status: 'Bună', style: good, tint: '#C9D3F2' },
+      { label: 'Din spate', status: 'De refăcut', style: pill('rgba(214,69,44,0.12)', '#B3361F'), tint: '#5B6170' },
+      { label: 'Profil stânga', status: 'Urmează', style: pill('rgba(46,68,206,0.1)', '#2E44CE'), tint: '#F0F1F5' },
+      { label: 'Față, close-up', status: 'Bună', style: good, tint: '#B8C6EE' },
+      { label: 'Râzând', status: 'Bună', style: good, tint: '#A9BCEB' }
+    ];
+    const sheets = ['Planșa generală', 'Fața', 'Expresiile', 'Mâinile', 'Tatuajul de pe piept', 'Ținuta de deținut'].map((label, i) => ({
+      label, tint: ['#1B2554', '#2E44CE', '#3B5FA8', '#5A9CEE', '#070B1E', '#4A5A8C'][i]
+    }));
+    return {
+      steps, photos, sheets, consistency: 46,
+      isPhotos: cur === 'photos' || cur === 'start' || cur === 'consent',
+      isSheets: cur === 'sheets',
+      isVoice: cur === 'voice'
+    };
+  }
+}
+</script>
+</body>
+</html>

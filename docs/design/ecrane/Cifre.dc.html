@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>Cifre</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F5F5F7}
+a{color:#2E44CE}a:hover{color:#070B1E}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px}
+.t th{font-weight:600;font-size:12px;color:#5B6170;padding:10px 16px}
+.t td{padding:12px 16px;border-top:1px solid rgba(7,11,30,0.06)}
+</style>
+</helmet>
+<div style="min-height: 1000px; background: #F5F5F7; font-family: -apple-system, 'SF Pro Text', 'SF Pro Display', system-ui, sans-serif; color: #070B1E; letter-spacing: -0.01em">
+  <header style="position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 24px; padding: 16px 40px; background: rgba(245,245,247,0.72); backdrop-filter: blur(20px)">
+    <span style="display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; white-space: nowrap"><svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#070B1E"></rect><rect x="12" y="30" width="9" height="20" rx="4.5" fill="#5A9CEE"></rect><rect x="24" y="14" width="16" height="36" rx="6" fill="#FFFFFF"></rect><path d="M29.5 26.5L36 32l-6.5 5.5z" fill="#2E44CE"></path><rect x="43" y="24" width="9" height="26" rx="4.5" fill="#5A9CEE"></rect></svg>Content Farm</span>
+    <nav style="display: flex; gap: 4px; padding: 4px; background: rgba(7,11,30,0.05); border-radius: 999px">
+      <a href="Avatar-ghid.dc.html" style="padding: 8px 18px; border-radius: 999px; color: #3A3F4C; text-decoration: none; font-size: 15px">Avatare</a>
+      <a href="Main.dc.html" style="padding: 8px 18px; border-radius: 999px; color: #3A3F4C; text-decoration: none; font-size: 15px">Brief-uri</a>
+      <a href="Clipuri.dc.html" style="padding: 8px 18px; border-radius: 999px; color: #3A3F4C; text-decoration: none; font-size: 15px">Clipuri</a>
+      <a href="Cifre.dc.html" style="padding: 8px 18px; border-radius: 999px; color: #070B1E; text-decoration: none; font-size: 15px; font-weight: 600; background: rgba(255,255,255,0.85); box-shadow: 0 2px 8px rgba(7,11,30,0.08)">Cifre</a>
+    </nav>
+    <div style="flex-grow: 1"></div>
+    <span style="display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; background: #FFFFFF; border-radius: 999px; box-shadow: 0 2px 8px rgba(7,11,30,0.06); font-size: 14px">
+      <span style="width: 28px; height: 28px; border-radius: 999px; background: #2E44CE; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">R</span>Echipa
+    </span>
+  </header>
+
+  <main style="max-width: 1200px; margin: 0 auto; padding: 32px 40px 64px; box-sizing: border-box">
+    <div style="display: flex; align-items: flex-end; gap: 24px; flex-wrap: wrap; margin-bottom: 24px">
+      <div style="flex: 1 1 480px">
+        <h1 style="margin: 0 0 6px; font-size: 40px; font-weight: 600; letter-spacing: -0.03em">Cifre</h1>
+        <p style="margin: 0; font-size: 17px; color: #5B6170">Ce a prins din clipurile publicate. Se colectează la fiecare oră și intră în următorul scenariu.</p>
+      </div>
+      <span style="padding: 10px 18px; border-radius: 999px; background: #FFFFFF; box-shadow: 0 2px 8px rgba(7,11,30,0.06); font-size: 14px; color: #3A3F4C">Ultima colectare: 19:00</span>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px">
+      <div style="background: #FFFFFF; border-radius: 24px; padding: 22px 24px; box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 8px 24px rgba(7,11,30,0.06)"><div style="font-size: 13px; color: #5B6170">Vizualizări</div><div style="font-size: 34px; font-weight: 600; margin-top: 6px; letter-spacing: -0.02em">[N]</div></div>
+      <div style="background: #FFFFFF; border-radius: 24px; padding: 22px 24px; box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 8px 24px rgba(7,11,30,0.06)"><div style="font-size: 13px; color: #5B6170">Utilizări ale sunetului</div><div style="font-size: 34px; font-weight: 600; margin-top: 6px; letter-spacing: -0.02em">[N]</div></div>
+      <div style="background: #FFFFFF; border-radius: 24px; padding: 22px 24px; box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 8px 24px rgba(7,11,30,0.06)"><div style="font-size: 13px; color: #5B6170">Clicuri spre bilet</div><div style="font-size: 34px; font-weight: 600; margin-top: 6px; letter-spacing: -0.02em">[N]</div></div>
+      <div style="background: #FFFFFF; border-radius: 24px; padding: 22px 24px; box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 8px 24px rgba(7,11,30,0.06)"><div style="font-size: 13px; color: #5B6170">Cost mediu pe clip</div><div style="font-size: 34px; font-weight: 600; margin-top: 6px; letter-spacing: -0.02em">[$]</div></div>
+    </div>
+
+    <section style="background: #FFFFFF; border-radius: 24px; padding: 24px 8px 8px; box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 8px 24px rgba(7,11,30,0.06)">
+      <div style="font-size: 17px; font-weight: 600; padding: 0 16px 12px">Pe clip</div>
+      <div style="overflow-x: auto">
+        <table class="t">
+          <thead>
+            <tr><th scope="col" style="width: 30%; text-align: left">Clipul</th><th scope="col" style="width: 12%; text-align: left">Platforma</th><th scope="col" style="width: 12%; text-align: right">Vizualizări</th><th scope="col" style="width: 10%; text-align: right">Aprecieri</th><th scope="col" style="width: 10%; text-align: right">Distribuiri</th><th scope="col" style="width: 10%; text-align: right">Sunet</th><th scope="col" style="width: 8%; text-align: right">Clicuri</th><th scope="col" style="width: 8%; text-align: right">Cost</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row" style="font-weight: 600; text-align: left; padding: 12px 16px; border-top: 1px solid rgba(7,11,30,0.06)">Evadarea spre Beach, Please! · A</th><td><span style="padding: 4px 10px; border-radius: 999px; background: rgba(7,11,30,0.06); font-size: 12px; font-weight: 600">Instagram</span></td><td style="text-align: right">[N]</td><td style="text-align: right">[N]</td><td style="text-align: right">[N]</td><td style="text-align: right">[N]</td><td style="text-align: right">[N]</td><td style="text-align: right">6,40 $</td></tr>
+            <tr><th scope="row" style="font-weight: 600; text-align: left; padding: 12px 16px; border-top: 1px solid rgba(7,11,30,0.06)">Evadarea spre Beach, Please! · A</th><td><span style="padding: 4px 10px; border-radius: 999px; background: rgba(7,11,30,0.06); font-size: 12px; font-weight: 600">TikTok</span></td><td style="text-align: right">[N]</td><td style="text-align: right">[N]</td><td style="text-align: right">[N]</td><td style="text-align: right">[N]</td><td style="text-align: right">[N]</td><td style="text-align: right">6,40 $</td></tr>
+            <tr><th scope="row" style="font-weight: 600; text-align: left; padding: 12px 16px; border-top: 1px solid rgba(7,11,30,0.06)">Ultimele bilete, ultima zi · A</th><td><span style="padding: 4px 10px; border-radius: 999px; background: rgba(7,11,30,0.06); font-size: 12px; font-weight: 600">Instagram</span></td><td style="text-align: right">[N]</td><td style="text-align: right">[N]</td><td style="text-align: right">[N]</td><td style="text-align: right">[N]</td><td style="text-align: right">[N]</td><td style="text-align: right">3,10 $</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section style="margin-top: 24px; background: #FFFFFF; border-radius: 24px; padding: 24px; box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 8px 24px rgba(7,11,30,0.06)">
+      <div style="font-size: 17px; font-weight: 600; margin-bottom: 8px">Ce intră în următorul scenariu</div>
+      <p style="margin: 0; font-size: 15px; color: #3A3F4C; line-height: 1.5">Sistemul compară clipurile după cifre și trece în scenariul următor ce a prins: hook-ul, momentul drop-ului, lungimea. Apare aici după prima colectare.</p>
+    </section>
+    <p style="margin: 16px 8px 0; font-size: 12px; color: #5B6170">Cifrele vin din tabela metrics; [N] se completează cu valorile reale. Costul e cel măsurat în jobs.</p>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

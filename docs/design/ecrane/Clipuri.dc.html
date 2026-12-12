@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>Clipuri</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F5F5F7}
+a{color:#2E44CE}a:hover{color:#070B1E}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px}
+.t th{font-weight:600;font-size:12px;color:#5B6170;text-align:left;padding:10px 16px}
+.t td{padding:12px 16px;border-top:1px solid rgba(7,11,30,0.06);vertical-align:middle}
+</style>
+</helmet>
+<div style="min-height: 1420px; background: #F5F5F7; font-family: -apple-system, 'SF Pro Text', 'SF Pro Display', system-ui, sans-serif; color: #070B1E; letter-spacing: -0.01em">
+  <header style="position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 24px; padding: 16px 40px; background: rgba(245,245,247,0.72); backdrop-filter: blur(20px)">
+    <span style="display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; white-space: nowrap"><svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#070B1E"></rect><rect x="12" y="30" width="9" height="20" rx="4.5" fill="#5A9CEE"></rect><rect x="24" y="14" width="16" height="36" rx="6" fill="#FFFFFF"></rect><path d="M29.5 26.5L36 32l-6.5 5.5z" fill="#2E44CE"></path><rect x="43" y="24" width="9" height="26" rx="4.5" fill="#5A9CEE"></rect></svg>Content Farm</span>
+    <nav style="display: flex; gap: 4px; padding: 4px; background: rgba(7,11,30,0.05); border-radius: 999px">
+      <a href="Avatar-ghid.dc.html" style="padding: 8px 18px; border-radius: 999px; color: #3A3F4C; text-decoration: none; font-size: 15px">Avatare</a>
+      <a href="Main.dc.html" style="padding: 8px 18px; border-radius: 999px; color: #3A3F4C; text-decoration: none; font-size: 15px">Brief-uri</a>
+      <a href="Clipuri.dc.html" style="padding: 8px 18px; border-radius: 999px; color: #070B1E; text-decoration: none; font-size: 15px; font-weight: 600; background: rgba(255,255,255,0.85); box-shadow: 0 2px 8px rgba(7,11,30,0.08)">Clipuri</a>
+      <a href="Cifre.dc.html" style="padding: 8px 18px; border-radius: 999px; color: #3A3F4C; text-decoration: none; font-size: 15px">Cifre</a>
+    </nav>
+    <div style="flex-grow: 1"></div>
+    <span style="display: flex; align-items: center; gap: 8px; padding: 6px 14px; background: #FFFFFF; border-radius: 999px; box-shadow: 0 2px 8px rgba(7,11,30,0.06); font-size: 13px; color: #3A3F4C">
+      <span style="width: 8px; height: 8px; border-radius: 999px; background: #1F9D55"></span>Live
+    </span>
+    <span style="display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; background: #FFFFFF; border-radius: 999px; box-shadow: 0 2px 8px rgba(7,11,30,0.06); font-size: 14px">
+      <span style="width: 28px; height: 28px; border-radius: 999px; background: #2E44CE; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">R</span>Echipa
+    </span>
+  </header>
+
+  <main style="max-width: 1200px; margin: 0 auto; padding: 32px 40px 64px; box-sizing: border-box">
+    <div style="display: flex; align-items: flex-end; gap: 24px; flex-wrap: wrap; margin-bottom: 24px">
+      <div style="flex: 1 1 480px">
+        <h1 style="margin: 0 0 6px; font-size: 40px; font-weight: 600; letter-spacing: -0.03em">Clipuri</h1>
+        <p style="margin: 0; font-size: 17px; color: #5B6170">Clipurile montate, gata de aprobat, și fiecare job din spatele lor, cu costul măsurat.</p>
+      </div>
+      <a href="Main.dc.html" style="padding: 14px 28px; border-radius: 999px; background: #2E44CE; color: #FFFFFF; text-decoration: none; font-size: 16px; font-weight: 600; box-shadow: 0 6px 20px rgba(7,11,30,0.16)">+ Brief</a>
+    </div>
+
+    <div style="display: inline-flex; gap: 4px; padding: 4px; background: rgba(7,11,30,0.05); border-radius: 999px; margin-bottom: 20px">
+      <sc-for list="{{ filters }}" as="f" hint-placeholder-count="4">
+        <button type="button" onClick="{{ f.pick }}" style="{{ f.style }}">{{ f.label }}</button>
+      </sc-for>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; margin-bottom: 40px">
+      <sc-for list="{{ clips }}" as="c" hint-placeholder-count="4">
+        <a href="Aprobare-mobil.dc.html" style="display: flex; flex-direction: column; gap: 12px; padding: 12px; background: #FFFFFF; border-radius: 24px; text-decoration: none; color: #070B1E; box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 8px 24px rgba(7,11,30,0.06)">
+          <div style="position: relative; aspect-ratio: 9 / 16; border-radius: 18px; background: {{ c.tint }}; overflow: hidden">
+            <span style="position: absolute; top: 10px; left: 10px; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,0.18); backdrop-filter: blur(12px); color: #FFFFFF; font-size: 11px; font-weight: 600">Generat cu AI</span>
+            <span style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 56px; height: 56px; border-radius: 999px; background: rgba(255,255,255,0.22); backdrop-filter: blur(12px); display: flex; align-items: center; justify-content: center">
+              <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4l10 6-10 6z" fill="#FFFFFF"></path></svg>
+            </span>
+            <span style="position: absolute; bottom: 10px; right: 10px; padding: 3px 8px; border-radius: 999px; background: rgba(7,11,30,0.5); color: #FFFFFF; font-size: 12px">{{ c.duration }}</span>
+          </div>
+          <div style="padding: 0 4px 4px">
+            <div style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ c.title }}</div>
+            <div style="display: flex; align-items: center; gap: 8px; margin-top: 6px">
+              <span style="font-size: 13px; color: #5B6170; flex-grow: 1">Varianta {{ c.variant }} · {{ c.cost }}</span>
+              <span style="{{ c.statusStyle }}">{{ c.status }}</span>
+            </div>
+          </div>
+        </a>
+      </sc-for>
+    </div>
+
+    <section style="background: #FFFFFF; border-radius: 24px; padding: 24px 8px 8px; box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 8px 24px rgba(7,11,30,0.06)">
+      <div style="display: flex; align-items: center; gap: 12px; padding: 0 16px 12px">
+        <div style="flex-grow: 1">
+          <div style="font-size: 17px; font-weight: 600">Joburile</div>
+          <div style="font-size: 13px; color: #5B6170; margin-top: 2px">Evadarea spre Beach, Please! · se actualizează singur</div>
+        </div>
+        <span style="font-size: 14px; color: #3A3F4C">Cost până acum <b style="color: #070B1E">4,18 $</b></span>
+      </div>
+      <div style="overflow-x: auto">
+        <table class="t">
+          <thead>
+            <tr><th scope="col" style="width: 26%">Pasul</th><th scope="col" style="width: 22%">Model</th><th scope="col" style="width: 16%">Status</th><th scope="col" style="width: 12%">Durată</th><th scope="col" style="width: 12%">Cost</th><th scope="col" style="width: 12%">Credite</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row" style="font-weight: 600; text-align: left; padding: 12px 16px; border-top: 1px solid rgba(7,11,30,0.06)">Brief creativ</th><td>Claude Opus 5.5</td><td><span style="padding: 4px 10px; border-radius: 999px; background: rgba(31,157,85,0.12); color: #157A41; font-size: 12px; font-weight: 600">Gata</span></td><td>18 s</td><td>0,09 $</td><td>–</td></tr>
+            <tr><th scope="row" style="font-weight: 600; text-align: left; padding: 12px 16px; border-top: 1px solid rgba(7,11,30,0.06)">Storyboard</th><td>Claude Opus 5.5</td><td><span style="padding: 4px 10px; border-radius: 999px; background: rgba(31,157,85,0.12); color: #157A41; font-size: 12px; font-weight: 600">Gata</span></td><td>41 s</td><td>0,21 $</td><td>–</td></tr>
+            <tr><th scope="row" style="font-weight: 600; text-align: left; padding: 12px 16px; border-top: 1px solid rgba(7,11,30,0.06)">Cadru-cheie 1–4</th><td>Motorul nostru</td><td><span style="padding: 4px 10px; border-radius: 999px; background: rgba(31,157,85,0.12); color: #157A41; font-size: 12px; font-weight: 600">Gata</span></td><td>2 min</td><td>0,04 $</td><td>–</td></tr>
+            <tr><th scope="row" style="font-weight: 600; text-align: left; padding: 12px 16px; border-top: 1px solid rgba(7,11,30,0.06)">Video, cadrul 1</th><td>Kling 4</td><td><span style="padding: 4px 10px; border-radius: 999px; background: rgba(31,157,85,0.12); color: #157A41; font-size: 12px; font-weight: 600">Gata</span></td><td>3 min</td><td>0,85 $</td><td>4.272</td></tr>
+            <tr><th scope="row" style="font-weight: 600; text-align: left; padding: 12px 16px; border-top: 1px solid rgba(7,11,30,0.06)">Video, cadrul 2</th><td>Seedance 2.5</td><td><span style="padding: 4px 10px; border-radius: 999px; background: rgba(46,68,206,0.1); color: #2E44CE; font-size: 12px; font-weight: 600">Rulează</span></td><td>1 min</td><td>3,00 $</td><td>15.200</td></tr>
+            <tr><th scope="row" style="font-weight: 600; text-align: left; padding: 12px 16px; border-top: 1px solid rgba(7,11,30,0.06)">Video, cadrul 3</th><td>Kling 4</td><td><span style="padding: 4px 10px; border-radius: 999px; background: rgba(7,11,30,0.06); color: #3A3F4C; font-size: 12px; font-weight: 600">În coadă</span></td><td>–</td><td>–</td><td>–</td></tr>
+            <tr><th scope="row" style="font-weight: 600; text-align: left; padding: 12px 16px; border-top: 1px solid rgba(7,11,30,0.06)">Montaj</th><td>FFmpeg, lab</td><td><span style="padding: 4px 10px; border-radius: 999px; background: rgba(7,11,30,0.06); color: #3A3F4C; font-size: 12px; font-weight: 600">În coadă</span></td><td>–</td><td>0 $</td><td>–</td></tr>
+            <tr><th scope="row" style="font-weight: 600; text-align: left; padding: 12px 16px; border-top: 1px solid rgba(7,11,30,0.06)">Video, cadrul 4</th><td>Veo 3.1 Fast</td><td><span style="padding: 4px 10px; border-radius: 999px; background: rgba(214,69,44,0.12); color: #B3361F; font-size: 12px; font-weight: 600">Eșuat, reîncearcă</span></td><td>–</td><td>–</td><td>–</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <p style="margin: 16px 8px 0; font-size: 12px; color: #5B6170">Costurile sunt cele scrise de fiecare job în tabela jobs, nu estimări. Date de test, fictive.</p>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1420}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { filter: 'all' }; }
+  renderVals() {
+    const seg = (on) => 'border: 0; cursor: pointer; padding: 8px 16px; border-radius: 999px; font: inherit; font-size: 14px; white-space: nowrap; ' +
+      (on ? 'background: #FFFFFF; color: #070B1E; font-weight: 600; box-shadow: 0 2px 8px rgba(7,11,30,0.1)' : 'background: transparent; color: #3A3F4C');
+    const pill = (bg, fg) => 'padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; background: ' + bg + '; color: ' + fg;
+    const ST = {
+      draft: { label: 'De aprobat', style: pill('rgba(46,68,206,0.1)', '#2E44CE') },
+      approved: { label: 'Aprobat', style: pill('rgba(31,157,85,0.12)', '#157A41') },
+      rejected: { label: 'Respins', style: pill('rgba(7,11,30,0.06)', '#3A3F4C') }
+    };
+    const all = [
+      { title: 'Evadarea spre Beach, Please!', variant: 'A', duration: '0:36', cost: '6,40 $', st: 'draft', tint: '#1B2554' },
+      { title: 'Evadarea spre Beach, Please!', variant: 'B', duration: '0:34', cost: '0,12 $', st: 'draft', tint: '#2E44CE' },
+      { title: 'Ultimele bilete, ultima zi', variant: 'A', duration: '0:21', cost: '3,10 $', st: 'approved', tint: '#070B1E' },
+      { title: 'Colegul de celulă cântă refrenul', variant: 'A', duration: '0:18', cost: '2,75 $', st: 'rejected', tint: '#3B5FA8' }
+    ];
+    const f = this.state.filter;
+    const clips = all.filter((c) => f === 'all' || c.st === f).map((c) => ({ ...c, status: ST[c.st].label, statusStyle: ST[c.st].style }));
+    const filters = [['all', 'Toate'], ['draft', 'De aprobat'], ['approved', 'Aprobate'], ['rejected', 'Respinse']].map(([id, label]) => ({
+      label, style: seg(f === id), pick: () => this.setState({ filter: id })
+    }));
+    return { clips, filters };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>Storyboard (mobil)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F5F5F7}
+a{color:#2E44CE}a:hover{color:#070B1E}
+select{font:inherit;font-size:16px;color:#070B1E}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 1580px; box-sizing: border-box; padding: 56px 16px 120px; background: #F5F5F7; font-family: -apple-system, 'SF Pro Text', system-ui, sans-serif; color: #070B1E; letter-spacing: -0.01em; display: flex; flex-direction: column; gap: 14px">
+  <div style="display: flex; align-items: center; gap: 10px">
+    <a href="m-Brief.dc.html" aria-label="Înapoi la brief-uri" style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 999px; background: #FFFFFF; box-shadow: 0 2px 8px rgba(7,11,30,0.08); display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="#070B1E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
+    <button type="button" onClick="{{ approveAll }}" style="margin-left: auto; border: 0; cursor: pointer; padding: 9px 16px; border-radius: 999px; background: rgba(7,11,30,0.06); color: #070B1E; font: inherit; font-size: 14px; font-weight: 600">Aprobă tot</button>
+  </div>
+  <div>
+    <h1 style="margin: 0 0 4px; font-size: 26px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.15">Evadarea spre Beach, Please!</h1>
+    <p style="margin: 0; font-size: 14px; color: #5B6170">5 cadre · 30 s · drop-ul pe cadrul 4</p>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+    <div style="background: #FFFFFF; border-radius: 20px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 8px 24px rgba(7,11,30,0.06)"><div style="font-size: 12px; color: #5B6170">Aprobate</div><div style="font-size: 22px; font-weight: 600; margin-top: 2px">{{ approvedCount }} din 5</div></div>
+    <div style="background: #FFFFFF; border-radius: 20px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 8px 24px rgba(7,11,30,0.06)"><div style="font-size: 12px; color: #5B6170">Cost estimat</div><div style="font-size: 22px; font-weight: 600; margin-top: 2px">{{ total }}</div></div>
+  </div>
+
+  <sc-for list="{{ shots }}" as="s" hint-placeholder-count="5">
+    <article style="background: #FFFFFF; border-radius: 24px; padding: 14px; box-shadow: 0 1px 2px rgba(7,11,30,0.04), 0 8px 24px rgba(7,11,30,0.06); display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; gap: 12px">
+        <div style="flex: 0 0 64px; height: 114px; border-radius: 14px; background: {{ s.tint }}; position: relative"><span style="position: absolute; top: 6px; left: 6px; width: 24px; height: 24px; border-radius: 999px; background: rgba(255,255,255,0.22); color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">{{ s.index }}</span></div>
+        <div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+          <div style="font-size: 16px; font-weight: 600">{{ s.title }}</div>
+          <div style="font-size: 12px; color: #5B6170">{{ s.kind }} · {{ s.duration }} s · {{ s.cast }}</div>
+          <p style="margin: 0; font-size: 14px; line-height: 1.4; color: #3A3F4C">{{ s.what }}</p>
+        </div>
+      </div>
+      <sc-if value="{{ s.hasLine }}" hint-placeholder-val="{{ true }}">
+        <div style="padding: 10px 14px; border-radius: 16px; background: #F5F5F7; font-size: 14px"><b>{{ s.speaker }}:</b> „{{ s.line }}”</div>
+      </sc-if>
+      <div style="display: flex; gap: 8px; align-items: center">
+        <select aria-label="Modelul" style="flex-grow: 1; min-width: 0; border: 0; padding: 10px 14px; border-radius: 999px; background: #F5F5F7; font-size: 16px"><option>{{ s.model }}</option><option>Kling 4</option><option>Seedance 2.5</option><option>Veo 3.1 Fast</option></select>
+        <span style="font-size: 14px; font-weight: 600; white-space: nowrap">{{ s.cost }}</span>
+      </div>
+      <div style="display: flex; gap: 8px">
+        <button type="button" onClick="{{ s.approve }}" style="{{ s.approveStyle }}">{{ s.approveLabel }}</button>
+        <button type="button" style="flex: 1; border: 0; cursor: pointer; padding: 12px; border-radius: 999px; background: rgba(7,11,30,0.06); color: #070B1E; font: inherit; font-size: 15px; font-weight: 600">Refă</button>
+      </div>
+    </article>
+  </sc-for>
+
+  <div style="position: absolute; left: 16px; right: 16px; bottom: 24px; padding: 6px; border-radius: 999px; background: rgba(255,255,255,0.78); backdrop-filter: blur(20px); box-shadow: 0 8px 28px rgba(7,11,30,0.14); display: flex">
+    <button type="button" style="{{ startStyle }}">Pornește producția · {{ total }}</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1580}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { ok: { 1: true, 2: true } }; }
+  renderVals() {
+    const RATE = { 'Kling 4': 0.14, 'Seedance 2.5': 0.62, 'Veo 3.1 Fast': 0.12 };
+    const KIND = { ambient: 'Ambient', action: 'Acțiune', dialogue: 'Dialog' };
+    const data = [
+      { index: 1, title: 'Celula, noaptea', kind: 'ambient', duration: 4, model: 'Kling 4', what: 'Celulă de beton, lumină rece. Își ridică tricoul: pe piept, planurile închisorii.', speaker: '', line: '', cast: 'D1', tint: '#1B2554' },
+      { index: 2, title: 'Planul', kind: 'dialogue', duration: 6, model: 'Seedance 2.5', what: 'Prim-plan. Se uită spre colegul de celulă și zâmbește calm.', speaker: 'Deținutul 1', line: 'Planul e pe mine. Diseară ieșim.', cast: 'D1, CC', tint: '#2E44CE' },
+      { index: 3, title: 'Coridorul', kind: 'action', duration: 8, model: 'Kling 4', what: 'Fuga pe coridor, lanterne care mătură pereții.', speaker: '', line: '', cast: 'D1, CC', tint: '#070B1E' },
+      { index: 4, title: 'Zidul, drop-ul', kind: 'action', duration: 6, model: 'Kling 4', what: 'Sar zidul; în depărtare se aprind luminile festivalului.', speaker: '', line: '', cast: 'D1', tint: '#3B5FA8' },
+      { index: 5, title: 'Plaja', kind: 'dialogue', duration: 6, model: 'Seedance 2.5', what: 'În mulțime, își scoate tricoul de deținut și râde.', speaker: 'Deținutul 1', line: 'Am zis că ieșim.', cast: 'D1', tint: '#5A9CEE' }
+    ];
+    const fmt = (n) => n.toFixed(2).replace('.', ',') + ' $';
+    const ok = this.state.ok;
+    let total = 0;
+    const shots = data.map((s) => {
+      const c = RATE[s.model] * s.duration; total += c;
+      const on = !!ok[s.index];
+      return {
+        ...s, kind: KIND[s.kind], hasLine: !!s.line, cost: fmt(c),
+        approveLabel: on ? 'Aprobat' : 'Aprobă',
+        approveStyle: 'flex: 2; border: 0; cursor: pointer; padding: 12px; border-radius: 999px; font: inherit; font-size: 15px; font-weight: 600; ' +
+          (on ? 'background: rgba(31,157,85,0.12); color: #157A41' : 'background: #2E44CE; color: #FFFFFF'),
+        approve: () => this.setState({ ok: { ...ok, [s.index]: !on } })
+      };
+    });
+    const approvedCount = data.filter((s) => ok[s.index]).length;
+    const ready = approvedCount === data.length;
+    return {
+      shots, approvedCount, total: fmt(total),
+      approveAll: () => this.setState({ ok: { 1: true, 2: true, 3: true, 4: true, 5: true } }),
+      startStyle: 'flex: 1; border: 0; padding: 14px; border-radius: 999px; font: inherit; font-size: 16px; font-weight: 600; color: #FFFFFF; ' +
+        (ready ? 'cursor: pointer; background: #2E44CE' : 'cursor: default; background: rgba(46,68,206,0.35)')
+    };
+  }
+}
+</script>
+</body>
+</html>
