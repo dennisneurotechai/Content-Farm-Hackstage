@@ -530,21 +530,42 @@ def img_ref(path: str) -> dict:
     return {"type": "inline_base64", "content_base64": base64.b64encode(data).decode(), "mime_type": mime}
 
 
-def hf(method: str, path: str, body=None):
-    import requests, uuid
+_HF_AUTH = {}  # varianta de autentificare care a mers (o dată găsită, rămâne)
+
+
+def _hf_variants():
     clean = lambda v: (v or "").strip().strip('"').strip("'").strip()
-    key = clean(os.environ.get("HF_API_KEY"))
-    if not key:
-        kid, sec = clean(os.environ.get("HF_API_KEY_ID")), clean(os.environ.get("HF_API_KEY_SECRET"))
-        key = kid if ":" in kid and not sec else f"{kid}:{sec}"
-    h = {"Authorization": f"Key {key}",
-         "Content-Type": "application/json"}
-    if method == "POST":
-        h["Idempotency-Key"] = str(uuid.uuid4())
-    r = requests.request(method, path if path.startswith("http") else f"{HF_API}{path}", json=body, headers=h, timeout=120)
-    if r.status_code >= 300:
-        raise RuntimeError(f"Higgsfield {r.status_code}: {r.text[:300]}")
-    return r.json()
+    kid, sec, one = clean(os.environ.get("HF_API_KEY_ID")), clean(os.environ.get("HF_API_KEY_SECRET")), clean(os.environ.get("HF_API_KEY"))
+    pair = one or f"{kid}:{sec}"
+    out = []
+    for base in ("https://api.higgsfield.ai", "https://platform.higgsfield.ai"):
+        out += [(base, {"Authorization": f"Key {pair}"}),
+                (base, {"hf-api-key": kid, "hf-secret": sec}),
+                (base, {"Authorization": f"Bearer {sec or one}"}),
+                (base, {"Authorization": f"Key {sec}"})]
+    return out
+
+
+def hf(method: str, path: str, body=None):
+    """API-ul Higgsfield. Încearcă variantele de autentificare și de bază (docs diferă între api. și platform.)
+    până găsește una care nu dă 401/403; un 401 nu pornește nicio generare, deci încercarea nu costă."""
+    import requests, uuid
+    variants = [_HF_AUTH["v"]] if _HF_AUTH.get("v") else _hf_variants()
+    last = None
+    for base, auth in variants:
+        h = {**auth, "Content-Type": "application/json"}
+        if method == "POST":
+            h["Idempotency-Key"] = str(uuid.uuid4())
+        url = path if path.startswith("http") else f"{base}{path}"
+        r = requests.request(method, url, json=body, headers=h, timeout=120)
+        if r.status_code in (401, 403):
+            last = f"{r.status_code}: {r.text[:150]}"
+            continue
+        _HF_AUTH["v"] = (base, auth)
+        if r.status_code >= 300:
+            raise RuntimeError(f"Higgsfield {r.status_code} ({base}): {r.text[:300]}")
+        return r.json()
+    raise RuntimeError(f"Higgsfield: nicio variantă de autentificare nu merge, ultima {last}")
 
 
 def hf_submit(inp: dict, d: float, resolution: str) -> str:
@@ -790,6 +811,8 @@ def hf_check():
         hf("GET", "/requests/00000000-0000-0000-0000-000000000000/status")
     except Exception as e:
         print("răspuns:", str(e)[:200])
+    v = _HF_AUTH.get("v")
+    print("varianta care trece de autentificare:", (v[0], sorted(v[1])) if v else "niciuna")
 
 
 @app.function(image=image, secrets=secrets, timeout=1800)
