@@ -229,3 +229,9 @@ Plasa de siguranță: video demo înregistrat duminică dimineața; brief-ul din
 - Claude primește tot (cont, descriere, transcriere, cadre); decizia lui Dennis, 17:00.
 - Clipping facem doar pe conținutul oamenilor implicați, cu acord (canalul lui Selly). Din clipurile altora luăm formatul.
 - Limite oneste, de spus și juriului: din exterior nu se văd watch time-ul și completion rate-ul.
+
+## Planul de la 18:12 (prejurizare 20:00–22:00, finală duminică)
+
+- **20:00–22:00:** încărcăm materialele (link demo, video sau prezentare, categoria și ideea) și prezentăm 3 minute + 2 minute de întrebări unui jurat. Nu e etapă eliminatorie, dar contează la selecția pentru finală.
+- **Duminică 10:05:** Stop Code și predarea finală, în același link. Ideea blocată la 18:05 nu se mai schimbă complet.
+- **Traseul demo (3 minute):** avatarul lui Selly (planșele) → radarul de trenduri → brief → storyboard regizat → clipul generat → clipping din emisiunea lui Selly → aprobare → publicare → cifre.
