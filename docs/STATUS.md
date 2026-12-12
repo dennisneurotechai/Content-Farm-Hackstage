@@ -13,6 +13,7 @@ Orele lui Cristian dinainte de 13:45 au fost corectate la 13:45 după orele comm
 
 ## Jurnal
 
+- Sâm 18:35 · Dennis · pipeline: Seedance 2.5 prin API-ul Higgsfield (`hf-seedance-2.5`, image-to-video, cadrul-cheie = primul cadru, sunet nativ, 1080p); `QUALITY=seedance` nu mai are rezervă Veo; costul marcat `estimare` (0,20 $/s) până îl citim din consola Higgsfield · Cristian: video-urile vin tot în `scripts/<id>/shot-N/video.mp4`, nimic nou pentru montaj
 - Sâm 18:16 · Cristian · Dennis: fără îngheț la 18:30, ținta pentru 19:30 = 5 clipuri Headline curate din episodul lui Selly. Exportul Premiere fără video și `structure.cover` sunt gata; CC3 crop pe vorbitorul activ (diarizare) rămâne pentru după demo
 - Sâm 18:15 · Cristian · **Headline mai curat și în 3 variante:** titlul sus e singurul text mare; subtitrările de jos mai mici, gri, rupte la punctuație; 3 variante cu titluri diferite pe moment. **Răzvan:** mapează `headline-2` / `headline-3` în `variantName` (acum ies ca „Varianta headline-2”). Refac episodul de test
 - Sâm 18:09 · Cristian · **CC5 gata:** episodul de test refăcut (job `5beab3c0`): toate cele 8 momente au scene largi cu doi oameni care nu încap în 9:16, deci au trecut singure pe Headline (o variantă `headline` pe moment, `ai_label` false, -14 LUFS, vârf -1,8…-2,7 dBTP). QA YuNet pe toate 8: **0 cadre fără față**. Cele 24 de variante vechi (`ff03852b`) sunt `replaced`. CC3 regula 2 (crop pe vorbitorul activ) rămâne nefăcută: nu avem diarizare

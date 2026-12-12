@@ -54,7 +54,10 @@ RATE_USD_PER_S = {
     "bytedance-seedance-v2.5": 0.62,
     "veo-3.1-generate-001": 0.24,
     "veo-3.1-fast-generate-001": 0.12,
+    # Seedance 2.5 prin API-ul Higgsfield (decizia de la 17:40). Estimare până citim costul real din consola Higgsfield.
+    "hf-seedance-2.5": 0.20,
 }
+HF_API = "https://api.higgsfield.ai"
 
 app = modal.App(APP_NAME)
 secrets = [modal.Secret.from_name("content-farm-supabase")]
@@ -265,8 +268,8 @@ def route(shot: dict, cast_by_id: dict, quality: str) -> dict:
     speakers = {l.get("avatar_id") for l in shot.get("dialogue") or []}
     if quality == "draft":
         chain, res = ["veo-3.1-fast-generate-001"], "720p"
-    elif quality == "seedance":  # Seedance 2.5 pe toate cadrele, Veo 3.1 rezervă
-        chain, res = ["bytedance-seedance-v2.5", "veo-3.1-generate-001"], "1080p"
+    elif quality == "seedance":  # Seedance 2.5 prin Higgsfield pe toate cadrele; Veo scos (Dennis, 17:25)
+        chain, res = ["hf-seedance-2.5"], "1080p"
     elif quality == "veo":  # Veo 3.1 complet pe toate cadrele (Dennis, 14:51)
         chain, res = ["veo-3.1-generate-001", "veo-3.1-fast-generate-001"], "1080p"
     elif shot.get("kind") in ("dialogue", "documentary") or len(shot.get("dialogue") or []) > 1:
@@ -480,12 +483,51 @@ def img_ref(path: str) -> dict:
     return {"type": "inline_base64", "content_base64": base64.b64encode(data).decode(), "mime_type": mime}
 
 
+def hf(method: str, path: str, body=None):
+    import requests, uuid
+    h = {"Authorization": f"Key {os.environ['HF_API_KEY_ID']}:{os.environ['HF_API_KEY_SECRET']}",
+         "Content-Type": "application/json"}
+    if method == "POST":
+        h["Idempotency-Key"] = str(uuid.uuid4())
+    r = requests.request(method, path if path.startswith("http") else f"{HF_API}{path}", json=body, headers=h, timeout=120)
+    if r.status_code >= 300:
+        raise RuntimeError(f"Higgsfield {r.status_code}: {r.text[:300]}")
+    return r.json()
+
+
+def hf_submit(inp: dict, d: float, resolution: str) -> str:
+    """Seedance 2.5 image-to-video pe Higgsfield: cadrul-cheie e primul cadru (și încadrarea 9:16), sunet nativ."""
+    body = {"image_url": public_url(inp["start"]), "prompt": inp["prompt"],
+            "duration": max(4, min(30, round(d))), "resolution": resolution, "generate_audio": True}
+    if inp.get("end"):
+        body["end_image_url"] = public_url(inp["end"])
+    res = hf("POST", "/bytedance/seedance-2.5/image-to-video", body)
+    return res["request_id"]
+
+
+def hf_poll(request_id: str) -> dict:
+    """Întoarce {status, content_url, error} în forma pe care o așteaptă handle_video_jobs."""
+    res = hf("GET", f"/requests/{request_id}/status")
+    st = res.get("status")
+    if st == "completed":
+        return {"status": "completed", "content_url": (res.get("video") or {}).get("url")}
+    if st in ("failed", "nsfw", "canceled"):
+        return {"status": "failed", "failure_reason": st, "error_message": json.dumps(res)[:300]}
+    return {"status": "generating"}
+
+
 def submit_video(inp: dict) -> tuple[str, str, float]:
     """Încearcă modelele din lanțul routerului; un model refuzat (422/403/404) nu costă nimic."""
     r = inp["route"]
     errors = []
     for model in r["chain"]:
         d = r["duration_s"]
+        if model.startswith("hf-"):
+            try:
+                return model, "hf:" + hf_submit(inp, d, r["resolution"]), max(4, min(30, round(d)))
+            except Exception as e:
+                errors.append(f"{model}: {e}")
+                continue
         if model.startswith("veo"):
             d = min((4, 6, 8), key=lambda x: (x < d, abs(x - d)))
         body = {"model_id": model, "prompt": inp["prompt"], "duration_secs": d, "resolution": r["resolution"],
@@ -511,7 +553,10 @@ def handle_video_jobs(log: list):
             if not out.get("generation_id"):
                 model, gen_id, d = submit_video(inp)
                 out = {"generation_id": gen_id, "model": model, "duration_s": d, "submitted_at": time.time()}
-            code, res = el("GET", f"/flows/video/{out['generation_id']}")
+            if out["generation_id"].startswith("hf:"):
+                res = hf_poll(out["generation_id"][3:])
+            else:
+                code, res = el("GET", f"/flows/video/{out['generation_id']}")
             status = res.get("status")
             if status == "failed":
                 raise RuntimeError(f"{res.get('failure_reason')}: {res.get('error_message')}")
@@ -531,7 +576,8 @@ def handle_video_jobs(log: list):
                prefer="return=minimal")
             cost = round(RATE_USD_PER_S.get(out["model"], 0) * float(out["duration_s"]), 4)
             db("PATCH", "jobs", {"id": f"eq.{job['id']}"}, {"model": out["model"]}, prefer="return=minimal")
-            rpc("finish_job", {"p_id": job["id"], "p_output": {**out, "path": path, "cost_source": "tarif",
+            rpc("finish_job", {"p_id": job["id"], "p_output": {**out, "path": path,
+                                                                "cost_source": "estimare" if out["model"].startswith("hf-") else "tarif",
                                                                 "seconds": round(time.time() - out["submitted_at"])},
                                "p_error": None, "p_cost_usd": cost})
             log.append(f"cadrul {inp['shot_index']} animat ({out['model']}, {cost} $)")
