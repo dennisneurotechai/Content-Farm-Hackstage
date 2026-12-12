@@ -4,6 +4,7 @@ Orice decizie care îi atinge pe ceilalți: ce s-a decis, de ce, cine, când. Ce
 
 | Când | Decizia | De ce | Cine |
 | --- | --- | --- | --- |
+| Sâm 12 dec, 23:30 | **Migrarea stil + format:** `avatars.edit_style jsonb` (null = presetul implicit; forma în `docs/16`, secțiunea 2) și `briefs.format text not null default 'dialogue'`, cu check `dialogue` / `voiceover`. `avatars.voice_id` exista deja din migrarea 1, nu s-a schimbat | Dennis (cererea din `docs/16`) | Cristian |
 | 12 dec, 22:45 | Răzvan lipsește peste noapte: `web/` trece temporar la Dennis (formularul de brief) și Cristian (fișa avatarului) | Dennis | Fiecare atinge doar ecranul lui din `web/` și notează în STATUS |
 | 12 dec, 22:50 | Video pe Kling 4 prin ElevenLabs (contul lui Cristian), fără Higgsfield; fiecare avatar primește `edit_style` învățat din reel-urile artistului | Dennis | Coloana `avatars.edit_style jsonb` o adaugă Cristian; montajul o citește dacă există |
 | 12 dec, 20:40 | Demo-ul arată clipul-vedetă VO (varianta B) pe brief-ul aac47ecc; varianta A rămâne ca „înainte de fine-tuning”. Repo public pentru mentori | Dennis | Joburile de evidență (`keyframe`, `video.generate` cu status `done`) leagă cadrele reale de storyboard; workerii nu le iau |
