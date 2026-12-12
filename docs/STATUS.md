@@ -13,6 +13,7 @@ Format pentru jurnal: `- Sâm 11:42 · Cristian · ce s-a schimbat · ce înseam
 
 ## Jurnal
 
+- Sâm 11:50 · Cristian · `montage/`: timeline din storyboard + cadre, randare FFmpeg 1080×1920 30 fps (cadre de orice rezoluție/fps, cu sau fără sunet, muzică în buclă, eticheta AI în colț); 8 teste, inclusiv o randare reală · urmează handlerul `montage.render` în worker
 - Sâm 11:35 · Cristian · formatul `clips.timeline` (versiunea 1) și contractul jobului `montage.render` în `docs/02-plan.md` · **Dennis:** `pipeline/` pune `montage.render` cu `{script_id, variant}` după ultimul cadru video din `assets` (confirmă-mi pe grup); video-urile în `assets` cu `kind='video'`, `shot_index`, `url` = calea din `media`; pentru drop, `storyboard.music.drop_s`. **Răzvan:** clipul apare în `clips` cu `video_url` (cale în `media`, public: `<SUPABASE_URL>/storage/v1/object/public/media/<cale>`)
 - Sâm 11:14 · Dennis · verdictul testului video: Seedance 2.5 pentru dialog, Kling 4 pentru cadre simple, Veo pentru ciorne; secretul `content-farm-supabase` creat în Modal · următorul pas: `modal deploy engine/app.py` de pe MacBook
 - Sâm 11:25 · Răzvan · iau M5/A5 pentru poarta de 14:00: login echipă, Brief nou, Clipuri cu statusul joburilor · Dennis, Cristian: conturile echipei se fac în Supabase Auth (înscrieri publice oprite); brief-urile noi intră în `briefs` cu `status = 'new'`

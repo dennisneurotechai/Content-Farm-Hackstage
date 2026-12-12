@@ -1,0 +1,15 @@
+{
+  "name": "content-farm-montage",
+  "private": true,
+  "type": "module",
+  "description": "Montajul Content Farm (M2): timeline din storyboard + cadre, randare FFmpeg 1080x1920. Fără dependențe npm; folosit de worker/.",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node --import tsx --test \"tests/**/*.test.ts\""
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}
