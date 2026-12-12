@@ -1,16 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { CLIP_STATUS, JOB_STATUS, mediaUrl, money, when, type Job } from '../lib/data'
+import { JOB_STATUS, money, when, type Job, type StoryMeta } from '../lib/data'
 import Icon from '../components/Icon'
+import MomentCard, { type CardClip } from '../components/MomentCard'
 
 type ExtractJob = Job & { output: { duration_s?: number; moments?: { script_id: string; title: string }[] } | null }
-type Moment = { id: string; storyboard: { title?: string; caption?: string; why?: string; source?: { start_s?: number; end_s?: number }; shots?: { on_screen_text?: string }[] } | null }
-type ClipLite = { id: string; script_id: string; variant: string; video_url: string | null; status: 'draft' | 'approved' | 'rejected' }
+type Moment = { id: string; storyboard: StoryMeta | null }
+type ClipLite = CardClip & { script_id: string }
 
 const MAX = 50 * 1024 * 1024
-const mmss = (s?: number) => (s == null ? '–' : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`)
-const STYLE: Record<string, string> = { A: 'Bloc', B: 'Cuvânt cu cuvânt', C: 'Karaoke' }
 
 // Clipping din emisiuni (docs/design/ecrane/Clipping.dc.html, K1 al lui Cristian):
 // formularul pune un job `clip.extract` ({ url } sau { file } din media/uploads, plus rights obligatoriu);
@@ -24,7 +23,9 @@ export default function Clipping() {
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ kind: 'error' | 'ok'; text: string } | null>(null)
   const [jobs, setJobs] = useState<ExtractJob[] | null>(null)
-  const [open, setOpen] = useState<string | null>(null)
+  const [params] = useSearchParams()
+  const [open, setOpen] = useState<string | null>(params.get('ep'))
+  const [preset, setPreset] = useState<'headline' | 'vertical'>('headline')
   const [moments, setMoments] = useState<Moment[]>([])
   const [clips, setClips] = useState<ClipLite[]>([])
   const fileRef = useRef<HTMLInputElement>(null)
@@ -43,7 +44,7 @@ export default function Clipping() {
     const ms = (s.data as Moment[]) ?? []
     setMoments(ms)
     if (ms.length) {
-      const c = await supabase.from('clips').select('id, script_id, variant, video_url, status').in('script_id', ms.map((m) => m.id)).order('variant')
+      const c = await supabase.from('clips').select('id, script_id, variant, video_url, status, ai_label').in('script_id', ms.map((m) => m.id)).order('variant')
       setClips((c.data as ClipLite[]) ?? [])
     } else setClips([])
   }, [])
@@ -69,7 +70,7 @@ export default function Clipping() {
     setBusy(true)
     setMsg(null)
     try {
-      const input: Record<string, unknown> = { rights: rights.trim(), count }
+      const input: Record<string, unknown> = { rights: rights.trim(), count, preset }
       if (title.trim()) input.title = title.trim()
       if (file) {
         if (file.size > MAX) throw new Error('fișierul trece de 50 MB; folosește un link')
@@ -113,6 +114,10 @@ export default function Clipping() {
               <label className="label" htmlFor="tt">Titlul <span className="muted" style={{ fontWeight: 400 }}>(opțional)</span></label>
               <input id="tt" className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Emisiunea de sâmbătă, episodul 12" />
             </div>
+            <div style={{ flex: '1 1 160px' }}>
+              <label className="label" htmlFor="pr">Formatul</label>
+              <select id="pr" className="input" value={preset} onChange={(e) => setPreset(e.target.value as 'headline' | 'vertical')}><option value="headline">Headline (doi oameni)</option><option value="vertical">Vertical, pe față</option></select>
+            </div>
             <div style={{ flex: '1 1 140px' }}>
               <label className="label" htmlFor="ct">Câte momente</label>
               <select id="ct" className="input" value={count} onChange={(e) => setCount(Number(e.target.value))}>{[5, 6, 7, 8, 9, 10].map((n) => <option key={n} value={n}>{n}</option>)}</select>
@@ -121,7 +126,7 @@ export default function Clipping() {
           <div>
             <label className="label" htmlFor="rg">Cine deține drepturile</label>
             <input id="rg" className="input" value={rights} onChange={(e) => setRights(e.target.value)} placeholder="Emisiune proprie Neurotech sau materialele organizatorilor" />
-            <p className="muted small" style={{ marginTop: 8 }}>Doar conținut pentru care avem drept. Fiecare clip primește trei stiluri de subtitrări: bloc, cuvânt cu cuvânt, karaoke.</p>
+            <p className="muted small" style={{ marginTop: 8 }}>Doar conținut pentru care avem drept. Headline: banda 16:9 cu titlul sus, pentru emisiuni cu doi oameni. Vertical: 9:16 pe vorbitor, în trei variante (Headline, Signature, Clean).</p>
           </div>
           {msg && <div className={`alert ${msg.kind === 'error' ? 'alert-error' : 'alert-ok'}`}>{msg.text}</div>}
           <button type="submit" className="btn btn-primary" disabled={!ready}>{busy ? 'Se trimite…' : 'Găsește momentele bune'}</button>
@@ -149,8 +154,8 @@ export default function Clipping() {
 
           {current && (() => {
             const running = current.status === 'queued' || current.status === 'running'
-            const expected = moments.length * 3
-            const ready = clips.filter((c) => c.video_url).length
+            const expected = moments.reduce((t, m) => t + (m.storyboard?.preset === 'headline' ? 1 : 3), 0)
+            const ready = clips.filter((c) => c.video_url && c.status !== 'replaced').length
             const steps: [string, boolean][] = [
               ['Transcriere', moments.length > 0 || current.status === 'done'],
               ['Momente alese', moments.length > 0],
@@ -183,35 +188,7 @@ export default function Clipping() {
 
           <div className="moments">
             {moments.length === 0 && current && (current.status === 'queued' || current.status === 'running') && [0, 1].map((i) => <div key={i} className="skeleton shimmer" style={{ height: 196 }} />)}
-            {moments.map((m) => {
-              const sb = m.storyboard
-              const mine = clips.filter((c) => c.script_id === m.id)
-              const cover = mine.find((c) => c.video_url)
-              const dur = sb?.source?.end_s != null && sb?.source?.start_s != null ? Math.round(sb.source.end_s - sb.source.start_s) : null
-              return (
-                <article key={m.id} className="card moment">
-                  <Link to={cover ? `/clipuri/${cover.id}` : '#'} className={`moment-thumb${cover ? '' : ' shimmer'}`} onClick={(e) => { if (!cover) e.preventDefault() }}>
-                    {cover ? <video src={`${mediaUrl(cover.video_url)}#t=1`} muted playsInline preload="metadata" /> : <span>Se montează</span>}
-                    <span className="glass-tag" style={{ top: 6, left: 6, padding: '2px 7px', fontSize: 10 }}>Montat cu AI</span>
-                  </Link>
-                  <div className="moment-body">
-                    <div className="moment-title">{sb?.title ?? 'Moment'}</div>
-                    <div className="muted small">{mmss(sb?.source?.start_s)}–{mmss(sb?.source?.end_s)}{dur != null ? ` · ${dur} s` : ''}</div>
-                    {sb?.shots?.[0]?.on_screen_text && <div className="soft one-line" style={{ padding: '7px 12px', fontSize: 14 }}>„{sb.shots[0].on_screen_text}”</div>}
-                    <div className="variant-row">
-                      {['A', 'B', 'C'].map((v) => {
-                        const c = mine.find((x) => x.variant === v)
-                        const tone = !c?.video_url ? 'gray' : CLIP_STATUS[c.status][1]
-                        const text = `${STYLE[v]}${c?.video_url ? '' : ' · în lucru'}`
-                        return c?.video_url
-                          ? <Link key={v} to={`/clipuri/${c.id}`} className={`pill pill-${tone}`} title={CLIP_STATUS[c.status][0]}>{text}</Link>
-                          : <span key={v} className="pill pill-gray" style={{ opacity: 0.7 }}>{text}</span>
-                      })}
-                    </div>
-                  </div>
-                </article>
-              )
-            })}
+            {moments.map((m) => <MomentCard key={m.id} sb={m.storyboard} clips={clips.filter((c) => c.script_id === m.id)} expected={m.storyboard?.preset === 'headline' ? ['A'] : ['A', 'B', 'C']} />)}
           </div>
         </>
       )}

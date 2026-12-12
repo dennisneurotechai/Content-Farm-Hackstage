@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { CLIP_STATUS, JOB_STATUS, duration, jobLabel, mediaUrl, modelLabel, money, type Clip, type Job } from '../lib/data'
+import { JOB_STATUS, duration, isClipping, jobLabel, mediaUrl, modelLabel, money, type Clip, type Job, type StoryMeta } from '../lib/data'
+import MomentCard from '../components/MomentCard'
 import Icon from '../components/Icon'
 import FilterBar from '../components/FilterBar'
 
-type Filter = 'all' | Clip['status']
+type Filter = 'all' | 'clipping' | 'ai'
+type Group = { id: string; sb: StoryMeta | null; clips: Clip[]; at: string }
+type Project = { id: string; title: string; status: Job['status'] | null; at: string; moments: Group[] }
 
 // Clipuri (docs/design/ecrane/Clipuri.dc.html): galeria din `clips` și joburile din `jobs`, live prin Realtime.
 export default function Clipuri() {
@@ -13,6 +16,8 @@ export default function Clipuri() {
   const [jobs, setJobs] = useState<Job[]>([])
   const [err, setErr] = useState<string | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
+  const [episodes, setEpisodes] = useState<Job[]>([])
+  const [openAll, setOpenAll] = useState<Record<string, boolean>>({})
 
   useEffect(() => {
     const sb = supabase
@@ -20,15 +25,17 @@ export default function Clipuri() {
     let alive = true
     async function load() {
       if (!sb) return
-      const [c, j] = await Promise.all([
-        sb.from('clips').select('id, script_id, variant, video_url, status, ai_label, created_at, scripts(storyboard)').order('created_at', { ascending: false }).limit(60),
+      const [c, j, e] = await Promise.all([
+        sb.from('clips').select('id, script_id, variant, video_url, status, ai_label, created_at, scripts(storyboard, brief_id)').order('created_at', { ascending: false }).limit(400),
         sb.from('jobs').select('*').order('created_at', { ascending: false }).limit(25),
+        sb.from('jobs').select('id, input, status, created_at').eq('type', 'clip.extract').order('created_at', { ascending: false }).limit(30),
       ])
       if (!alive) return
       if (c.error) { setErr(c.error.message); return }
       setErr(null)
       setClips((c.data as unknown as Clip[]) ?? [])
       setJobs((j.data as Job[]) ?? [])
+      setEpisodes((e.data as Job[]) ?? [])
     }
     load()
     // Realtime pe jobs și clips (migrarea 1); interogarea la 15 s e plasa de siguranță.
@@ -40,7 +47,30 @@ export default function Clipuri() {
     return () => { alive = false; clearInterval(t); sb.removeChannel(ch) }
   }, [])
 
-  const shown = (clips ?? []).filter((c) => filter === 'all' || c.status === filter)
+  // CC1: un card pe moment (clipping, grupat pe episod) sau pe clip (pipeline), cu variantele în card; nicio dublură de titlu.
+  const groups = new Map<string, Group>()
+  for (const c of clips ?? []) {
+    if (c.status === 'replaced') continue
+    const g = groups.get(c.script_id) ?? { id: c.script_id, sb: c.scripts?.storyboard ?? null, clips: [], at: c.created_at }
+    g.clips.push(c)
+    if (c.created_at > g.at) g.at = c.created_at
+    groups.set(c.script_id, g)
+  }
+  const all = [...groups.values()].sort((a, b) => b.at.localeCompare(a.at))
+  const projects = new Map<string, Project>()
+  for (const g of all.filter((x) => isClipping(x.sb))) {
+    const jid = g.sb?.source?.job_id ?? 'fara-episod'
+    const ep = episodes.find((e) => e.id === jid)
+    const title = (ep?.input?.title as string) || (g.sb?.source?.url ?? '') || (ep?.input?.url as string) || 'Emisiune'
+    const p = projects.get(jid) ?? { id: jid, title, status: ep?.status ?? null, at: g.at, moments: [] }
+    p.moments.push(g)
+    projects.set(jid, p)
+  }
+  for (const p of projects.values()) p.moments.sort((a, b) => (a.sb?.source?.start_s ?? 0) - (b.sb?.source?.start_s ?? 0))
+  const generated = all.filter((x) => !isClipping(x.sb))
+  const showClipping = filter !== 'ai' ? [...projects.values()] : []
+  const showGenerated = filter !== 'clipping' ? generated : []
+  const empty = showClipping.length === 0 && showGenerated.length === 0
   const total = jobs.reduce((s, j) => s + (j.cost_usd ?? 0), 0)
 
   return (
@@ -54,43 +84,54 @@ export default function Clipuri() {
       </div>
       {err && <div className="alert alert-error" style={{ marginBottom: 16 }}>Nu se încarcă: {err}</div>}
 
-      <FilterBar value={filter} onChange={setFilter} options={[['all', 'Toate'], ['draft', 'De aprobat'], ['approved', 'Aprobate'], ['rejected', 'Respinse']]} />
+      <FilterBar value={filter} onChange={setFilter} options={[['all', 'Toate'], ['clipping', `Clipping · ${projects.size}`], ['ai', `Generate cu AI · ${generated.length}`]]} />
 
       {clips === null ? (
-        <div className="clip-grid" style={{ marginBottom: 40 }}>
-          {[0, 1, 2, 3].map((i) => <div key={i} className="skeleton" style={{ aspectRatio: '9 / 16' }} />)}
-        </div>
-      ) : shown.length === 0 ? (
+        <div className="moments" style={{ marginBottom: 40 }}>{[0, 1].map((i) => <div key={i} className="skeleton shimmer" style={{ height: 196 }} />)}</div>
+      ) : empty ? (
         <section className="card empty" style={{ marginBottom: 40 }}>
           <span className="bubble"><Icon name="clip" size={30} /></span>
           <h2 style={{ fontSize: 20 }}>{clips.length ? 'Niciun clip cu filtrul ăsta' : 'Niciun clip încă'}</h2>
-          <p className="muted">Pornește un brief; clipul apare aici după montaj.</p>
+          <p className="muted">Pornește un brief sau o emisiune în Clipping; clipurile apar aici după montaj.</p>
           <Link to="/briefuri/nou" className="btn btn-primary">+ Brief</Link>
         </section>
       ) : (
-        <div className="clip-grid" style={{ marginBottom: 40 }}>
-          {shown.map((c) => {
-            const [label, tone] = CLIP_STATUS[c.status]
-            const url = mediaUrl(c.video_url)
-            const title = c.scripts?.storyboard?.title ?? 'Clip'
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 28, marginBottom: 40 }}>
+          {showClipping.map((p) => {
+            const variants = p.moments.reduce((t, m) => t + m.clips.length, 0)
+            const toApprove = p.moments.reduce((t, m) => t + m.clips.filter((c) => c.status === 'draft' && c.video_url).length, 0)
+            const approved = p.moments.reduce((t, m) => t + m.clips.filter((c) => c.status === 'approved').length, 0)
+            const cover = p.moments.flatMap((m) => m.clips).find((c) => c.video_url)
+            const many = p.moments.length > 4 && !openAll[p.id]
+            const shown = many ? p.moments.slice(0, 4) : p.moments
+            const [st, tone] = p.status === 'running' || p.status === 'queued' ? ['Se taie', 'blue'] : toApprove ? [`${toApprove} de aprobat`, 'blue'] : approved ? [`${approved} aprobate`, 'green'] : ['Gata', 'gray']
             return (
-              <Link key={c.id} to={`/clipuri/${c.id}`} className="clip-card">
-                <div className="clip-media">
-                  {url ? <video src={`${url}#t=0.5`} muted playsInline preload="metadata" /> : (
-                    <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,0.8)', fontSize: 13 }}>Se montează…</div>
-                  )}
-                  {c.ai_label && <span className="glass-tag">Generat cu AI</span>}
-                </div>
-                <div style={{ padding: '0 4px 4px' }}>
-                  <div className="clip-title">{title}</div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
-                    <span className="muted one-line" style={{ fontSize: 13, flex: '1 1 0' }}>Varianta {c.variant}</span>
-                    <span className={`pill pill-${tone}`}>{label}</span>
+              <section key={p.id}>
+                <div className="card project-head">
+                  <div className="project-cover">{cover?.video_url && <video src={`${mediaUrl(cover.video_url)}#t=1`} muted playsInline preload="metadata" />}</div>
+                  <div style={{ flex: '1 1 0', minWidth: 0 }}>
+                    <div className="muted small" style={{ fontWeight: 600 }}>Clipping din emisiune</div>
+                    <h2 className="one-line" style={{ marginTop: 2 }}>{p.title}</h2>
+                    <div className="muted small one-line" style={{ marginTop: 4 }}>{p.moments.length} momente · {variants} {variants === 1 ? 'variantă' : 'variante'}</div>
                   </div>
+                  <span className={`pill pill-${tone}`}>{st}</span>
+                  <Link to={`/clipping?ep=${p.id}`} className="btn btn-secondary btn-sm hide-mobile">Deschide</Link>
                 </div>
-              </Link>
+                <div className="moments" style={{ marginTop: 12 }}>
+                  {shown.map((m) => <MomentCard key={m.id} sb={m.sb} clips={m.clips} />)}
+                </div>
+                {many && <button type="button" className="btn btn-secondary btn-sm" style={{ marginTop: 12 }} onClick={() => setOpenAll({ ...openAll, [p.id]: true })}>Vezi toate cele {p.moments.length} momente</button>}
+              </section>
             )
           })}
+          {showGenerated.length > 0 && (
+            <section>
+              {filter === 'all' && showClipping.length > 0 && <h2 style={{ margin: '0 4px 12px' }}>Generate cu AI</h2>}
+              <div className="moments">
+                {showGenerated.map((g) => <MomentCard key={g.id} sb={g.sb} clips={g.clips} />)}
+              </div>
+            </section>
+          )}
         </div>
       )}
 

@@ -26,10 +26,34 @@ export type Clip = {
   script_id: string
   variant: string
   video_url: string | null
-  status: 'draft' | 'approved' | 'rejected'
+  status: 'draft' | 'approved' | 'rejected' | 'replaced'
   ai_label: boolean
   created_at: string
-  scripts?: { storyboard: { title?: string } | null } | null
+  scripts?: { storyboard: StoryMeta | null; brief_id?: string | null } | null
+}
+
+// Ce citim din scripts.storyboard ca să grupăm clipurile (clip.extract scrie kind 'clipping' și source.job_id).
+export type StoryMeta = {
+  title?: string; kind?: string; source_footage?: boolean; preset?: string; caption?: string
+  source?: { job_id?: string; start_s?: number; end_s?: number; url?: string | null; file?: string | null }
+  shots?: { on_screen_text?: string }[]
+}
+
+export const isClipping = (sb: StoryMeta | null | undefined) => sb?.kind === 'clipping' || !!sb?.source_footage
+
+// Variantele de clipping se numesc după preset (docs/14-editing-clipping.md): block = Headline, word = Signature, karaoke = Clean.
+const CLIP_PRESET_NAME: Record<string, string> = { A: 'Headline', B: 'Signature', C: 'Clean', headline: 'Headline', signature: 'Signature', clean: 'Clean', split: 'Split' }
+export function variantName(variant: string, sb?: StoryMeta | null): string {
+  const key = variant.toLowerCase()
+  if (CLIP_PRESET_NAME[key] && key.length > 1) return CLIP_PRESET_NAME[key]
+  if (isClipping(sb)) return CLIP_PRESET_NAME[variant] ?? `Varianta ${variant}`
+  return `Varianta ${variant}`
+}
+
+// Eticheta de pe clip: filmarea reală doar editată nu e „generată” (CC2).
+export function aiTag(c: { ai_label: boolean }, sb?: StoryMeta | null): string | null {
+  if (isClipping(sb)) return 'Editat cu AI'
+  return c.ai_label ? 'Generat cu AI' : null
 }
 
 export type Job = {
@@ -127,6 +151,7 @@ export const CLIP_STATUS: Record<Clip['status'], [string, Tone]> = {
   draft: ['De aprobat', 'blue'],
   approved: ['Aprobat', 'green'],
   rejected: ['Respins', 'gray'],
+  replaced: ['Înlocuit', 'gray'],
 }
 
 // Statusul unui brief, din brief (new → scripting → scripted / failed) și din scriptul lui (docs/DECISIONS.md, 12:55).

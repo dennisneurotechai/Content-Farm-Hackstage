@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
-import { CLIP_STATUS, EDIT_STATUS, JOB_STATUS, POST_STATUS, jobLabel, mediaUrl, money, platformLabel, when, type Clip as ClipRow, type Edit, type Job, type Post } from '../lib/data'
+import { CLIP_STATUS, EDIT_STATUS, JOB_STATUS, POST_STATUS, aiTag, jobLabel, mediaUrl, money, platformLabel, variantName, when, type Clip as ClipRow, type Edit, type Job, type Post } from '../lib/data'
 import Modal from '../components/Modal'
 
 type Sibling = ClipRow & { timeline: unknown }
@@ -31,7 +31,7 @@ export default function Clip() {
     setClip(row)
     if (!row) return
     const [s, e, p, j, k] = await Promise.all([
-      supabase.from('clips').select('id, script_id, variant, video_url, status, ai_label, created_at, timeline').eq('script_id', row.script_id).order('variant'),
+      supabase.from('clips').select('id, script_id, variant, video_url, status, ai_label, created_at, timeline').eq('script_id', row.script_id).neq('status', 'replaced').order('variant'),
       supabase.from('edits').select('*').eq('clip_id', id).order('created_at', { ascending: false }),
       supabase.from('posts').select('*').eq('clip_id', id).order('created_at', { ascending: false }),
       supabase.from('jobs').select('*').eq('clip_id', id).order('created_at', { ascending: false }).limit(20),
@@ -115,12 +115,12 @@ export default function Clip() {
             {url ? <video src={url} controls playsInline preload="metadata" /> : (
               <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,0.85)' }}>Se montează…</div>
             )}
-            {clip.ai_label && <span className="glass-tag" style={{ top: 14, left: 14 }}>Generat cu AI</span>}
+            {aiTag(clip, clip.scripts?.storyboard) && <span className="glass-tag" style={{ top: 14, left: 14 }}>{aiTag(clip, clip.scripts?.storyboard)}</span>}
           </div>
           {siblings.length > 1 && (
             <div className="seg" style={{ display: 'flex' }}>
               {siblings.map((s) => (
-                <button key={s.id} type="button" style={{ flex: 1 }} className={s.id === clip.id ? 'on' : ''} onClick={() => nav(`/clipuri/${s.id}`)}>{siblings.length > 3 ? s.variant : `Varianta ${s.variant}`}</button>
+                <button key={s.id} type="button" style={{ flex: 1 }} className={s.id === clip.id ? 'on' : ''} onClick={() => nav(`/clipuri/${s.id}`)}>{siblings.length > 3 ? variantName(s.variant, clip.scripts?.storyboard).replace('Varianta ', '') : variantName(s.variant, clip.scripts?.storyboard)}</button>
               ))}
             </div>
           )}
@@ -129,7 +129,7 @@ export default function Clip() {
         <div style={{ flex: '1 1 440px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
           <section className="card tight">
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-              <span className="muted small one-line" style={{ flex: '1 1 0', fontWeight: 600 }}>Varianta {clip.variant} · {when(clip.created_at)}</span>
+              <span className="muted small one-line" style={{ flex: '1 1 0', fontWeight: 600 }}>{variantName(clip.variant, clip.scripts?.storyboard)} · {when(clip.created_at)}</span>
               <span className={`pill pill-${tone}`}>{label}</span>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
