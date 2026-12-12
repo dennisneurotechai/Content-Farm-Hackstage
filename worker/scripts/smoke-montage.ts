@@ -1,9 +1,10 @@
 // Proba cap-coadă a montajului pe proiectul Supabase real (rulată de om, din worker/: npm run smoke:montage).
 // Creează un script marcat [TEST] cu două cadre sintetice și o muzică în media/_test/<id>/,
-// pune jobul montage.render pentru varianta A și o variantă B (alt hook, fără muzică), așteaptă workerul de pe lab, verifică MP4-urile publice
+// pune jobul montage.render pentru varianta A și o variantă B (alt hook, fără muzică), apoi montage.export_xml pe A, așteaptă workerul
+// de pe lab, verifică MP4-urile publice și pachetul Premiere
 // și ȘTERGE tot ce a creat (job, clip, assets, script, fișiere), indiferent de rezultat.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { loadConfig } from '../src/config.js';
 import { supabaseClient } from '../src/queue.js';
 import { MEDIA_BUCKET } from '../src/constants.js';
@@ -42,9 +43,9 @@ try {
     { variant: 'A' },
     { variant: 'B', overrides: { shot_order: [2, 1], hook_text: 'Varianta B: alt hook', music: null } },
   ];
-  for (const v of variants) {
-    const job = must<{ id: string }>(await db.from('jobs').insert({ type: 'montage.render', input: { script_id: sid, ...v }, script_id: sid, provider: 'ffmpeg' })
-      .select('id').single(), 'job');
+  /** Pune un job, așteaptă workerul de pe lab, întoarce ieșirea (aruncă dacă nu ajunge done). */
+  const runJob = async (type: string, input: Record<string, unknown>, label: string): Promise<Record<string, unknown>> => {
+    const job = must<{ id: string }>(await db.from('jobs').insert({ type, input, script_id: sid, provider: 'ffmpeg' }).select('id').single(), 'job');
     jobIds.push(job.id);
     const t0 = Date.now();
     let row: JobRow | undefined;
@@ -53,8 +54,13 @@ try {
       if (row.status === 'done' || row.status === 'failed') break;
       await new Promise((r) => setTimeout(r, 1000));
     }
-    console.log(`${v.variant}: ${row?.status} în ${((Date.now() - t0) / 1000).toFixed(1)} s`, row?.error ?? '', JSON.stringify(row?.output));
-    if (row?.status !== 'done') throw new Error(`varianta ${v.variant} nu a ajuns done`);
+    console.log(`${label}: ${row?.status} în ${((Date.now() - t0) / 1000).toFixed(1)} s`, row?.error ?? '', JSON.stringify(row?.output));
+    if (row?.status !== 'done') throw new Error(`${label} nu a ajuns done`);
+    return row.output!;
+  };
+  for (const v of variants) {
+    const out = await runJob('montage.render', { script_id: sid, ...v }, v.variant);
+    const row = { output: out };
     const clipId = row.output!.clip_id as string;
     clipIds.push(clipId); files.push(row.output!.video_url as string);
     const url = `${cfg.supabaseUrl}/storage/v1/object/public/${MEDIA_BUCKET}/${row.output!.video_url}`;
@@ -64,6 +70,17 @@ try {
     if (vs.width !== 1080 || vs.height !== 1920) throw new Error('format greșit');
   }
   if (new Set(clipIds).size !== variants.length) throw new Error('variantele trebuiau să fie clipuri separate');
+
+  // exportul Premiere al variantei A: ZIP public cu proiect.xml și media/
+  const exp = await runJob('montage.export_xml', { clip_id: clipIds[0] }, 'export Premiere A');
+  files.push(exp.zip_url as string);
+  const zipFile = `${dir}premiere.zip`;
+  const zr = await fetch(`${cfg.supabaseUrl}/storage/v1/object/public/${MEDIA_BUCKET}/${exp.zip_url}`);
+  if (!zr.ok) throw new Error(`ZIP public: HTTP ${zr.status}`);
+  writeFileSync(zipFile, Buffer.from(await zr.arrayBuffer()));
+  const list = execFileSync('unzip', ['-Z1', zipFile]).toString();
+  if (!list.includes('premiere/proiect.xml') || !list.includes('premiere/media/eticheta-ai-1.png')) throw new Error('pachet Premiere incomplet');
+  console.log(`   ZIP public: ${list.trim().split('\n').length} intrări, ${(Number(exp.size_bytes) / 1048576).toFixed(1)} MB`);
   console.log('SMOKE OK');
 } finally {
   // curățenie: tot ce a creat proba

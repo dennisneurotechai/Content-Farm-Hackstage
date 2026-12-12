@@ -139,8 +139,8 @@ describe('metrics.collect', () => {
 describe('registrul', () => {
   it('fără cheia Blotato nu cere joburile de publicare; cu ea, da', () => {
     const base = { montage: {} as MontageStore, tmpDir: '/x' };
-    expect(Object.keys(createHandlers(base))).toEqual(['noop', 'montage.render']);
+    expect(Object.keys(createHandlers(base))).toEqual(['noop', 'montage.render', 'montage.export_xml']);
     const { store } = memStore({}); const { b } = fakeBlotato(['published']);
-    expect(Object.keys(createHandlers({ ...base, publish: deps(store, b) }))).toEqual(['noop', 'montage.render', 'publish.post', 'metrics.collect']);
+    expect(Object.keys(createHandlers({ ...base, publish: deps(store, b) }))).toEqual(['noop', 'montage.render', 'montage.export_xml', 'publish.post', 'metrics.collect']);
   });
 });

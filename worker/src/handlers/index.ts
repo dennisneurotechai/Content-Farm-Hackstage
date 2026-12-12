@@ -6,6 +6,7 @@ import type { Handler } from '../types.js';
 import type { MontageStore } from '../montage-store.js';
 import { noop } from './noop.js';
 import { montageRender } from './montage-render.js';
+import { montageExportXml } from './montage-export.js';
 import { metricsCollect, publishPost, type PublishDeps } from './publish.js';
 
 export interface HandlerDeps { montage: MontageStore; tmpDir: string; publish?: PublishDeps }
@@ -14,6 +15,7 @@ export function createHandlers(deps: HandlerDeps): Record<string, Handler> {
   return {
     noop,
     'montage.render': montageRender(deps.montage, deps.tmpDir),
+    'montage.export_xml': montageExportXml(deps.montage, deps.tmpDir),
     ...(deps.publish && { 'publish.post': publishPost(deps.publish), 'metrics.collect': metricsCollect(deps.publish) }),
   };
 }

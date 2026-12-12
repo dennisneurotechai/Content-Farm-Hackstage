@@ -49,6 +49,13 @@ Fișierele (poze, video, audio) stau în Supabase Storage, în bucket-ul `media`
 - **Ce face:** postarea în `posts` (`pending`), linkul urmărit în `links` (din `briefs.ticket_url` sau `storyboard.cta.url`, cu UTM), video-ul public dat la Blotato, textul (`caption` sau `storyboard.title` + `storyboard.cta.text`, apoi linkul și „Conținut generat cu AI.”), eticheta AI pe platformă. La final `posts.status = 'published'`, `url`, `posted_at`, `external_id` (id-ul Blotato). Un eșec lasă `posts.status = 'failed'` cu `error`; reaprobarea sau reluarea jobului fac o postare nouă.
 - **Cifrele:** `metrics.collect`, din oră în oră, scrie câte un rând nou în `metrics` pentru fiecare postare publicată (istoricul rămâne). Ecranul Cifre ia ultimul rând pe `post_id`.
 
+### Exportul pentru Premiere (`montage.export_xml`)
+
+- **Pornirea:** butonul „Export Premiere” din `web/` pune jobul `montage.export_xml` cu `{ clip_id }` (clipul trebuie să fie randat: are `timeline`).
+- **Ieșirea:** `media/clips/<clip_id>/<variant>-premiere.zip` (în `jobs.output`: `zip_url`, `size_bytes`). Înăuntru: `proiect.xml` (XML Final Cut Pro 7, secvență 1080×1920, 30 fps), `media/` cu cadrele, muzica și textele ca PNG transparente, `subtitrari.srt`, `CITESTE.txt`.
+- **Pistele:** V1 cadrele, V2 textul pe ecran, V3 subtitrările, V4 eticheta AI; A1 sunetul cadrelor (cu J-cut / L-cut), A2 muzica (nivelul din `gain_db`). Fade-ul de final al muzicii nu intră în XML: se pune în Premiere.
+- **Deschiderea:** dezarhivezi, File > Import pe `proiect.xml`; dacă Premiere cere „Link Media”, arăți folderul `media/`.
+
 ### Formatul storyboard-ului (`scripts.storyboard`)
 
 ```json

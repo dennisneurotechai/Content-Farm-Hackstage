@@ -54,7 +54,7 @@ Fiecare task are un cod, un proprietar, ce trebuie să existe când e „gata”
 ## Sâmbătă 22:00 – duminică 06:00
 
 - [ ] **D1 (Dennis, Răzvan):** editare prin prompt: un text de modificare reface doar pasul atins.
-- [ ] **D2 (Cristian):** export XML Final Cut Pro 7 din `timeline`, verificat că se deschide în Premiere.
+- [ ] **D2 (Cristian):** export XML Final Cut Pro 7 din `timeline`, verificat că se deschide în Premiere. *(Scris și testat, citit corect de OpenTimelineIO; lipsește deschiderea într-un Premiere real, pe laptopul cuiva.)*
 - [ ] **D3 (Dennis):** clipul-vedetă din `docs/04-hero-clip.md`, rulat prin sistem, cu storyboard-ul aprobat de noi. Nu l-am finalizat înainte: îl facem la eveniment, prin sistem, ceea ce e și dovada că sistemul merge.
 - [ ] **D4 (Iulian):** al doilea brief: campania de bilete, rulat cap-coadă.
 

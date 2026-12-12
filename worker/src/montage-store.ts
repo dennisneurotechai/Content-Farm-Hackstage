@@ -1,5 +1,5 @@
 // Tot ce are nevoie montajul de la Supabase, ascuns în spatele interfeței MontageStore:
-// storyboard-ul, assets-urile scriptului, descărcarea și urcarea fișierelor, rândul din clips.
+// storyboard-ul, assets-urile scriptului, descărcarea și urcarea fișierelor, rândul din clips (citit la exportul Premiere).
 // Implementarea reală e supabaseMontageStore; testele folosesc una pe fișiere locale.
 import { writeFile, readFile } from 'node:fs/promises';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -17,6 +17,8 @@ export interface MontageStore {
   /** Clipul (script_id, variant): îl găsește sau îl creează; întoarce id-ul. */
   findOrCreateClip(scriptId: string, variant: string): Promise<string>;
   updateClip(clipId: string, fields: { video_url: string; timeline: Timeline }): Promise<void>;
+  /** Clipul cu timeline-ul lui (montage.export_xml). */
+  getClip(clipId: string): Promise<{ id: string; variant: string; timeline: Timeline | null }>;
 }
 
 /** Calea din bucket: acceptă „media/x”, „/x” sau „x”. */
@@ -63,6 +65,11 @@ export function supabaseMontageStore(db: SupabaseClient): MontageStore {
       // la fiecare randare clipul revine la draft: trebuie aprobat din nou
       const { error } = await db.from('clips').update({ video_url: f.video_url, timeline: f.timeline, status: 'draft', ai_label: true }).eq('id', clipId);
       if (error) throw new Error(`clips update: ${error.message}`);
+    },
+    async getClip(clipId) {
+      const { data, error } = await db.from('clips').select('id, variant, timeline').eq('id', clipId).single();
+      if (error) throw new Error(`clips ${clipId}: ${error.message}`);
+      return data as { id: string; variant: string; timeline: Timeline | null };
     },
   };
 }

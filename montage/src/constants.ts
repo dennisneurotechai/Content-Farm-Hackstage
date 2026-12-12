@@ -50,3 +50,12 @@ export const TIMELINE_VERSION = 1;
  * hard, on_action, match, smash, jump, insert: tăietură simplă. Fără fade-uri decorative.
  */
 export const TRANSITIONS = { jCutS: 0.5, lCutS: 0.6, minShotS: 1 } as const;
+
+/** Exportul pentru Premiere (premiere.ts, xmeml.ts): XML Final Cut Pro 7, cu media într-un folder alăturat. */
+export const PREMIERE = {
+  xmemlVersion: 4,                 // versiunea pe care Premiere Pro o importă (File > Import)
+  mediaDir: 'media',               // folderul cu fișierele, lângă XML, în arhivă
+  xmlName: 'proiect.xml',
+  srtName: 'subtitrari.srt',       // subtitrările și ca fișier SRT (Premiere le importă ca Captions)
+  readmeName: 'CITESTE.txt',
+} as const;

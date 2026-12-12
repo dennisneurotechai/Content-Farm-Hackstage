@@ -6,6 +6,8 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:f
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { latestPerShot, montageRender } from '../src/handlers/montage-render.js';
+import { montageExportXml } from '../src/handlers/montage-export.js';
+import type { Timeline } from '../../montage/src/timeline.ts';
 import type { AssetRow, MontageStore } from '../src/montage-store.js';
 import type { Job } from '../src/types.js';
 
@@ -15,14 +17,15 @@ const ff = (...a: string[]) => execFileSync('ffmpeg', ['-hide_banner', '-logleve
 
 /** Store fals: „bucket-ul” e folderul FIX, urcările merg în OUT. */
 function fakeStore(assets: AssetRow[]) {
-  const calls = { clips: [] as string[], updates: [] as { clipId: string; video_url: string }[], uploads: [] as string[] };
+  const calls = { clips: [] as string[], updates: [] as { clipId: string; video_url: string }[], uploads: [] as string[], timeline: null as Timeline | null };
   const store: MontageStore = {
     async getStoryboard() { return { shots: [{ index: 1, duration_s: 2, dialogue: [{ line: 'Planul e pe mine.' }] }, { index: 2, duration_s: 2 }] }; },
     async listAssets() { return assets; },
     async download(src, dest) { copyFileSync(FIX + src.split('/').pop(), dest); },
     async upload(path, file) { mkdirSync(OUT, { recursive: true }); copyFileSync(file, OUT + path.replaceAll('/', '_')); calls.uploads.push(path); },
     async findOrCreateClip(s, v) { calls.clips.push(`${s}:${v}`); return 'clip-1'; },
-    async updateClip(clipId, f) { calls.updates.push({ clipId, video_url: f.video_url }); },
+    async updateClip(clipId, f) { calls.updates.push({ clipId, video_url: f.video_url }); calls.timeline = f.timeline; },
+    async getClip(id) { return { id, variant: 'B', timeline: calls.timeline }; },
   };
   return { store, calls };
 }
@@ -93,4 +96,20 @@ describe('montage.render', () => {
   it('fără script_id: eroare', async () => {
     await expect(montageRender(fakeStore([]).store, WORK)(job({}))).rejects.toThrow(/script_id/);
   });
+});
+
+describe('montage.export_xml', () => {
+  it('după randare: pachetul Premiere din timeline-ul clipului, urcat lângă MP4, folder temporar șters', async () => {
+    const { store, calls } = fakeStore([row('2', 'video', 1, 'scripts/s/shot-1/a.mp4', '2026-12-12T11:00'),
+      row('3', 'video', 2, 'scripts/s/shot-2/b.mp4', '2026-12-12T11:00'), row('4', 'music', null, 'music/m.mp3', '2026-12-12T11:00')]);
+    await expect(montageExportXml(store, WORK)(job({ clip_id: 'clip-1' }))).rejects.toThrow(/nu are timeline/);
+    await montageRender(store, WORK)(job({ script_id: 's', variant: 'B' }));
+    const r = await montageExportXml(store, WORK)({ ...job({ clip_id: 'clip-1' }), id: 'job-2', type: 'montage.export_xml' });
+    expect(r).toMatchObject({ costUsd: 0, output: { clip_id: 'clip-1', variant: 'B', zip_url: 'clips/clip-1/B-premiere.zip' } });
+    expect(calls.uploads).toContain('clips/clip-1/B-premiere.zip');
+    const list = execFileSync('unzip', ['-Z1', `${OUT}clips_clip-1_B-premiere.zip`]).toString();
+    for (const f of ['proiect.xml', 'media/cadru-1.mp4', 'media/cadru-2.mp4', 'media/muzica.mp3', 'media/eticheta-ai-1.png', 'subtitrari.srt'])
+      expect(list).toContain(`premiere/${f}`);
+    expect(existsSync(`${WORK}job-2`)).toBe(false);
+  }, 60_000);
 });
