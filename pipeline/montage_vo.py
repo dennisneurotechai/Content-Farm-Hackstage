@@ -11,7 +11,7 @@ LINES = ["Viața de zi cu zi... e ca o închisoare.",
          "Așa că în noaptea asta... am decis să nu mai fie doar un plan.",
          "Ci o evadare.", "Spre cel mai tare festival din estul Europei."]
 # ce cadru stă sub fiecare frază (A..G, H = Selly pe plajă)
-UNDER = [["B"], ["EA"], ["D"], ["D"], ["E2"], ["EF"], ["EF"], ["G", "I", "EH"]]
+UNDER = [["B"], ["EA"], ["D"], ["F"], ["E2"], ["EF"], ["D"], ["G", "I", "EH"]]
 LOGO = os.environ.get("LOGO")  # webp/png  # PNG cu logo-ul Beach, Please! (materialele organizatorilor), pe cardul final
 
 
