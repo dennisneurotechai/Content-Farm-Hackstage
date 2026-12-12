@@ -10,7 +10,7 @@ import Icon from '../components/Icon'
 type Struct = {
   type?: 'video' | 'sound'; platform?: string; account?: string; accounts?: string[]
   score?: number; potential?: string; why?: string; class?: 'personaj' | 'format' | 'trend' | null; region?: 'RO' | 'INT' | null
-  recipe?: string; reuse?: string; hook_type?: string; source?: string; age_h?: number; duration_s?: number; scanned_at?: string
+  recipe?: string; reuse?: string; cover?: string; thumbnail?: string; hook_type?: string; source?: string; age_h?: number; duration_s?: number; scanned_at?: string
   metrics?: { views?: number; views_per_hour?: number; outperformance?: number; engagement_rate?: number }
 }
 type Trend = { id: string; name: string; structure: Struct | null; hook: string | null; sound_cue: string | null; source_url: string | null; created_at: string }
@@ -20,7 +20,21 @@ type Region = 'all' | 'RO' | 'INT'
 const CLASS: Record<string, [string, string]> = { personaj: ['Personaj', 'blue'], format: ['Format', 'green'], trend: ['Trend', 'amber'], sound: ['Sunet', 'gray'] }
 const n = (v?: number) => (v == null ? '–' : v >= 1e6 ? `${(v / 1e6).toLocaleString('ro-RO', { maximumFractionDigits: 1 })} mil.` : v >= 1e3 ? `${(v / 1e3).toLocaleString('ro-RO', { maximumFractionDigits: 1 })} mii` : String(Math.round(v)))
 const scoreTone = (s?: number) => (s == null ? 'gray' : s >= 70 ? 'green' : s >= 45 ? 'blue' : 'gray')
+const videoId = (u: string | null) => u?.match(/video\/(\d+)/)?.[1] ?? null
 const kindOf = (t: Trend): Exclude<Kind, 'all'> | null => (t.structure?.type === 'sound' ? 'sound' : t.structure?.class ?? null)
+
+// Anteprima: miniatura din metadate (structure.cover, când o scrie radarul) sau un fundal cu play; la apăsare, embed-ul TikTok.
+function Preview({ t, big, onPlay }: { t: Trend; big?: boolean; onPlay: (id: string) => void }) {
+  const id = videoId(t.source_url)
+  const cover = t.structure?.cover ?? t.structure?.thumbnail
+  return (
+    <button type="button" className={`trend-thumb${big ? ' big' : ''}`} disabled={!id} onClick={() => id && onPlay(id)} aria-label={`Vezi clipul ${t.structure?.account ? '@' + t.structure.account : ''}`}>
+      {cover ? <img src={cover} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" /> : <span className="trend-thumb-bg" />}
+      {id && <span className="play-dot"><Icon name="play" size={big ? 22 : 14} /></span>}
+      {big && t.structure?.account && <span className="glass-tag" style={{ top: 'auto', bottom: 10, left: 10 }}>@{t.structure.account}</span>}
+    </button>
+  )
+}
 
 // Trenduri / radarul viral (docs/design/ecrane/Trenduri.dc.html, T4): din tabela `trends`, ordonate după scor.
 export default function Trenduri() {
@@ -29,6 +43,7 @@ export default function Trenduri() {
   const [q, setQ] = useState('')
   const [kind, setKind] = useState<Kind>('all')
   const [region, setRegion] = useState<Region>('all')
+  const [play, setPlay] = useState<string | null>(null)
 
   useEffect(() => {
     const sb = supabase
@@ -46,7 +61,8 @@ export default function Trenduri() {
   const count = (k: Kind) => all.filter((t) => k === 'all' || kindOf(t) === k).length
   const shown = all.filter((t) => (kind === 'all' || kindOf(t) === kind) && (region === 'all' || t.structure?.region === region)
     && (!q.trim() || [t.name, t.hook, t.sound_cue, t.structure?.account, t.structure?.reuse, t.structure?.recipe].join(' ').toLowerCase().includes(q.trim().toLowerCase())))
-  const picks = all.filter((t) => (t.structure?.class === 'format' || t.structure?.class === 'trend') && t.structure?.reuse).slice(0, 3)
+  const hero = kind === 'all' && region === 'all' && !q ? all.find((t) => t.structure?.type !== 'sound' && videoId(t.source_url)) : undefined
+  const picks = all.filter((t) => t !== hero && (t.structure?.class === 'format' || t.structure?.class === 'trend') && t.structure?.reuse).slice(0, 3)
   const last = all.map((t) => t.structure?.scanned_at ?? t.created_at).sort().pop()
 
   function toBrief(t: Trend) {
@@ -66,6 +82,34 @@ export default function Trenduri() {
         <FilterBar value={kind} onChange={setKind} options={[['all', `Toate · ${count('all')}`], ['personaj', `Personaj · ${count('personaj')}`], ['format', `Format · ${count('format')}`], ['trend', `Trend · ${count('trend')}`], ['sound', `Sunete · ${count('sound')}`]]} />
         <FilterBar value={region} onChange={setRegion} options={[['all', 'Peste tot'], ['RO', 'România'], ['INT', 'Internațional']]} />
       </div>
+
+      {hero && (() => {
+        const s = hero.structure ?? {}
+        const k = kindOf(hero)
+        return (
+          <section className="card trend-hero">
+            <Preview t={hero} big onPlay={setPlay} />
+            <div className="trend-hero-body">
+              <div className="muted small" style={{ fontWeight: 600 }}>Cel mai bun trend acum</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                <span className={`score big score-${scoreTone(s.score)}`}>{s.score ?? '–'}</span>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {k && <span className={`pill pill-${CLASS[k][1]}`}>{CLASS[k][0]}</span>}
+                  {s.region && <span className="pill pill-gray">{s.region === 'INT' ? 'Internațional' : 'România'}</span>}
+                  {s.potential && <span className="pill pill-gray">{s.potential}</span>}
+                </div>
+              </div>
+              <h2 className="trend-hero-title">{s.reuse ?? hero.name}</h2>
+              {s.why && <p className="muted" style={{ fontSize: 14 }}>De ce prinde: {s.why}</p>}
+              {s.recipe && <div className="soft" style={{ padding: '10px 14px', fontSize: 13, lineHeight: 1.45 }}><b style={{ display: 'block', fontSize: 12, color: 'var(--muted)', marginBottom: 2 }}>Rețeta</b>{s.recipe}</div>}
+              <div style={{ display: 'flex', gap: 10, marginTop: 'auto', flexWrap: 'wrap' }}>
+                <button type="button" className="btn btn-primary" onClick={() => toBrief(hero)}>Folosește în brief</button>
+                {videoId(hero.source_url) && <button type="button" className="btn btn-secondary" onClick={() => setPlay(videoId(hero.source_url))}>Vezi clipul</button>}
+              </div>
+            </div>
+          </section>
+        )
+      })()}
 
       {picks.length > 0 && kind === 'all' && !q && (
         <section className="card tight" style={{ marginBottom: 16 }}>
@@ -94,21 +138,25 @@ export default function Trenduri() {
         </section>
       ) : (
         <div className="clip-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))', alignItems: 'start' }}>
-          {shown.map((t) => {
+          {shown.filter((t) => t !== hero).map((t) => {
             const s = t.structure ?? {}
             const k = kindOf(t)
             const m = s.metrics ?? {}
             return (
               <article key={t.id} className="card trend-card">
-                <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                  <span className={`score score-${scoreTone(s.score)}`} title="Scorul radarului, 0–100">{s.score ?? '–'}</span>
-                  <div style={{ flex: '1 1 0', minWidth: 0 }}>
-                    <div className="one-line" style={{ fontSize: 14, fontWeight: 600 }}>{s.account ? `@${s.account}` : s.accounts?.length ? `${s.accounts.length} conturi` : 'TikTok'}</div>
-                    <div className="muted one-line" style={{ fontSize: 12 }}>{[s.potential, s.age_h != null ? `acum ${s.age_h < 48 ? `${Math.round(s.age_h)} h` : `${Math.round(s.age_h / 24)} zile`}` : null].filter(Boolean).join(' · ')}</div>
-                  </div>
-                  <div style={{ display: 'flex', gap: 4 }}>
-                    {k && <span className={`pill pill-${CLASS[k][1]}`}>{CLASS[k][0]}</span>}
-                    {s.region && <span className="pill pill-gray">{s.region}</span>}
+                <div style={{ display: 'flex', gap: 12, alignItems: 'stretch' }}>
+                  {s.type !== 'sound' && <Preview t={t} onPlay={setPlay} />}
+                  <div style={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 6 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <span className={`score score-${scoreTone(s.score)}`} title="Scorul radarului, 0–100">{s.score ?? '–'}</span>
+                      <span className="spacer" />
+                      {k && <span className={`pill pill-${CLASS[k][1]}`}>{CLASS[k][0]}</span>}
+                      {s.region && <span className="pill pill-gray">{s.region}</span>}
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                      <div className="one-line" style={{ fontSize: 14, fontWeight: 600 }}>{s.account ? `@${s.account}` : s.accounts?.length ? `${s.accounts.length} conturi` : 'TikTok'}</div>
+                      <div className="muted one-line" style={{ fontSize: 12 }}>{[s.potential, s.age_h != null ? `acum ${s.age_h < 48 ? `${Math.round(s.age_h)} h` : `${Math.round(s.age_h / 24)} zile`}` : null].filter(Boolean).join(' · ')}</div>
+                    </div>
                   </div>
                 </div>
                 <div className="trend-name">{t.name || t.sound_cue}</div>
@@ -131,6 +179,12 @@ export default function Trenduri() {
               </article>
             )
           })}
+        </div>
+      )}
+      {play && (
+        <div className="lightbox" role="dialog" aria-label="Clipul TikTok" onClick={() => setPlay(null)} style={{ flexDirection: 'column', gap: 14 }}>
+          <iframe title="Clipul TikTok" src={`https://www.tiktok.com/player/v1/${play}?autoplay=1&music_info=1&description=1`} className="tiktok-embed" allow="autoplay; encrypted-media; fullscreen" onClick={(e) => e.stopPropagation()} />
+          <a className="btn btn-secondary btn-sm" href={all.find((t) => videoId(t.source_url) === play)?.source_url ?? '#'} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>Deschide pe TikTok</a>
         </div>
       )}
     </>
