@@ -13,6 +13,7 @@ Orele lui Cristian dinainte de 13:45 au fost corectate la 13:45 după orele comm
 
 ## Jurnal
 
+- Sâm 18:00 · Cristian · `13-predare.md`: tool-urile clipping-ului și ale radarului (Claude, Whisper pe episod, Apify, yt-dlp, fonturile) și costurile măsurate (~0,20 $ pe episod, ~0,03–0,04 $ pe clip; radarul ~0,09 $ Claude + ~0,45 $ Apify pe scanare)
 - Sâm 18:00 · Cristian · **Radarul salvează coperta:** `trends.structure.cover` (URL TikTok semnat, ~2 zile, reîmprospătat la fiecare scanare); Răzvan, anteprimele din Trenduri îl pot folosi acum. Rescanare pornită
 - Sâm 17:58 · Cristian · **CC3 + CC4:** variantele clipping-ului se numesc `headline` / `signature` / `clean`, fiecare cu hook-ul ei (3 hook-uri de la Claude); `ai_label = false` la clipping; un moment 9:16 cu doi oameni care nu încap sau cu cadre fără față întreagă (QA YuNet pe tăietură) trece singur pe Headline. `clips.status` acceptă `replaced` (migrare aplicată pe remote). Crop pe vorbitorul activ: nefăcut (fără diarizare). Teste: worker 51, montage 61
 - Sâm 17:53 · Cristian · **Exportul Premiere repus pe picioare:** video-urile rămân la linkurile publice, arhiva are XML + texte + scripturi de descărcare (Mac/Linux și Windows) + `LINKURI.txt`; trece sub 50 MB oricât de lung e clipul. Butonul „Export Premiere” din web/ merge neschimbat. Teste: worker 50, montage 59

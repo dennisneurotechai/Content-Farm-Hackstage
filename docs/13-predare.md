@@ -24,7 +24,13 @@ Pachetul pentru juriu. Îl ține la zi Cristian; fiecare corectează rândul lui
 | ElevenLabs Sound Effects (`eleven_text_to_sound_v3`) | Efectele sonore ale cadrelor | `worker/src/sfx.ts` |
 | Whisper `large-v3-turbo` (faster-whisper, local pe lab) | Subtitrările pe vorbirea reală, cu timpi pe cuvânt | `montage/py/analyze.py` |
 | OpenCV YuNet (local pe lab) | Detecția fețelor, ca textul să nu le acopere | `montage/py/analyze.py` |
+| Claude (`claude-opus-5-5`) în clipping | Alege 5–10 momente dintr-un episod întreg, scrie titlul, 3 hook-uri, headline-ul cu cuvânt-cheie, clasa și textul postării; poate urma rețeta unui trend din radar | `worker/src/clip-claude.ts` |
+| Claude (`claude-opus-5-5`) în radar | Clasifică primele 20 de clipuri din trend (trend / format / personaj), scrie rețeta pe secunde și cum o folosim | `worker/src/trend-claude.ts` |
+| Whisper `large-v3-turbo` pe episodul întreg (GPU pe lab) | Transcrierea cu timpi pe cuvânt a emisiunii (~53 min în ~108 s) | `montage/py/analyze.py` |
 | Blotato (API, nu e AI) | Publicarea pe TikTok și Instagram, cifrele | `publish/` |
+| Apify `clockworks/tiktok-scraper` (API, nu e AI) | Radarul: clipurile de pe hashtag-uri și căutări, RO și internațional, cu cifre și coperte | `worker/src/apify.ts` |
+| yt-dlp (open source, nu e AI) | Episodul de pe YouTube; profilurile TikTok urmărite (doar metadate) | `montage/src/clip-cut.ts`, `worker/src/handlers/trends-scan.ts` |
+| Inter Tight și Instrument Serif (fonturi OFL, nu e AI) | Textele presetului Headline | `montage/assets/fonts/` |
 | Claude Code (Claude Opus 5.5) | Scrierea codului, cu fiecare dintre noi | tot repo-ul |
 
 Fără AI (cod scris de noi): montajul FFmpeg (tăieturi J/L, smash, beat, drop, normalizare -14 LUFS, cadre arse, card final), coada de joburi și schema Supabase, publicarea și linkul urmărit spre bilet, interfața.
@@ -43,3 +49,7 @@ Fără AI (cod scris de noi): montajul FFmpeg (tăieturi J/L, smash, beat, drop,
 | `a880b631` „Planul de pe piept”, 7 cadre, 24 s | 3,60 $ | 0,22 $ | 0,06 $ | 0,02 $ | 0 $ (pe lab) | **3,91 * |
 
 Clipul-vedetă (Selly și Dizo) se adaugă aici când e montat.
+
+**Clipping din emisiuni (măsurat):** un episod de ~53 min costă **~0,20 $** la Claude pentru alegerea momentelor (3 extrageri: 0,59 $ în total), iar transcrierea, tăierea, încadrarea și montajul rulează pe lab, cost zero. La 5–8 momente pe episod: **~0,03–0,04 $ pe clip**, cu 1–3 variante fiecare.
+
+**Radarul de trenduri (măsurat):** ~0,09 $ Claude pe scanare (clasificarea primelor 20) + ~0,45 $ Apify (8 căutări × 15 clipuri, din creditul gratuit de 5 $ pe lună).
