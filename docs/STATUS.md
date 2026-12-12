@@ -13,6 +13,7 @@ Orele lui Cristian dinainte de 13:45 au fost corectate la 13:45 după orele comm
 
 ## Jurnal
 
+- Sâm 15:55 · Dennis · pachetul de avatar Nano Banana Pro merge: Selly (portret 1792×2400, corp 5504×3072 în 4 vederi, expresii), Dizo în lucru, ~1,1 $ pe avatar; cadrele-cheie cu oameni trec și ele pe Nano Banana Pro 2K cu portretele ca referință (`keyframe.pro`), rezervă pe Z-Image · Răzvan: poza de profil = `avatars.sheet_url` (PNG)
 - Sâm 15:35 · Dennis · `pipeline/`: pachetul de avatar la calitate maximă (`avatar.sheet.pro`, Nano Banana Pro prin ElevenLabs: portret 2K + fața, corpul și expresiile 4K; vechile planșe se șterg automat; portretul devine `sheet_url`); `QUALITY=seedance`; feedback-ul de interfață în `docs/feedback-ui-1524.md`; funcțiile noi în `docs/02-plan.md` · Răzvan: `docs/feedback-ui-1524.md`; Cristian: K1 clipping din emisiuni
 - Sâm 15:15 · Cristian · **E3:** `docs/13-predare.md`, pachetul de predare: linkuri, tool-urile AI, ce parte e făcută cu AI, costul măsurat (`a880b631`: 3,91 $) · **Dennis:** acces de citire pentru juriu pe repo (tu ești proprietarul) și verifică lista tool-urilor · **Răzvan:** linkul video-ului de rezervă, când e gata
 - Sâm 15:14 · Cristian · **PREDAREA E AZI LA 20:00** (nu duminică 10:00). Propun îngheț la 18:30. **Toți:** prioritate clipul-vedetă (Dennis) montat, aprobat și publicat; primul brief din interfață (Răzvan); E3, pitch-ul și video-ul de rezervă înainte de îngheț. Ce nu e gata la 18:30 iese din demo

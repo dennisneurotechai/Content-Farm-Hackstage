@@ -378,15 +378,19 @@ def handle_character_scripts(log: list):
                     "script_id": script["id"], "shot_index": s["index"], "role": "start",
                     "t2i_prompt": s["image_prompt"],
                     "out_path": f"scripts/{script['id']}/shot-{s['index']}/start.jpg"}
-            rows.append({"type": "keyframe", "input": {**base, "refs": refs}} if refs
-                        else {"type": "image.t2i", "input": base})
+            if refs:  # cadru cu oameni: Nano Banana Pro, 2K, cu portretele ca referințe (identitate maximă)
+                rows.append({"type": "keyframe.pro", "provider": "elevenlabs", "model": "gemini-3-pro-image",
+                             "max_attempts": 200,
+                             "input": {**base, "refs": refs, "aspect_ratio": "9:16", "resolution": "2K"}})
+            else:
+                rows.append({"type": "image.t2i", "input": base})
             if s.get("end_frame_prompt") and refs:
                 rows.append({"type": "keyframe", "input": {**base, "prompt": prompt.replace(s["image_prompt"], s["end_frame_prompt"]),
                                                            "refs": refs, "role": "end", "seed": s["index"] * 101 + 7,
                              "out_path": f"scripts/{script['id']}/shot-{s['index']}/end.jpg"}})
-        db("POST", "jobs", body=[{**r, "provider": "engine", "script_id": script["id"]} for r in rows],
+        db("POST", "jobs", body=[{"provider": "engine", **r, "script_id": script["id"]} for r in rows],
            prefer="return=minimal")
-        n_ref = sum(1 for r in rows if r["type"] == "keyframe")
+        n_ref = sum(1 for r in rows if r["type"] in ("keyframe", "keyframe.pro"))
         log.append(f"script {script['id'][:8]}: {len(rows)} cadre-cheie în coadă ({n_ref} cu personajele ca referință)")
         kick_engine()
 
@@ -399,9 +403,10 @@ def script_jobs(script_id: str, types: list[str]) -> list[dict]:
 
 def handle_keyframed_scripts(log: list):
     for script in db("GET", "scripts", {"status": "eq.keyframes", "limit": "5"}):
-        jobs = [j for j in script_jobs(script["id"], ["keyframe", "image.t2i"]) if j["input"].get("role") != "character"]
+        jobs = [j for j in script_jobs(script["id"], ["keyframe", "keyframe.pro", "image.t2i"])
+                if j["input"].get("role") != "character"]
         for j in jobs:
-            if j["type"] == "keyframe" and j["status"] == "failed":
+            if j["type"] in ("keyframe", "keyframe.pro") and j["status"] == "failed":
                 # rezerva: dacă Qwen pică, cadrul se face pe Z-Image, fără referințe, ca să nu se oprească clipul
                 inp = {k: v for k, v in j["input"].items() if k != "refs"}
                 inp["prompt"] = inp.get("t2i_prompt") or inp["prompt"]
@@ -454,7 +459,8 @@ def el(method: str, path: str, body=None):
 def img_ref(path: str) -> dict:
     import requests
     data = requests.get(public_url(path), timeout=60).content
-    return {"type": "inline_base64", "content_base64": base64.b64encode(data).decode(), "mime_type": "image/jpeg"}
+    mime = "image/png" if path.lower().endswith(".png") else "image/jpeg"
+    return {"type": "inline_base64", "content_base64": base64.b64encode(data).decode(), "mime_type": mime}
 
 
 def submit_video(inp: dict) -> tuple[str, str, float]:
@@ -572,7 +578,7 @@ def delete_objects(paths: list[str]):
 def handle_avatar_pro_jobs(log: list):
     import requests
     for _ in range(10):
-        job = (rpc("claim_job", {"p_worker": WORKER_ID, "p_types": ["avatar.sheet.pro"]}) or [None])[0]
+        job = (rpc("claim_job", {"p_worker": WORKER_ID, "p_types": ["avatar.sheet.pro", "keyframe.pro"]}) or [None])[0]
         if not job:
             break
         inp, out = job["input"], job.get("output") or {}
@@ -597,6 +603,13 @@ def handle_avatar_pro_jobs(log: list):
             data = requests.get(res["content_url"], timeout=300).content
             mime = res.get("content_mime_type") or "image/png"
             path = inp["out_path"].rsplit(".", 1)[0] + (".png" if "png" in mime else ".jpg")
+            if job["type"] == "keyframe.pro":
+                upload(path, data, mime)
+                rpc("finish_job", {"p_id": job["id"], "p_output": {**out, "path": path, "url": public_url(path),
+                                                                    "cost_source": "tarif"},
+                                   "p_error": None, "p_cost_usd": IMAGE_RATE_USD.get(inp.get("resolution", "2K"), 0.18)})
+                log.append(f"cadrul-cheie {inp.get('shot_index')} gata (Nano Banana Pro)")
+                continue
             if inp.get("replace"):
                 old = db("GET", "avatar_assets", {"avatar_id": f"eq.{inp['avatar_id']}", "kind": f"eq.{inp['kind']}",
                                                   "select": "id,url"})
