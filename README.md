@@ -28,7 +28,7 @@
   <img src="https://img.shields.io/badge/Python-20232A?style=flat-square&logo=python" alt="Python">
 </p>
 
-> **Juriu HackStage?** Intră pe [hackstage.neurotechagency.net](https://hackstage.neurotechagency.net) cu utilizatorul `hackstage` și parola `hackstage`. Datele sunt și sub formularul de intrare.
+> **Juriu HackStage?** Intră pe [hackstage.neurotechagency.net](https://hackstage.neurotechagency.net) cu utilizatorul `hackstage` și parola `NeuroTech-AI-castigator`. Datele sunt și sub formularul de intrare.
 
 ---
 

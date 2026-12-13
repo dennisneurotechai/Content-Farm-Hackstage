@@ -12,7 +12,8 @@ const SITE = 'https://hackstage.neurotechagency.net'
 const OUT = 'tmp/video'                                             // worker/tmp/video, gitignored
 const PAD = 2.5                                                     // secunde de ecran în plus față de narațiune
 const durate = JSON.parse(fs.readFileSync(`${OUT}/durate.json`, 'utf8'))
-const EMAIL = 'hackstage', PAROLA = 'hackstage'                    // contul public al juriului (JURY din web/src/lib/login.ts)
+// Contul public al juriului: citit din web/src/lib/login.ts (JURY), singurul loc unde e scris
+const [, EMAIL, PAROLA] = fs.readFileSync(new URL('../../web/src/lib/login.ts', import.meta.url), 'utf8').match(/JURY = \{ user: '([^']+)', password: '([^']+)' \}/)
 const HERO_BRIEF = 'aac47ecc-15f2-4a9e-8ce2-c3667e9e6a46', HERO_CLIP = '5c4f76a2-d781-41af-8bf3-831c8199541e'
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 

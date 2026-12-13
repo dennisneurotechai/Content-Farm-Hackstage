@@ -4,7 +4,7 @@
 // Domeniul conturilor cu nume scurt (nu primește mail: e doar eticheta contului)
 export const LOGIN_DOMAIN = 'hackstage.neurotechagency.net'
 // Contul juriului, afișat sub formular (decizia lui Cristian, 13 dec): e public intenționat, nu un secret
-export const JURY = { user: 'hackstage', password: 'hackstage' } as const
+export const JURY = { user: 'hackstage', password: 'NeuroTech-AI-castigator' } as const
 
 /** Ce trimitem la Supabase: emailul scris, sau numele de utilizator cu domeniul conturilor scurte. */
 export function loginEmail(input: string): string {
