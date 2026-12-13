@@ -16,6 +16,7 @@ const BriefNou = lazyPage(() => import('./pages/BriefNou'))
 const Storyboard = lazyPage(() => import('./pages/Storyboard'))
 const Clip = lazyPage(() => import('./pages/Clip'))
 const Emisiune = lazyPage(() => import('./pages/Emisiune'))
+const Recuzita = lazyPage(() => import('./pages/Recuzita'))
 const AvatarNou = lazyPage(() => import('./pages/AvatarNou'))
 const AvatarFisa = lazyPage(() => import('./pages/AvatarFisa'))
 const Cifre = lazyPage(() => import('./pages/Cifre'))
@@ -50,6 +51,7 @@ export default function App() {
         <Route path="/avatare" element={<Avatare />} />
         <Route path="/avatare/nou" element={<AvatarNou />} />
         <Route path="/avatare/:id" element={<AvatarFisa />} />
+        <Route path="/recuzita" element={<Recuzita />} />
         <Route path="/cifre" element={<Cifre />} />
         <Route path="/joburi" element={<Joburi />} />
         <Route path="/joburi/:id" element={<Job />} />

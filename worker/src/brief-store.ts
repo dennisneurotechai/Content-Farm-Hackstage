@@ -12,6 +12,8 @@ export interface EditStyle { id: string; family: string; label: string; descript
 export interface StyleProfile { source: string; label: string; handle: string; reels: number; profile: Record<string, unknown> }
 /** Un material de referință urcat pe brief, cu URL-ul public din bucketul media. */
 export interface BriefRef { name: string; note: string; type: string; url: string }
+/** Un obiect de recuzită (tabela props), cu URL-ul public al pozei: referința exactă pentru cadre. */
+export interface PropItem { name: string; description: string; aliases: string[]; url: string }
 /** Brief-ul, așa cum îl primește regizorul. */
 export interface BriefInput {
   id: string; subject: string; goal: 'song' | 'tickets' | 'other'; goal_note: string | null; ticket_url: string | null;
@@ -19,6 +21,7 @@ export interface BriefInput {
   edit_styles: EditStyle[];        // stilurile bifate (gol = regizorul alege singur din manual)
   style_manual: StyleProfile[];    // profilurile tuturor surselor analizate
   refs: BriefRef[];                // materialele de referință (imagini, fișiere)
+  props: PropItem[];               // recuzita aleasă; dacă omul n-a ales nimic, toată biblioteca
 }
 
 export interface BriefStore {
@@ -34,7 +37,7 @@ export const directionPath = (briefId: string) => `${DIRECTION.dir}/${briefId}/$
 export function supabaseBriefStore(db: SupabaseClient): BriefStore {
   return {
     async getBrief(id) {
-      const { data, error } = await db.from('briefs').select('id, subject, goal, goal_note, ticket_url, language, format, cast, edit_styles, refs').eq('id', id).single();
+      const { data, error } = await db.from('briefs').select('id, subject, goal, goal_note, ticket_url, language, format, cast, edit_styles, refs, props').eq('id', id).single();
       if (error) throw new Error(`briefs ${id}: ${error.message}`);
       const cast = (data.cast ?? []) as { avatar_id: string; role?: string; role_reference?: string; presence?: string }[];
       const ids = cast.map((c) => c.avatar_id);
@@ -53,11 +56,18 @@ export function supabaseBriefStore(db: SupabaseClient): BriefStore {
       const refs = ((data.refs ?? []) as { path: string; name?: string; note?: string; type?: string }[]).map((r) => ({
         name: r.name ?? r.path.split('/').pop() ?? 'referință', note: r.note ?? '', type: r.type ?? '',
         url: db.storage.from(MEDIA_BUCKET).getPublicUrl(r.path).data.publicUrl }));
-      const { edit_styles: _e, refs: _r, ...rest } = data as Record<string, unknown>;
-      return { ...(rest as Omit<BriefInput, 'cast' | 'edit_styles' | 'style_manual' | 'refs'>),
+      // recuzita: obiectele alese sau, fără alegere, toată biblioteca (docs/17-reteta-standard.md)
+      const pids = (data.props ?? []) as string[];
+      const pq = db.from('props').select('name, description, aliases, image_url').order('name');
+      const pr2 = await (pids.length ? pq.in('id', pids) : pq);
+      if (pr2.error) throw new Error(`props: ${pr2.error.message}`);
+      const props = ((pr2.data ?? []) as { name: string; description: string | null; aliases: string[] | null; image_url: string }[]).map((p) => ({
+        name: p.name, description: p.description ?? '', aliases: p.aliases ?? [], url: db.storage.from(MEDIA_BUCKET).getPublicUrl(p.image_url).data.publicUrl }));
+      const { edit_styles: _e, refs: _r, props: _p, ...rest } = data as Record<string, unknown>;
+      return { ...(rest as Omit<BriefInput, 'cast' | 'edit_styles' | 'style_manual' | 'refs' | 'props'>),
         cast: cast.map((c) => ({ name: byId.get(c.avatar_id)?.name ?? 'personaj', kind: byId.get(c.avatar_id)?.kind ?? null,
           role: c.role ?? '', role_reference: c.role_reference ?? '', presence: c.presence ?? 'occasional' })),
-        edit_styles: (st.data ?? []) as EditStyle[], style_manual: (pr.data ?? []) as StyleProfile[], refs };
+        edit_styles: (st.data ?? []) as EditStyle[], style_manual: (pr.data ?? []) as StyleProfile[], refs, props };
     },
     async saveDirection(briefId, json) {
       const path = directionPath(briefId);

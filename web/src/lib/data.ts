@@ -34,6 +34,9 @@ export const EDIT_FAMILIES: [EditFamily, string][] = [['ritm', 'Ritmul'], ['trec
 /** Un pattern intră în presetarea unei surse dacă apare în cel puțin atâtea dintre reel-urile ei. */
 export const PRESET_MIN = 0.4
 
+/** Un obiect de recuzită (tabela props, docs/17-reteta-standard.md): poza din media e referința exactă pentru cadre. */
+export type Prop = { id: string; name: string; description: string | null; image_url: string; aliases: string[] | null; created_at: string }
+
 export type Brief = {
   id: string
   subject: string
@@ -46,6 +49,7 @@ export type Brief = {
   direction_url: string | null    // JSON-ul regizorului în media (briefs/<id>/regie.json); null = se scrie
   edit_styles: string[]           // stilurile de editare bifate (id-uri din edit_patterns); gol = alege regizorul
   refs: BriefRef[]                // materialele de referință urcate (migrarea referinte_brief)
+  props: string[] | null          // obiectele de recuzită alese (id-uri din props); gol = regizorul vede toată biblioteca
   status: string
   created_at: string
   updated_at: string

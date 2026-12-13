@@ -17,7 +17,7 @@ const NAV: NavItem[] = [
   { to: '/briefuri', label: 'Brief-uri', icon: 'doc', also: ['/scurtmetraj'] },
   { to: '/clipuri', label: 'Clipuri', icon: 'clip', also: ['/clipping'] },
   { to: '/trenduri', label: 'Trenduri', icon: 'trend', also: ['/documentare'] },
-  { to: '/avatare', label: 'Avatare', icon: 'user' },
+  { to: '/avatare', label: 'Avatare', icon: 'user', also: ['/recuzita'] },
   { to: '/cifre', label: 'Cifre', icon: 'bars' },
 ]
 // Butonul „+ Creează”: felurile de a porni producția, într-un singur loc. Scurtmetrajul scos din meniu (Cristian, 13 dec);
@@ -26,6 +26,7 @@ const CREATE: { to: string; label: string; hint: string }[] = [
   { to: '/briefuri/nou', label: 'Clip dintr-o idee', hint: 'Scrii ideea, sistemul face clipul' },
   { to: '/clipping', label: 'Clipuri dintr-o emisiune', hint: 'Un link sau un fișier, momentele bune tăiate vertical' },
   { to: '/avatare/nou', label: 'Avatar nou', hint: 'Un artist sau un personaj, din poze, cu planșele lui' },
+  { to: '/recuzita', label: 'Obiect de recuzită', hint: 'Biletul, un logo, un obiect: poza devine referința exactă' },
 ]
 // Numele paginii-părinte, pentru legătura „‹ Înapoi” de deasupra titlului (paginile de detaliu)
 const PARENT_LABEL: Record<string, string> = { '/briefuri': 'Brief-uri', '/clipuri': 'Clipuri', '/avatare': 'Avatare', '/joburi': 'Joburi', '/trenduri': 'Trenduri' }

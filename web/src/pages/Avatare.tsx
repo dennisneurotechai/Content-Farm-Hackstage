@@ -11,6 +11,7 @@ import { useSticky } from '../lib/cache'
 import Icon from '../components/Icon'
 import PageHeader from '../components/PageHeader'
 import Toolbar from '../components/Toolbar'
+import AvatarTabs from '../components/AvatarTabs'
 import '../styles/avatare.css'
 
 // Tipul avatarului, în cuvinte: un artist fără acord scris e marcat ca atare (nu intră în producție).
@@ -41,7 +42,7 @@ export default function Avatare() {
 
   return (
     <>
-      <PageHeader title="Avatare" subtitle="Artiștii și personajele din clipuri, cu planșele, pozele și vocea fiecăruia." />
+      <PageHeader title="Avatare" subtitle="Artiștii și personajele din clipuri, cu planșele, pozele și vocea fiecăruia." tabs={<AvatarTabs />} />
       <Toolbar search={q} onSearch={setQ} placeholder="Caută un avatar" />
 
       {avatars === null ? (

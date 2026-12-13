@@ -9,6 +9,7 @@ import AvatarFace from '../components/AvatarFace'
 import { GOALS, LANGUAGES, isVerified, type Avatar, type BriefRef, type CastItem, type Goal, type Presence } from '../lib/data'
 import EditStylePicker from '../components/EditStylePicker'
 import RefUploader from '../components/RefUploader'
+import PropPicker from '../components/PropPicker'
 import Flag from '../components/Flag'
 import PageHeader from '../components/PageHeader'
 import '../styles/briefuri.css'
@@ -35,6 +36,7 @@ export default function BriefNou() {
   const [cast, setCast] = useState<CastItem[]>([])
   const [styles, setStyles] = useState<string[]>([])               // stilurile de editare bifate
   const [refs, setRefs] = useState<BriefRef[]>([])                 // materialele de referință urcate
+  const [props, setProps] = useState<string[]>([])                 // recuzita aleasă (id-uri din props)
   const [avatars, setAvatars] = useState<Avatar[]>([])
   const [picker, setPicker] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -65,6 +67,7 @@ export default function BriefNou() {
       language,
       cast: cast.map((c) => ({ ...c, role: c.role.trim(), role_reference: c.role_reference.trim() })),
       edit_styles: styles,
+      props: props.length ? props : null,
       refs: refs.map((r) => ({ ...r, note: r.note.trim() })),
     })
     setBusy(false)
@@ -177,6 +180,12 @@ export default function BriefNou() {
               {cast.length === 0 && <p className="muted small">Fără avatare, sistemul inventează personajele din idee.</p>}
             </div>
             <p className="bf-help">Referința de rol nu apare niciodată în clip, în subtitrări sau în descrierea postării.</p>
+          </section>
+
+          {/* Recuzita: obiectele din bibliotecă care apar în clip, cu poza lor ca referință exactă */}
+          <section className="card">
+            <div className="bf-sec-head"><div><h2>Recuzita</h2><p>Obiectele care apar în clip. Fără niciuna aleasă, regizorul vede toată biblioteca.</p></div></div>
+            <PropPicker value={props} onChange={setProps} />
           </section>
 
           {/* Materialele de referință: imagini și PDF-uri de folosit în clip, fiecare cu nota lui */}

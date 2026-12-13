@@ -28,6 +28,7 @@ export const DIRECTION_SCHEMA = obj({
     dialogue_or_vo: S, on_screen_text: S,
     shot: obj({ size: S, angle: S, lens: S, movement: S, light: S }),
     sound: S, transition_out: S,
+    props: list(S),                                                      // obiectele de recuzită vizibile în bătaie (numele din recuzita)
   })),
   characters: list(obj({ name: S, role: S, presence: S, performance_direction: S, wardrobe_and_look: S, arc: S })),
   visual_language: obj({ palette: S, lighting: S, camera: S, lenses: S, texture: S, locations: S }),
@@ -75,6 +76,9 @@ Stilul de editare (manual_de_stil + stiluri_bifate):
 
 Referințele (referinte): materiale urcate de om, de exemplu un bilet, un afiș, un logo, un loc. Le vezi ca imagini.
 Le folosești concret în clip (un cadru, un insert, textul de pe ecran, finalul) și spui unde în references_use; nu inventa ce nu se vede.
+
+Recuzita (recuzita): obiecte reale cu poza lor, pe care cadrele le reproduc exact. În beats[].props treci numele obiectelor vizibile
+în fiecare bătaie (exact numele din recuzita); un obiect care nu servește povestea nu apare.
 Răspunde DOAR cu un obiect JSON valid (fără text înainte sau după, fără blocuri de cod), cu exact cheile din schema următoare;
 toate cheile sunt obligatorii, „url” poate fi null:
 ${JSON.stringify(DIRECTION_SCHEMA)}`;
@@ -105,11 +109,15 @@ export function directorRequest(brief: BriefInput) {
   const input = { idee: brief.subject, scop: goal, link_bilet: brief.ticket_url, limba: brief.language,
     format_naratie: brief.format === 'voiceover' ? 'voce din off' : 'dialog', distributie: brief.cast,
     stiluri_bifate: brief.edit_styles, manual_de_stil: brief.style_manual,
-    referinte: brief.refs.map((r) => ({ nume: r.name, ce_folosim: r.note, tip: r.type })) };
+    referinte: brief.refs.map((r) => ({ nume: r.name, ce_folosim: r.note, tip: r.type })),
+    recuzita: brief.props.map((p) => ({ nume: p.name, descriere: p.description, alte_nume: p.aliases })) };
   // Imaginile de referință, ca blocuri image cu URL (cel mult DIRECTION.maxRefImages); restul rămân doar în listă
   const images = brief.refs.filter((r) => r.type.startsWith('image/')).slice(0, DIRECTION.maxRefImages)
     .flatMap((r) => [{ type: 'text' as const, text: `Referința „${r.name}”: ${r.note || 'fără notă'}` }, { type: 'image' as const, source: { type: 'url' as const, url: r.url } }]);
-  return { input, content: [...images, { type: 'text' as const, text: JSON.stringify(input) }] };
+  // Pozele recuzitei, la fel (cel mult DIRECTION.maxPropImages)
+  const propImages = brief.props.slice(0, DIRECTION.maxPropImages)
+    .flatMap((p) => [{ type: 'text' as const, text: `Recuzita „${p.name}”: ${p.description || 'fără descriere'}` }, { type: 'image' as const, source: { type: 'url' as const, url: p.url } }]);
+  return { input, content: [...images, ...propImages, { type: 'text' as const, text: JSON.stringify(input) }] };
 }
 
 /** Regizorul pe Claude (DIRECT_CLAUDE); costul se calculează din tokeni. */

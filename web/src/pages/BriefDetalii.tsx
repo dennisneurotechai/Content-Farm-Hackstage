@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import VerifiedBadge from '../components/VerifiedBadge'
 import AvatarFace from '../components/AvatarFace'
-import { goalLabel, isVerified, languageLabel, mediaUrl, when, type Avatar, type Brief, type EditPattern, type ScriptFull } from '../lib/data'
+import { goalLabel, isVerified, languageLabel, mediaUrl, when, type Avatar, type Brief, type EditPattern, type Prop, type ScriptFull } from '../lib/data'
 import PageHeader from '../components/PageHeader'
 import '../styles/briefuri.css'
 import Icon, { type IconName } from '../components/Icon'
@@ -21,6 +21,7 @@ export default function BriefDetalii() {
   const [verified, setVerified] = useState<Set<string>>(new Set())   // avatarele cu bifă (isVerified)
   const [faces, setFaces] = useState<Record<string, string | null>>({})   // portretul fiecărui avatar (sheet_url)
   const [styleOf, setStyleOf] = useState<Record<string, EditPattern>>({})   // stilurile bifate: eticheta și iconița din edit_patterns
+  const [props, setProps] = useState<Prop[]>([])   // recuzita aleasă pe brief
   const [dir, setDir] = useState<{ title?: string; logline?: string } | null>(null)   // rezumatul din JSON-ul regizorului
 
   useEffect(() => {
@@ -33,6 +34,10 @@ export default function BriefDetalii() {
       const br = b.data as Brief | null
       setBrief(br)
       setScript(((s.data as ScriptFull[]) ?? [])[0] ?? null)
+      if ((br?.props ?? []).length) {
+        const { data } = await sb.from('props').select('*').in('id', br!.props!)
+        setProps((data as Prop[]) ?? [])
+      }
       const st = br?.edit_styles ?? []
       if (st.length) {
         const { data } = await sb.from('edit_patterns').select('*').in('id', st)
@@ -107,6 +112,15 @@ export default function BriefDetalii() {
               ) : <p className="muted small">Regizorul citește brief-ul; planul apare aici în aproximativ un minut.</p>}
             </section>
             {/* Stilurile de editare bifate și materialele de referință, dacă există */}
+            {/* Recuzita aleasă: poza și numele fiecărui obiect */}
+            {props.length > 0 && (
+              <section className="card tight">
+                <div className="bf-sec-head"><div><h2>Recuzita</h2></div></div>
+                <div className="bf-props">{props.map((p) => (
+                  <span key={p.id} className="bf-prop" title={p.description ?? p.name}><span className="bf-prop-img"><img src={mediaUrl(p.image_url) ?? undefined} alt="" loading="lazy" /></span><span className="bf-prop-name one-line">{p.name}</span></span>
+                ))}</div>
+              </section>
+            )}
             {((brief.edit_styles ?? []).length > 0 || (brief.refs ?? []).length > 0) && (
               <section className="card tight">
                 {(brief.edit_styles ?? []).length > 0 && <>
