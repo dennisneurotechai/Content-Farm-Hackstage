@@ -11,9 +11,11 @@ import modal
 
 app = modal.App("content-farm-voice")
 image = modal.Image.debian_slim(python_version="3.11").apt_install("ffmpeg").pip_install("requests")
-secrets = [modal.Secret.from_name("content-farm-supabase")]
+# content-farm-elevenlabs (13 dec, Cristian): cheia ElevenLabs a contului lui Cristian, pentru voce și video;
+# fiind a doua în listă, bate cheile ElevenLabs vechi din content-farm-supabase (verificat cu amprenta cheii)
+secrets = [modal.Secret.from_name("content-farm-supabase"), modal.Secret.from_name("content-farm-elevenlabs")]
 
-VOICE_ID = "yEQYjsT1KzyD3VNSiOVX"  # clona lui Selly, făcută la 19:53
+VOICE_ID = "f29FNBo6MCfouoF0znHD"  # clona lui Selly pe contul ElevenLabs al lui Cristian (13 dec); aceeași ca avatars.voice_id
 API = "https://api.elevenlabs.io/v1"
 
 LINES = ["Viața de zi cu zi... e ca o închisoare.",

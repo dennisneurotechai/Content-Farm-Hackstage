@@ -67,7 +67,9 @@ KIE_MODELS = {"kie-seedance-2.5": "bytedance/seedance-2-5", "kie-wan-3": "wan/3-
 HF_API = "https://api.higgsfield.ai"
 
 app = modal.App(APP_NAME)
-secrets = [modal.Secret.from_name("content-farm-supabase")]
+# content-farm-elevenlabs (13 dec, Cristian): cheia ElevenLabs a contului lui Cristian, pentru voce și video;
+# fiind a doua în listă, bate cheile ElevenLabs vechi din content-farm-supabase (verificat cu amprenta cheii)
+secrets = [modal.Secret.from_name("content-farm-supabase"), modal.Secret.from_name("content-farm-elevenlabs")]
 image = modal.Image.debian_slim(python_version="3.11").pip_install("requests", "fastapi[standard]", "pillow")
 
 

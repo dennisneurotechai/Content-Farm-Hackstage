@@ -13,6 +13,7 @@ Orele lui Cristian dinainte de 13:45 au fost corectate la 13:45 după orele comm
 
 ## Jurnal
 
+- Dum 02:11 · Cristian · **ElevenLabs pe contul lui Cristian și în pipeline-ul Modal:** secretul `content-farm-elevenlabs` adăugat după `content-farm-supabase` în `pipeline/app.py` și `pipeline/voice.py`; `VOICE_ID` din `voice.py` = clona nouă a lui Selly; `content-farm-pipeline` republicat · Dennis: am atins `pipeline/` la cererea lui Cristian, doar aceste 3 rânduri; contul tău ElevenLabs nu mai e folosit nicăieri
 - Dum 02:07 · Cristian · Mostra de voce a lui Selly (MP3 de 5 s dat de Cristian) pusă pe avatar ca `voice_sample` în `avatar_assets`; se ascultă din fișa lui, fila Vocea, „Mostra de referință”. Verificat pe live, pe telefon: se încarcă și pornește. Fără schimbare de cod
 - 02:20, Dennis (Claude): job nou `talk.generate` pentru replicile spuse de artist. Vocea vine din ElevenLabs v3 pe `avatars.voice_id`, clona lui Selly făcută de Cristian. Imaginea vorbește prin OmniHuman 1.5 pe Kie: cadrul-cheie plus audio, cu buzele și capul pe vocea reală. Înlocuiește vorbitul nativ al modelelor video, care nu era vocea lui.
 - 02:10, Dennis (Claude): rețeta de realism validată de Dennis intră în sistem. Cadre-cheie: look-ul dintr-un cadru real (`LOOK_REF`, implicit `engine/test/ref_look.jpg`) plus fișa de identitate plus pozele reale. Video: Wan 3.0 pe Kie implicit (0,08 $/s), cu pozele reale ca referințe (`input.refs`) și promptul „cameră de cinema 50 mm, viteză normală, fără slow-motion”. `QUALITY=final` pune Seedance 2.5 primul.
