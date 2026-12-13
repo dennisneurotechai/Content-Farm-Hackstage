@@ -256,6 +256,8 @@ MODUL VOICEOVER (obligatoriu pentru acest clip; are prioritate peste regulile de
 - Maximum două locuri în tot clipul, iar ținuta se schimbă doar dacă se schimbă locul și povestea o cere.
 - `on_screen_text` doar pe ultimul cadru (CTA scurt); subtitrările vocii le pune montajul.
 - CONTINUITATEA (13 dec, 06:30): în `locations` scrii cele cel mult două locuri, fiecare o singură dată, în engleză (spațiul, obiectele mari, culorile, lumina, ora), iar fiecare cadru primește `location_id`. Ținuta artistului stă doar în `characters[].look`: piesă cu piesă, cu culoare, material și detalii (guler, fermoar, lanț, ceas, inele), fără variante. Sistemul le lipește singur în fiecare cadru, deci în `image_prompt` NU mai descrii hainele și nici decorul, doar acțiunea, încadrarea și lumina cadrului.
+- ÎNCADRAREA ARTISTULUI (06:50): în cadrele în care i se vede fața, el e în plan mediu (MS) sau prim-plan (MCU), cu fața spre cameră sau la trei sferturi, ochii deschiși, expresie firească; niciodată din profil, cu capul dat pe spate sau cu fața mică în cadru. Cadrele largi îl arată din spate.
+- În `image_prompt` NU scrii: granulație, ISO, motion blur, focus moale, pori, transpirație, culori de film (color negative, lifted blacks, desaturated), HDR, vignetă. Doar încadrarea, acțiunea și lumina (sursă, direcție, oră).
 - Mâinile: cel mult o mână în cadru, nemișcată, care ține obiectul mare și întreg; fără degete care manevrează obiecte mici, fără mâini împreunate, fără gesturi spre cameră. În `image_prompt` nu ceri pori, transpirație sau textură de piele."""
 
 
@@ -557,8 +559,7 @@ def handle_character_scripts(log: list):
                 for pat in (f"the man from the reference photo ({n})", f"({n})", n):
                     if n:
                         prompt = prompt.replace(pat, labels[a])
-            ident = " ".join(f"{labels[a]} looks exactly like this: {avatar_identity(a)}" for a in people
-                             if avatar_identity(a))
+            ident = ""  # fără descrierea feței în cuvinte (03:18, 06:45): textul bate imaginile și dă alt om
             prompt += continuity_text(sb, s, labels, people)
             if refs:
                 prompt = (f"Reference images: {'; '.join(parts)}. {ident} Create a NEW photograph in which every PERSON is "
@@ -577,7 +578,14 @@ def handle_character_scripts(log: list):
                                        "identity": True}})
             else:
                 rows.append({"type": "image.t2i", "input": base})
-        if sb.get("mode") == "voiceover":
+        anchor = anchor_row(script, sb) if sb.get("mode") == "voiceover" else None
+        if anchor:
+            # rețeta de la 06:50: întâi portretul-ancoră (față spre cameră, plan mediu, ținuta clipului); toate cadrele pornesc din el
+            sb["master_shot"], sb["anchor"] = 0, True
+            sb["pending_kf"] = rows
+            db("PATCH", "scripts", {"id": f"eq.{script['id']}"}, {"storyboard": sb}, prefer="return=minimal")
+            rows = [anchor]
+        elif sb.get("mode") == "voiceover":
             # cadrul-mamă: primul cadru cu artistul se face singur; celelalte așteaptă și pornesc din el (aceeași față, aceleași haine)
             master = next((r for r in rows if r["type"] == "keyframe.pro" and r["input"].get("identity")), None)
             if master:
@@ -838,6 +846,8 @@ def release_from_master(script: dict, jobs: list, log: list):
         return
     if mj["status"] != "done":  # cadrul-mamă a eșuat: restul pleacă așa cum erau, ca să nu se oprească clipul
         rows = sb["pending_kf"]
+    elif sb.get("anchor"):
+        rows = [from_anchor(sb, r, mj["output"]["path"]) for r in sb["pending_kf"]]
     else:
         mpath = mj["output"]["path"]
         note_same = ("an approved frame from this same video: the SAME man with the same face, hair, facial hair and exactly "
@@ -883,6 +893,83 @@ def release_from_master(script: dict, jobs: list, log: list):
     sb.pop("pending_kf", None)
     db("PATCH", "scripts", {"id": f"eq.{script['id']}"}, {"storyboard": sb}, prefer="return=minimal")
     log.append(f"script {script['id'][:8]}: cadrul-mamă gata, {len(rows)} cadre pornite din el")
+
+
+# ───────────── Rețeta cadrelor-cheie (06:50, testată: ancora + birou + plajă, același om și aceleași haine) ─────────────
+ANCHOR_TAIL = (" Shot on a cinema camera, 50mm lens, face in sharp focus, natural colors, natural skin exactly like a real "
+               "photo, no retouching, no HDR, no grain.")
+# ce strică fața când apare în promptul regizorului: granulație, blur, focus moale, pori, culori de film, ochi închiși
+BAD = re.compile(r"[^.]*\b(grain|ISO \d+|motion blur|soft focus|focus a touch soft|pores|sweat|color negative|"
+                 r"lifted blacks|desaturated|film stock|chromatic|vignett\w*|halation|HDR)\b[^.]*\.?", re.I)
+FIX = [(r"\beyes (half[- ])?closed\b|\bclosed eyes\b", "eyes open"), (r",?\s*\bexhal\w*\b", ""),
+       (r",?\s*\bhead tilted back\b", ""), (r"\bin profile\b", "three-quarters toward the camera")]
+
+
+def clean_shot_prompt(p: str, names: list) -> str:
+    p = re.sub(r"the man from the reference photo(\s*\([^)]*\))?", "PERSON A", p or "", flags=re.I)
+    for n in names:
+        if n:
+            p = re.sub(rf"\b{re.escape(n)}\b", "PERSON A", p)
+    p = re.sub(r"(\d)\.(\d)", r"\1§\2", p)  # f/2.0 nu e sfârșit de propoziție
+    p = BAD.sub("", p)
+    p = re.sub(r"\b(Not a render|no plastic skin|no perfect symmetry)[^.]*\.?", "", p, flags=re.I)
+    for pat, rep in FIX:
+        p = re.sub(pat, rep, p, flags=re.I)
+    return re.sub(r"\s{2,}", " ", p.replace("§", ".")).strip()
+
+
+def anchor_row(script: dict, sb: dict) -> dict | None:
+    """Portretul-ancoră al artistului: față spre cameră, plan mediu, ținuta clipului, lumina primului loc."""
+    shots = sb["shots"]
+    a = next((x for s_ in shots for x in real_ids(s_.get("avatar_ids"))), None)
+    if not a:
+        return None
+    refs = identity_refs(a, 3, ["sheet_detail", "sheet_face", "sheet_general"])
+    if not refs:
+        return None
+    look = next((c.get("look") for c in sb.get("characters") or [] if c.get("avatar_id") == a or c.get("id") == a), "")
+    first = next((s_ for s_ in shots if a in (s_.get("avatar_ids") or [])), shots[0])
+    loc = next((l["description"] for l in sb.get("locations") or [] if l.get("id") == first.get("location_id")), "")
+    refs.append(LOOK_REF)
+    prompt = (f"Images 1-{len(refs) - 1} show the same real man, PERSON A: copy his face, head shape, hairline, haircut, "
+              f"eyebrows, eyes, nose, mouth, facial hair, ears, skin tone, age and build exactly. Ignore the clothes and "
+              f"backgrounds of these images. Image {len(refs)} is only a reference for the photographic look. New photo: "
+              f"medium close-up portrait of PERSON A, head and shoulders, facing the camera straight on, relaxed neutral "
+              f"expression, eyes open looking into the lens, face in sharp focus and well lit. He wears: {look} "
+              f"Background, out of focus: {loc or 'the place of the first scene'}. Soft daylight on his face."
+              + ANCHOR_TAIL)
+    return {"type": "keyframe.pro", "provider": "elevenlabs", "model": "gemini-3-pro-image", "max_attempts": 200,
+            "input": {"prompt": prompt, "refs": refs, "aspect_ratio": "9:16", "resolution": "2K", "identity": True,
+                      "shot_index": 0, "role": "start", "anchor_of": a,
+                      "out_path": f"scripts/{script['id']}/anchor.png"}}
+
+
+def from_anchor(sb: dict, r: dict, apath: str) -> dict:
+    """Un cadru de poveste pornit din ancoră: imaginea 1 = el și hainele lui, planșele = fața, promptul scurt și curat."""
+    inp = dict(r["input"])
+    shot = next((s_ for s_ in sb["shots"] if s_["index"] == inp.get("shot_index")), {})
+    people = list(dict.fromkeys(real_ids(shot.get("avatar_ids"))))
+    names = [c.get("name") for c in sb.get("characters") or [] if c.get("avatar_id")]
+    body = clean_shot_prompt(shot.get("image_prompt") or inp.get("t2i_prompt") or "", names)
+    artists = [c["avatar_id"] for c in sb.get("characters") or [] if c.get("avatar_id")]
+    lock = continuity_text(sb, shot, {a: "PERSON A" for a in artists}, people or artists)
+    refs = [apath]
+    if people:
+        face = identity_refs(people[0], 2, ["sheet_detail", "sheet_face"])
+        head = (f"Image 1 is PERSON A in this video: copy his face, hair, facial hair and his exact clothes from it. "
+                + (f"Images 2-{1 + len(face)} show the same man's real face: keep the face identical to them; ignore "
+                   f"their backgrounds and clothes. " if face else ""))
+        refs += face
+    else:
+        head = ("Image 1 shows the man of this video and his exact clothes: if any part of him is visible (hands, "
+                "sleeves, back), it matches image 1; do not show his face unless the shot describes it. ")
+    for name, url in prop_refs(shot.get("props")):
+        refs.append(url)
+        head += f"Image {len(refs)} is the exact {name}: reproduce it exactly, never redesign it. "
+    prompt = f"{head}New photo: {body}{lock}{ANCHOR_TAIL}"
+    return {"type": "keyframe.pro", "provider": "elevenlabs", "model": "gemini-3-pro-image", "max_attempts": 200,
+            "input": {**{k: v for k, v in inp.items() if k not in ("width", "height", "seed")}, "prompt": prompt,
+                      "refs": refs[:8], "aspect_ratio": "9:16", "resolution": "2K", "identity": bool(people)}}
 
 
 def video_prompt(shot: dict, sb: dict) -> str:
