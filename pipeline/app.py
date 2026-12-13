@@ -676,8 +676,10 @@ def handle_keyframed_scripts(log: list):
                               "max_attempts": 200,  # fiecare verificare la Kie consumă o încercare
                               "input": {"shot_index": s["index"], "avatar_id": speaker, "image": f["start"],
                                         "line": " ".join(d["line"] for d in s["dialogue"] if d.get("avatar_id") == speaker),
-                                        "prompt": "Real person talking naturally to the camera, subtle head movement, "
-                                                  "normal speed, cinema camera look. " + (s.get("action") or "")}})
+                                        # fără acțiunea cadrului (08:45: „pe plajă” l-a făcut să plece din cadru)
+                                        "prompt": "A real man talking straight to the camera, staying in place, facing the "
+                                                  "lens the whole time, small natural head movements and expressions, "
+                                                  "normal speed; he does not turn away or walk."}})
                 continue
             refs, who = [], []
             for a in people:  # pozele reale ale fiecărei persoane: modelul îi știe fața din toate unghiurile
