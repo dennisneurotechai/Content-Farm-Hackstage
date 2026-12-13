@@ -194,6 +194,8 @@ SHOT_SCHEMA = {
         "kind": {"type": "string", "enum": ["ambient", "action", "dialogue", "documentary"]},
         "duration_s": {"type": "number", "minimum": 2, "maximum": 8},
         "avatar_ids": {"type": "array", "items": {"type": "string"}, "description": "doar id-urile din distribuție (uuid)"},
+        "props": {"type": "array", "items": {"type": "string"},
+                  "description": "id-urile obiectelor de recuzită (din `recuzita`) care apar vizibil în cadru; [] dacă niciunul"},
         "character_ids": {"type": "array", "items": {"type": "string"}, "description": "id-urile din `characters` care apar în cadru"},
         "size": {"type": "string"}, "angle": {"type": "string"}, "lens": {"type": "string"},
         "camera_move": {"type": "string"}, "action": {"type": "string"},
@@ -234,11 +236,32 @@ STORYBOARD_TOOL = {
 }
 
 
+def list_props(brief: dict) -> list[dict]:
+    """Recuzita disponibilă: obiectele alese pe brief (brief.props), altfel toate obiectele din bibliotecă."""
+    try:
+        ids = brief.get("props") or []
+        q = {"select": "id,name,description,image_url"}
+        if ids:
+            q["id"] = f"in.({','.join(ids)})"
+        return db("GET", "props", q) or []
+    except Exception:  # tabela încă lipsește: storyboard-ul merge mai departe fără recuzită
+        return []
+
+
+def prop_refs(prop_ids: list) -> list[tuple[str, str]]:
+    if not prop_ids:
+        return []
+    rows = db("GET", "props", {"id": f"in.({','.join(prop_ids)})", "select": "id,name,image_url"}) or []
+    return [(r["name"], r["image_url"]) for r in rows if r.get("image_url")]
+
+
 def claude_storyboard(brief: dict, cast: list[dict], music: list[str]) -> dict:
     import requests
     user = {
         "brief": {k: brief.get(k) for k in ["subject", "goal", "goal_note", "theme", "language", "ticket_url"]},  # goal_note: scopul scris la goal = "other" (13 dec)
         "distributie": cast,
+        # obiectele recurente cu poza lor (ex.: biletul Beach, Please!); când un cadru le arată, le trece în shot.props
+        "recuzita": [{"id": p["id"], "nume": p["name"], "descriere": p.get("description")} for p in list_props(brief)],
         "muzica_disponibila": music,
         "limite": {"cadre": "4–8", "durata_totala_s": "20–35", "durata_cadru_s": "2–8"},
     }
@@ -475,6 +498,10 @@ def handle_character_scripts(log: list):
             for c in fictional:
                 parts.append(f"image {len(refs) + 1} shows {looks[c].get('name') or c}")
                 refs.append(portraits[c])
+            for name, url in prop_refs(s.get("props")):  # obiectul exact (bilet, logo, produs), din poza lui
+                refs.append(url)
+                parts.append(f"image {len(refs)} is the exact {name}: reproduce it exactly, same shape, colors, logo "
+                             f"and text, never redesign it")
             refs = refs[:9]
             look = sb.get("look_ref") or LOOK_REF
             if look and refs:
@@ -569,11 +596,14 @@ def handle_keyframed_scripts(log: list):
             people = list(dict.fromkeys(real_ids(s.get("avatar_ids"))))
             refs, who = [], []
             for a in people:  # pozele reale ale fiecărei persoane: modelul îi știe fața din toate unghiurile
-                r = identity_refs(a, max(3, 8 // max(1, len(people))))
+                r = identity_refs(a, max(3, 8 // max(1, len(people))), ["source_photo", "sheet_detail"])
                 if r:
-                    who.append(f"images {len(refs) + 2}-{len(refs) + 1 + len(r)} are the identity sheets of the same person "
+                    who.append(f"images {len(refs) + 2}-{len(refs) + 1 + len(r)} are real photos of the same person "
                                f"(face from every angle, hair, body)")
                     refs += r
+            for name, url in prop_refs(s.get("props")):
+                refs.append(url)
+                who.append(f"image {len(refs) + 1} is the exact {name}, keep its shape, colors, logo and text exactly")
             prompt = video_prompt(s, script["storyboard"])
             if refs:
                 prompt = (f"Image 1 is the first frame: the place, the light, the camera and the look of the whole "

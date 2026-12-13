@@ -29,6 +29,7 @@ Un sistem AI care duce un brief până la clipul publicat: avatar digital, trend
 | `docs/13-predare.md` | **Predarea (20:00):** linkuri, acces juriu, tool-urile AI, ce parte e făcută cu AI, costul măsurat pe clip |
 | `docs/design/design-system.md` | **Design system-ul Neurotech și Content Farm:** culori, tipografie, forme, mișcare, rețeta pentru slide-uri |
 | `docs/16-noaptea-fine-tuning.md` | **Planul nopții 12–13 dec:** fluxul voiceover cap-coadă din aplicație, stilul de editing învățat din reel-urile artistului, cine ce face |
+| `docs/17-reteta-standard.md` | **Rețeta standard de execuție:** regie, cadre-cheie, video, cadre vorbite, montaj, recuzită (validată în testele din noaptea de 12–13 dec) |
 | `docs/STATUS.md` | Starea la zi: ce e gata, ce urmează, ce blochează. Se actualizează des |
 | `docs/DECISIONS.md` | Deciziile luate, cu ora și cine a decis |
 
