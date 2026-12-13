@@ -17,16 +17,6 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
   }
 }
 
-// Imaginea pe tot ecranul; se închide la clic sau Escape.
-export function Lightbox({ src, alt, onClose }: { src: string; alt: string; onClose: () => void }) {
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', k)
-    return () => window.removeEventListener('keydown', k)
-  }, [onClose])
-  return <div className="lightbox" role="dialog" aria-label={alt} onClick={onClose}><img src={src} alt={alt} /></div>
-}
-
 // Bara de sus devine liquid glass după primul scroll. Pe mobil se derulează `main.page`, nu documentul
 // (vezi „Bara de jos fixă pe iPhone” în index.css), deci ascultăm scroll-ul în faza de captură și citim
 // derularea paginii; scroll-urile orizontale din interior (variante, benzi) nu contează.

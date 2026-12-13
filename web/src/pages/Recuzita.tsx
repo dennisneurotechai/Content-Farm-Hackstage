@@ -7,6 +7,7 @@ import AvatarTabs from '../components/AvatarTabs'
 import { supabase } from '../lib/supabase'
 import { mediaUrl, type Prop } from '../lib/data'
 import Icon from '../components/Icon'
+import { useGallery } from '../components/Gallery'
 import Modal from '../components/Modal'
 import PageHeader from '../components/PageHeader'
 import Toolbar from '../components/Toolbar'
@@ -27,6 +28,7 @@ export default function Recuzita() {
   const [msg, setMsg] = useState<{ kind: 'error' | 'ok'; text: string } | null>(null)
   const [del, setDel] = useState<Prop | null>(null)             // obiectul de scos, cât e deschisă confirmarea
   const input = useRef<HTMLInputElement>(null)
+  const gallery = useGallery()                                  // galeria pe tot ecranul, cu săgeți printre obiecte
   const preview = file ? URL.createObjectURL(file) : null
 
   // Biblioteca, cele mai noi primele
@@ -117,7 +119,7 @@ export default function Recuzita() {
         <div className="rz-grid">
           {shown.map((p) => (
             <article key={p.id} className="card tight rz-card">
-              <span className="rz-img"><img src={mediaUrl(p.image_url) ?? undefined} alt={p.name} loading="lazy" decoding="async" /></span>
+              <button type="button" className="rz-img" aria-label={`${p.name}, pe tot ecranul`} onClick={() => gallery.open(shown.map((x) => ({ src: mediaUrl(x.image_url) ?? '', alt: x.name })), shown.indexOf(p))}><img src={mediaUrl(p.image_url) ?? undefined} alt={p.name} loading="lazy" decoding="async" /></button>
               <div className="rz-body">
                 <b>{p.name}</b>
                 {p.description && <p>{p.description}</p>}
@@ -131,6 +133,7 @@ export default function Recuzita() {
       {del && <Modal title={`Scoți „${del.name}” din recuzită?`} text="Nu mai poate fi ales pe brief-uri noi. Brief-urile vechi își păstrează poza." onClose={() => setDel(null)}
         actions={<><button type="button" className="btn btn-secondary" onClick={() => setDel(null)}><Icon name="close" size={16} />Anulează</button>
           <button type="button" className="btn btn-danger" onClick={() => remove(del)}><Icon name="close" size={16} />Scoate</button></>} />}
+      {gallery.node}
     </>
   )
 }

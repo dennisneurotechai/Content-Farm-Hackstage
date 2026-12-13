@@ -9,7 +9,7 @@ import { supabase } from '../lib/supabase'
 import { initialsOf, isVerified, mediaUrl, type Job } from '../lib/data'
 import { CONSENT_LABEL, PRO_KINDS, SHEET_KINDS, SHEET_LABEL, SOURCE_REQUESTS, consentText, requestProPack, uploadAsset, type Asset, type AvatarRow } from '../lib/avatar'
 import { Img as Pic } from '../components/Media'
-import { Lightbox } from '../components/Safe'
+import { useGallery, type GalleryItem } from '../components/Gallery'
 import PageHeader from '../components/PageHeader'
 import VerifiedBadge from '../components/VerifiedBadge'
 import Icon, { type IconName } from '../components/Icon'
@@ -99,7 +99,7 @@ export default function AvatarFisa() {
   const [tab, setTab] = useState<Tab>('planse')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ kind: 'error' | 'ok'; text: string } | null>(null)
-  const [big, setBig] = useState<{ src: string; alt: string } | null>(null)
+  const gallery = useGallery()   // galeria pe tot ecranul, cu săgeți (planșe și poze)
   const fileRef = useRef<HTMLInputElement>(null)
   const voiceRef = useRef<HTMLInputElement>(null)
   const [target, setTarget] = useState<string | null>(null)
@@ -157,7 +157,13 @@ export default function AvatarFisa() {
   const style = obj(avatar.edit_style)
   const styleList = style ? styleRows(style) : []
   const reels = style ? num(style.source_reels) : null
-  const open: Open = (src, alt) => setBig({ src, alt })
+  // Listele galeriei: planșele și pozele sursă; clicul pe una deschide lista ei, la poziția ei
+  const sheetItems: GalleryItem[] = sheets.map((x) => ({ src: mediaUrl(x.url) ?? '', alt: SHEET_LABEL[x.kind] ?? 'Planșă' }))
+  const photoItems: GalleryItem[] = sources.map((p, i) => ({ src: mediaUrl(p.url) ?? '', alt: SOURCE_REQUESTS.find((r) => r.label === p.label)?.ask ?? `Poza ${i + 1}` }))
+  const open: Open = (src) => {
+    const list = sheetItems.some((x) => x.src === src) ? sheetItems : photoItems
+    gallery.open(list, list.findIndex((x) => x.src === src))
+  }
 
   function pick(label: string) { setTarget(label); fileRef.current?.click() }
 
@@ -371,7 +377,7 @@ export default function AvatarFisa() {
         )}
       </div>
 
-      {big && <Lightbox src={big.src} alt={big.alt} onClose={() => setBig(null)} />}
+      {gallery.node}
     </>
   )
 }

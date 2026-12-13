@@ -144,7 +144,7 @@
 .rz-hint { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
 .rz-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
 .rz-card { display: flex; flex-direction: column; gap: 12px; }
-.rz-img { aspect-ratio: 4 / 3; border-radius: var(--r-ctl); overflow: hidden; background: #fff; box-shadow: inset 0 0 0 1px var(--line-2); }
+.rz-img { display: block; width: 100%; padding: 0; border: 0; cursor: zoom-in; aspect-ratio: 4 / 3; border-radius: var(--r-ctl); overflow: hidden; background: #fff; box-shadow: inset 0 0 0 1px var(--line-2); }
 .rz-img img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .rz-body { display: flex; flex-direction: column; gap: 4px; flex: 1; }
 .rz-body p { font-size: 13px; color: var(--muted); }

@@ -68,3 +68,14 @@ describe('loginEmail', () => {
   })
   it('un email rămâne neschimbat', () => { expect(loginEmail('Ana@echipa.test')).toBe('ana@echipa.test') })
 })
+
+// Galeria cu săgeți: navigarea e circulară
+import { stepIndex } from '../src/components/Gallery'
+describe('stepIndex', () => {
+  it('merge înainte și înapoi, circular', () => {
+    expect(stepIndex(0, 4, 1)).toBe(1)
+    expect(stepIndex(3, 4, 1)).toBe(0)
+    expect(stepIndex(0, 4, -1)).toBe(3)
+  })
+  it('o listă goală rămâne pe 0', () => { expect(stepIndex(0, 0, 1)).toBe(0) })
+})

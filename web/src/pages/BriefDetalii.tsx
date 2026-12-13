@@ -6,6 +6,7 @@ import AvatarFace from '../components/AvatarFace'
 import { goalLabel, isVerified, languageLabel, mediaUrl, when, type Avatar, type Brief, type EditPattern, type Prop, type ScriptFull } from '../lib/data'
 import PageHeader from '../components/PageHeader'
 import '../styles/briefuri.css'
+import { useGallery, type GalleryItem } from '../components/Gallery'
 import Icon, { type IconName } from '../components/Icon'
 
 // Pagina /briefuri/:id/detalii, deschisă din pagina brief-ului: ideea întreagă, brief-ul creativ scris de Claude, textul postării
@@ -22,6 +23,7 @@ export default function BriefDetalii() {
   const [faces, setFaces] = useState<Record<string, string | null>>({})   // portretul fiecărui avatar (sheet_url)
   const [styleOf, setStyleOf] = useState<Record<string, EditPattern>>({})   // stilurile bifate: eticheta și iconița din edit_patterns
   const [props, setProps] = useState<Prop[]>([])   // recuzita aleasă pe brief
+  const gallery = useGallery()                     // galeria pe tot ecranul, cu săgeți (recuzită și referințe)
   const [dir, setDir] = useState<{ title?: string; logline?: string } | null>(null)   // rezumatul din JSON-ul regizorului
 
   useEffect(() => {
@@ -56,6 +58,9 @@ export default function BriefDetalii() {
 
   // Cât regizorul încă scrie (direction_url gol), reverificăm la DIR_POLL_MS; când apare, citim titlul și logline-ul din fișier
   const dirUrl = mediaUrl(brief?.direction_url ?? null)
+  // Listele galeriei: pozele recuzitei și referințele care sunt imagini (PDF-urile se deschid ca link)
+  const propItems: GalleryItem[] = props.map((p) => ({ src: mediaUrl(p.image_url) ?? '', alt: p.name }))
+  const refItems: GalleryItem[] = (brief?.refs ?? []).filter((r) => r.type.startsWith('image/')).map((r) => ({ src: mediaUrl(r.path) ?? '', alt: r.note ? `${r.name} · ${r.note}` : r.name }))
   useEffect(() => {
     if (!supabase || !id || !brief || brief.direction_url) return
     const t = window.setInterval(async () => {
@@ -117,7 +122,7 @@ export default function BriefDetalii() {
               <section className="card tight">
                 <div className="bf-sec-head"><div><h2>Recuzita</h2></div></div>
                 <div className="bf-props">{props.map((p) => (
-                  <span key={p.id} className="bf-prop" title={p.description ?? p.name}><span className="bf-prop-img"><img src={mediaUrl(p.image_url) ?? undefined} alt="" loading="lazy" /></span><span className="bf-prop-name one-line">{p.name}</span></span>
+                  <button key={p.id} type="button" className="bf-prop" title={p.description ?? p.name} onClick={() => gallery.open(propItems, propItems.findIndex((x) => x.src === mediaUrl(p.image_url)))}><span className="bf-prop-img"><img src={mediaUrl(p.image_url) ?? undefined} alt="" loading="lazy" /></span><span className="bf-prop-name one-line">{p.name}</span></button>
                 ))}</div>
               </section>
             )}
@@ -130,7 +135,8 @@ export default function BriefDetalii() {
                 {(brief.refs ?? []).length > 0 && <>
                   <div className="bf-sec-head bf-sec-gap"><div><h2>Materiale de referință</h2></div></div>
                   <div className="bf-refs">{brief.refs.map((r) => (
-                    <a key={r.path} className="soft on-soft bf-ref" href={mediaUrl(r.path) ?? undefined} target="_blank" rel="noreferrer">
+                    <a key={r.path} className="soft on-soft bf-ref" href={mediaUrl(r.path) ?? undefined} target="_blank" rel="noreferrer"
+                      onClick={(e) => { const i = refItems.findIndex((x) => x.src === mediaUrl(r.path)); if (i >= 0) { e.preventDefault(); gallery.open(refItems, i) } }}>
                       <span className="bf-ref-thumb" aria-hidden="true">{r.type.startsWith('image/') ? <img src={mediaUrl(r.path) ?? undefined} alt="" loading="lazy" /> : <Icon name="doc" size={22} />}</span>
                       <span className="bf-ref-body"><b className="one-line">{r.name}</b><small>{r.note || 'Fără notă'}</small></span>
                     </a>
@@ -167,6 +173,7 @@ export default function BriefDetalii() {
           </aside>
         </div>
       )}
+      {gallery.node}
     </>
   )
 }

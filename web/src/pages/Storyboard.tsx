@@ -8,6 +8,7 @@ import VerifiedBadge from '../components/VerifiedBadge'
 import Modal from '../components/Modal'
 import { Img, LazyVideo } from '../components/Media'
 import Icon from '../components/Icon'
+import { useGallery, type GalleryItem } from '../components/Gallery'
 import PageHeader from '../components/PageHeader'
 import '../styles/briefuri.css'
 
@@ -52,6 +53,7 @@ export default function Storyboard() {
   const [posts, setPosts] = useState<Post[]>([])
   const [faces, setFaces] = useState<Face[]>([])
   const [confirm, setConfirm] = useState(false)
+  const gallery = useGallery()   // galeria pe tot ecranul, cu săgeți (cadre-cheie și video pe cadru)
   const [err, setErr] = useState<string | null>(null)
 
   const load = useCallback(async () => {
@@ -124,6 +126,11 @@ export default function Storyboard() {
 
   // Starea fiecărui pas, din status și din joburi.
   const kfDone = progress.filter((p) => p.keyframe_status === 'done').length
+  // Listele galeriei: cadrele-cheie și clipurile pe cadru, în ordinea cadrelor, cu acțiunea drept legendă
+  const capOf = (i: number) => { const a = shots.find((s) => s.index === i)?.action; return a ? `Cadrul ${i} · ${a}` : `Cadrul ${i}` }
+  const kfItems: GalleryItem[] = progress.filter((p) => p.keyframe_url).map((p) => ({ src: p.keyframe_url!, alt: capOf(p.shot_index) }))
+  const vItems: GalleryItem[] = progress.filter((p) => p.video_url).map((p) => ({ src: p.video_url!, alt: capOf(p.shot_index), video: true }))
+  const openKf = (shot: number) => gallery.open(kfItems, kfItems.findIndex((x) => x.src === prog.get(shot)?.keyframe_url))
   const vDone = progress.filter((p) => p.video_status === 'done').length
   const anyFail = (k: 'keyframe_status' | 'video_status') => progress.some((p) => p[k] === 'failed')
   const montageJobs = jobs.filter((j) => j.type.startsWith('montage.') || j.type === 'sfx.generate')
@@ -198,7 +205,7 @@ export default function Storyboard() {
             </Step>
             <Step n={2} title={`Cadre-cheie · ${kfDone} din ${shots.length}`} state={s2} cost={sum(jobs, (j) => ['keyframe', 'keyframe.pro', 'image.t2i', 'image.edit'].includes(j.type))}>
               {kfDone > 0 && <div className="bf-thumbs">{progress.filter((p) => p.keyframe_url).map((p) => (
-                <a key={p.shot_index} href={p.keyframe_url!} target="_blank" rel="noreferrer" className="bf-thumb" aria-label={`Cadrul-cheie ${p.shot_index}, deschide imaginea`}>
+                <a key={p.shot_index} href={p.keyframe_url!} className="bf-thumb" aria-label={`Cadrul-cheie ${p.shot_index}, pe tot ecranul`} onClick={(e) => { e.preventDefault(); openKf(p.shot_index) }}>
                   <Img src={p.keyframe_url!} alt={`Cadrul ${p.shot_index}`} />
                   <span className="bf-tag">{p.shot_index}</span>
                 </a>
@@ -212,7 +219,7 @@ export default function Storyboard() {
             </Step>
             <Step n={3} title={`Video pe cadru · ${vDone} din ${shots.length}`} state={s3} cost={sum(jobs, (j) => j.type === 'video.generate' || j.type === 'talk.generate')}>
               {vDone > 0 && <div className="bf-thumbs">{progress.filter((p) => p.video_url).map((p) => (
-                <a key={p.shot_index} href={p.video_url!} target="_blank" rel="noreferrer" className="bf-thumb" aria-label={`Video, cadrul ${p.shot_index}, deschide clipul`}>
+                <a key={p.shot_index} href={p.video_url!} className="bf-thumb" aria-label={`Video, cadrul ${p.shot_index}, pe tot ecranul`} onClick={(e) => { e.preventDefault(); gallery.open(vItems, vItems.findIndex((x) => x.src === p.video_url)) }}>
                   {p.keyframe_url ? <Img src={p.keyframe_url} alt={`Video, cadrul ${p.shot_index}`} /> : <LazyVideo src={`${p.video_url}#t=0.5`} />}
                   <span className="bf-tag">{p.shot_index}</span>
                   <span className="bf-play"><Icon name="play" size={12} /></span>
@@ -253,7 +260,9 @@ export default function Storyboard() {
               const p = prog.get(s.index)
               return (
                 <div key={s.index} className="row-line bf-shot">
-                  <div className="bf-thumb">{p?.keyframe_url && <Img src={p.keyframe_url} alt={`Cadrul ${s.index}`} />}<span className="bf-tag">{s.index}</span></div>
+                  {p?.keyframe_url
+                    ? <a href={p.keyframe_url} className="bf-thumb" aria-label={`Cadrul ${s.index}, pe tot ecranul`} onClick={(e) => { e.preventDefault(); openKf(s.index) }}><Img src={p.keyframe_url} alt={`Cadrul ${s.index}`} /><span className="bf-tag">{s.index}</span></a>
+                    : <div className="bf-thumb"><span className="bf-tag">{s.index}</span></div>}
                   <div className="bf-shot-body">
                     <b>{s.action || `Cadrul ${s.index}`}</b>
                     <small className="one-line">{[KIND[s.kind ?? ''] ?? s.kind, s.duration_s ? `${s.duration_s} s` : null, s.cut_in ? CUT[s.cut_in.type] ?? s.cut_in.type : null, modelLabel(p?.video_model ?? s.route?.model), (p?.video_cost_usd ?? s.route?.est_cost_usd) != null ? money(p?.video_cost_usd ?? s.route?.est_cost_usd) : null].filter(Boolean).join(' · ')}</small>
@@ -272,6 +281,7 @@ export default function Storyboard() {
           onClose={() => setConfirm(false)}
           actions={<><button type="button" className="btn btn-secondary" onClick={() => setConfirm(false)}><Icon name="back" size={16} />Înapoi</button><button type="button" className="btn btn-primary" onClick={approve}><Icon name="play" size={16} />Pornește</button></>} />
       )}
+      {gallery.node}
     </>
   )
 }
