@@ -610,10 +610,11 @@ def handle_keyframed_scripts(log: list):
                 continue
             refs, who = [], []
             for a in people:  # pozele reale ale fiecărei persoane: modelul îi știe fața din toate unghiurile
-                r = identity_refs(a, max(3, 8 // max(1, len(people))), ["source_photo", "sheet_detail"])
+                # doar portretele din planșe (test 04:55): pozele de telefon îi schimbau hainele (geaca bleumarin) în video
+                r = identity_refs(a, 2, ["sheet_face", "sheet_detail"])
                 if r:
-                    who.append(f"images {len(refs) + 2}-{len(refs) + 1 + len(r)} are real photos of the same person "
-                               f"(face from every angle, hair, body)")
+                    who.append(f"images {len(refs) + 2}-{len(refs) + 1 + len(r)} show only the face of the same person; "
+                               f"his clothes, place and light come only from image 1")
                     refs += r
             for name, url in prop_refs(s.get("props")):
                 refs.append(url)
