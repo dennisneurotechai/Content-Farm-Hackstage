@@ -27,15 +27,14 @@ def _models():
     GFPGANer(model_path="/models/GFPGANv1.4.pth", upscale=1, arch="clean", channel_multiplier=2, bg_upsampler=None)
 
 
+PINS = ["numpy==1.26.4", "opencv-python==4.9.0.80", "opencv-python-headless==4.9.0.80", "onnxruntime==1.17.3",
+        "onnx==1.16.1", "ml_dtypes==0.3.2", "scipy==1.11.4", "scikit-image==0.22.0", "protobuf==4.25.3"]  # toate pe numpy 1.x
 image = (modal.Image.debian_slim(python_version="3.11")
          .apt_install("build-essential", "libgl1", "libglib2.0-0")
-         .pip_install("numpy<2", "opencv-python-headless==4.9.0.80", "onnxruntime==1.17.3", "Cython", "requests")
-         .pip_install("insightface==0.7.3")
+         .pip_install("Cython", "requests", *PINS)
+         .pip_install("insightface==0.7.3", *PINS)
          .pip_install("torch==2.0.1", "torchvision==0.15.2", index_url="https://download.pytorch.org/whl/cpu")
-         .pip_install("basicsr==1.4.2", "facexlib==0.3.0", "gfpgan==1.3.8", extra_options="--no-build-isolation")
-         # basicsr / facexlib aduc opencv-python nou, care urcă numpy la 2.x și strică onnxruntime (compilat pe numpy 1)
-         .pip_install("numpy==1.26.4", "opencv-python==4.9.0.80", "opencv-python-headless==4.9.0.80",
-                      "onnxruntime==1.17.3")
+         .pip_install("basicsr==1.4.2", "facexlib==0.3.0", "gfpgan==1.3.8", *PINS, extra_options="--no-build-isolation")
          .run_function(_models))
 
 
