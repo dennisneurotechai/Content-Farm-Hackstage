@@ -12,10 +12,10 @@ import { Img as Pic } from '../components/Media'
 import { Lightbox } from '../components/Safe'
 import PageHeader from '../components/PageHeader'
 import VerifiedBadge from '../components/VerifiedBadge'
-import Icon from '../components/Icon'
+import Icon, { type IconName } from '../components/Icon'
 import '../styles/avatare.css'
 
-type Tab = 'planse' | 'poze' | 'voce' | 'acord'
+type Tab = 'planse' | 'poze' | 'voce' | 'stil' | 'acord'   // „Stilul” e fila lui, separată de voce (Cristian, 13 dec)
 // Coloana avatars.edit_style (jsonb, null = presetul implicit) vine prin select('*'); tipul comun AvatarRow încă nu o are.
 type AvatarFull = AvatarRow & { edit_style?: Record<string, unknown> | null }
 type Open = (src: string, alt: string) => void
@@ -32,29 +32,35 @@ const obj = (v: unknown): Record<string, unknown> | null => (v && typeof v === '
 const WORDS: Record<string, string> = {
   cut: 'tăietură simplă', whip: 'trecere rapidă', zoom_in: 'zoom', zoom_out: 'zoom înapoi', flash: 'flash',
   word_by_word: 'cuvânt cu cuvânt', lower_third: 'în treimea de jos', center: 'la mijloc', upper: 'majuscule', lower: 'litere mici',
-  warm: 'cald', cold: 'rece', neutral: 'neutru',
+  warm: 'cald', cold: 'rece', neutral: 'neutru', hard_cut: 'tăietură simplă', fara: 'fără', none: 'fără',
 }
 const word = (v: unknown) => (typeof v === 'string' ? WORDS[v] ?? v.replace(/_/g, ' ') : '')
 
-// Rezumatul stilului de editing: 3–5 rânduri citite tolerant (orice câmp poate lipsi), fără chei interne pe ecran.
-function styleRows(st: Record<string, unknown>): [string, string][] {
-  const rows: [string, string][] = []
+// Un rând din rezumatul stilului: eticheta, valoarea, iconița și dacă e text lung (începutul, finalul: bloc lat)
+type StyleRow = { label: string; value: string; icon: IconName; long?: boolean }
+
+// Iconița fiecărui câmp din acord (cheile din CONSENT_LABEL)
+const CONSENT_ICON: Record<string, IconName> = { cine: 'user', cum: 'doc', data: 'clock', ce_e_permis: 'check', pana_cand: 'clock', regula: 'warn' }
+
+// Rezumatul stilului de editing, citit tolerant (orice câmp poate lipsi), fără chei interne pe ecran.
+function styleRows(st: Record<string, unknown>): StyleRow[] {
+  const rows: StyleRow[] = []
   const cut = num(st.cut_avg_s)
-  if (cut != null) rows.push(['Ritmul', `o tăietură la ${fmt(cut)} s`])
+  if (cut != null) rows.push({ label: 'Ritmul', value: `o tăietură la ${fmt(cut)} s`, icon: 'clock' })
   const beat = num(st.cuts_on_beat)
-  if (beat != null) rows.push(['Pe muzică', `${fmt(beat <= 1 ? beat * 100 : beat, 0)}% din tăieturi`])
+  if (beat != null) rows.push({ label: 'Pe muzică', value: `${fmt(beat <= 1 ? beat * 100 : beat, 0)}% din tăieturi`, icon: 'music' })
   const tr = obj(st.transitions)
   if (tr) {
     const top = Object.entries(tr).filter(([, v]) => num(v) != null).sort((a, b) => (b[1] as number) - (a[1] as number)).slice(0, 2)
-    if (top.length) rows.push(['Tranziții', top.map(([k, v]) => `${word(k)} ${fmt((v as number) <= 1 ? (v as number) * 100 : (v as number), 0)}%`).join(', ')])
+    if (top.length) rows.push({ label: 'Tranziții', value: top.map(([k, v]) => `${word(k)} ${fmt((v as number) <= 1 ? (v as number) * 100 : (v as number), 0)}%`).join(', '), icon: 'scissors' })
   }
   const cap = obj(st.captions)
   if (cap) {
     const parts = [word(cap.style), word(cap.position), word(cap.case)].filter(Boolean)
-    if (parts.length) rows.push(['Subtitrări', parts.join(', ')])
+    if (parts.length) rows.push({ label: 'Subtitrări', value: parts.join(', '), icon: 'list' })
   }
-  if (typeof st.hook === 'string' && st.hook) rows.push(['Începutul', st.hook])
-  if (typeof st.ending === 'string' && st.ending) rows.push(['Finalul', st.ending])
+  if (typeof st.hook === 'string' && st.hook) rows.push({ label: 'Începutul', value: st.hook, icon: 'play', long: true })
+  if (typeof st.ending === 'string' && st.ending) rows.push({ label: 'Finalul', value: st.ending, icon: 'film', long: true })
   return rows
 }
 
@@ -191,7 +197,9 @@ export default function AvatarFisa() {
     load()
   }
 
-  const tabs: [Tab, string, number | null][] = [['planse', 'Planșe', sheets.length], ['poze', 'Poze', sources.length], ['voce', 'Vocea', null], ['acord', 'Acordul', null]]
+  // Filele fișei, fiecare cu iconița ei
+  const tabs: [Tab, string, number | null, IconName][] = [['planse', 'Planșe', sheets.length, 'layers'], ['poze', 'Poze', sources.length, 'image'],
+    ['voce', 'Vocea', null, 'mic'], ['stil', 'Stilul', null, 'scissors'], ['acord', 'Acordul', null, 'check']]
 
   return (
     <>
@@ -217,9 +225,9 @@ export default function AvatarFisa() {
       {/* Filele interne: un singur rând de control sub antet. */}
       <div className="av-tabs">
         <div className="tabs" role="tablist" aria-label="Secțiunile fișei">
-          {tabs.map(([k, l, n]) => (
+          {tabs.map(([k, l, n, ic]) => (
             <button key={k} type="button" role="tab" id={`tab-${k}`} aria-selected={tab === k} aria-controls="av-panel" className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
-              {l}{n != null && <b>{n}</b>}
+              <Icon name={ic} size={16} />{l}{n != null && <b>{n}</b>}
             </button>
           ))}
         </div>
@@ -295,48 +303,56 @@ export default function AvatarFisa() {
         )}
 
         {tab === 'voce' && (
-          <div className="av-split">
-            {/* Vocea: înregistrările urcate, mostra de referință, clona. */}
-            <section className="card tight">
-              <div className="av-card-head">
-                <h2>Vocea</h2>
-                <button type="button" className="btn btn-primary btn-sm" disabled={busy || blocked} onClick={() => voiceRef.current?.click()}><Icon name="mic" size={16} />Urcă o înregistrare</button>
+          // Vocea, pe toată lățimea: înregistrările urcate, mostra de referință, clona.
+          <section className="card tight">
+            <div className="av-card-head">
+              <h2>Vocea</h2>
+              <button type="button" className="btn btn-primary btn-sm" disabled={busy || blocked} onClick={() => voiceRef.current?.click()}><Icon name="upload" size={16} />Urcă o înregistrare</button>
+            </div>
+            <p className="av-card-lead">Înregistrări curate, fără muzică, din care se face clona vocii.</p>
+            {voices.map((v, i) => (
+              <div key={v.id} className="row-line">
+                <span className="av-row-ico"><Icon name="mic" size={16} /></span>
+                <span className="av-row-label one-line">Înregistrarea {voices.length - i}</span>
+                <audio className="av-audio" src={mediaUrl(v.url) ?? undefined} controls preload="none" aria-label={`Înregistrarea ${voices.length - i}`} />
               </div>
-              <p className="av-card-lead">Înregistrări curate, fără muzică, din care se face clona vocii.</p>
-              {voices.map((v, i) => (
-                <div key={v.id} className="row-line">
-                  <span className="av-row-label one-line">Înregistrarea {voices.length - i}</span>
-                  <audio className="av-audio" src={mediaUrl(v.url) ?? undefined} controls preload="none" aria-label={`Înregistrarea ${voices.length - i}`} />
-                </div>
-              ))}
-              <div className="row-line">
-                <span className="av-row-label">Mostra de referință</span>
-                {sample ? <audio className="av-audio" src={mediaUrl(sample.url) ?? undefined} controls preload="none" aria-label="Mostra de referință" /> : <span className="pill pill-gray">Urmează</span>}
-              </div>
-              <div className="row-line">
-                <span className="av-row-label">Clona vocii</span>
-                <span className={`pill pill-${avatar.voice_id ? 'green' : 'gray'}`}>{avatar.voice_id ? 'Gata' : 'Urmează'}</span>
-              </div>
-            </section>
+            ))}
+            <div className="row-line">
+              <span className="av-row-ico"><Icon name="activity" size={16} /></span>
+              <span className="av-row-label">Mostra de referință</span>
+              {sample ? <audio className="av-audio" src={mediaUrl(sample.url) ?? undefined} controls preload="none" aria-label="Mostra de referință" /> : <span className="pill pill-gray">Urmează</span>}
+            </div>
+            <div className="row-line">
+              <span className="av-row-ico"><Icon name="user" size={16} /></span>
+              <span className="av-row-label">Clona vocii</span>
+              <span className={`pill pill-${avatar.voice_id ? 'green' : 'gray'}`}>{avatar.voice_id ? 'Gata' : 'Urmează'}</span>
+            </div>
+          </section>
+        )}
 
-            {/* Stilul de editing (avatars.edit_style): null = presetul implicit, încă neînvățat. */}
-            <section className="card tight" aria-labelledby="style-title">
-              <h2 id="style-title" className="av-h2">Stilul de editing</h2>
-              {style && styleList.length > 0 ? (
-                <>
-                  <p className="av-card-lead">{reels != null ? `Învățat din ${fmt(reels, 0)} ${reels === 1 ? 'clip' : 'clipuri'} ale artistului.` : 'Învățat din clipurile artistului.'}</p>
-                  <dl className="av-dl">
-                    {styleList.map(([k, v]) => <div key={k} className="av-kv"><dt>{k}</dt><dd>{v}</dd></div>)}
-                  </dl>
-                </>
-              ) : (
-                <div className="av-style-empty">
-                  <b>Nu e învățat încă</b>
-                  <span>Până atunci, montajul folosește stilul implicit.</span>
+        {tab === 'stil' && (
+          // Stilul de editing (avatars.edit_style), pe toată lățimea: cifrele în plăci, începutul și finalul în blocuri late.
+          <section className="card tight" aria-labelledby="style-title">
+            <h2 id="style-title" className="av-h2">Stilul de editing</h2>
+            {style && styleList.length > 0 ? (
+              <>
+                <p className="av-card-lead">{reels != null ? `Învățat din ${fmt(reels, 0)} ${reels === 1 ? 'clip' : 'clipuri'} ale artistului. Regizorul îl aplică întreg la hype și anunțuri, doar în parte la povești.` : 'Învățat din clipurile artistului.'}</p>
+                <div className="av-style">
+                  {styleList.map((r) => (
+                    <div key={r.label} className={`av-style-tile${r.long ? ' is-long' : ''}`}>
+                      <span className="av-style-label"><Icon name={r.icon} size={16} />{r.label}</span>
+                      <span className="av-style-value">{r.value}</span>
+                    </div>
+                  ))}
                 </div>
-              )}
-            </section>
-          </div>
+              </>
+            ) : (
+              <div className="av-style-empty">
+                <b>Nu e învățat încă</b>
+                <span>Până atunci, montajul folosește stilul implicit.</span>
+              </div>
+            )}
+          </section>
         )}
 
         {tab === 'acord' && (
@@ -347,7 +363,7 @@ export default function AvatarFisa() {
               : (
                 <dl className="av-dl">
                   {[...Object.keys(CONSENT_LABEL).filter((k) => k in consent), ...Object.keys(consent).filter((k) => !(k in CONSENT_LABEL))].map((k) => (
-                    <div key={k} className="av-kv"><dt>{CONSENT_LABEL[k] ?? k.replace(/_/g, ' ')}</dt><dd>{consentText(consent[k])}</dd></div>
+                    <div key={k} className="av-kv"><dt><Icon name={CONSENT_ICON[k] ?? 'doc'} size={16} />{CONSENT_LABEL[k] ?? k.replace(/_/g, ' ')}</dt><dd>{consentText(consent[k])}</dd></div>
                   ))}
                 </dl>
               )}
