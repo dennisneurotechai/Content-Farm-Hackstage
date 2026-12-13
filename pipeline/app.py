@@ -941,11 +941,63 @@ def handle_video_scripts(log: list):
         log.append(f"script {script['id'][:8]}: montajul pus în coadă (lab)")
 
 
+def handle_talk_jobs(log: list):
+    """talk.generate: o replică spusă de artist, cu vocea lui și buzele sincronizate.
+    1) vocea: ElevenLabs v3 pe clona artistului (avatars.voice_id), cu tag-urile de ton date de regie;
+    2) imaginea vorbește: OmniHuman 1.5 pe Kie (cadru-cheie + audio), fața și capul urmează vocea reală.
+    input: avatar_id, line (textul, poate avea tag-uri v3), image (cadrul-cheie), shot_index, out_dir."""
+    import requests
+    for _ in range(5):
+        job = (rpc("claim_job", {"p_worker": WORKER_ID, "p_types": ["talk.generate"]}) or [None])[0]
+        if not job:
+            break
+        inp, out = job["input"], job.get("output") or {}
+        try:
+            base = inp.get("out_dir") or f"scripts/{job['script_id']}/shot-{inp['shot_index']}"
+            if not out.get("audio"):
+                av = (db("GET", "avatars", {"id": f"eq.{inp['avatar_id']}", "select": "voice_id"}) or [{}])[0]
+                if not av.get("voice_id"):
+                    raise RuntimeError("avatarul nu are voice_id")
+                r = requests.post(f"{EL_API}/text-to-speech/{av['voice_id']}?output_format=mp3_44100_192", timeout=180,
+                                  headers={"xi-api-key": os.environ["ELEVENLABS_API_KEY"], "Content-Type": "application/json"},
+                                  json={"text": inp["line"], "model_id": "eleven_v3", "language_code": "ro",
+                                        "voice_settings": {"stability": 0.5, "similarity_boost": 0.9}})
+                if r.status_code >= 300:
+                    raise RuntimeError(f"tts {r.status_code}: {r.text[:300]}")
+                upload(f"{base}/line.mp3", r.content, "audio/mpeg")
+                out["audio"] = f"{base}/line.mp3"
+            if not out.get("generation_id"):
+                tid = kie("POST", "/jobs/createTask", {"model": "omnihuman-1-5", "input": {
+                    "image_url": public_url(inp["image"]), "audio_url": public_url(out["audio"]),
+                    "prompt": (inp.get("prompt") or "Natural, real person talking, subtle head movement, normal speed.")[:300],
+                    "output_resolution": 720}})["taskId"]
+                out.update({"generation_id": "kie:" + tid, "model": "kie-omnihuman-1.5", "submitted_at": time.time()})
+            res = kie_poll(out["generation_id"][4:])
+            if res["status"] == "failed":
+                raise RuntimeError(f"{res.get('failure_reason')}: {res.get('error_message')}")
+            if res["status"] != "completed":
+                db("PATCH", "jobs", {"id": f"eq.{job['id']}"},
+                   {"status": "queued", "worker_id": None, "output": out,
+                    "run_after": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + 20))},
+                   prefer="return=minimal")
+                continue
+            path = f"{base}/video.mp4"
+            upload(path, requests.get(res["content_url"], timeout=300).content, "video/mp4")
+            cost = round(float(res.get("credits") or 0) * 0.005, 4)
+            rpc("finish_job", {"p_id": job["id"], "p_output": {**out, "path": path, "cost_source": "kie_credits"},
+                               "p_error": None, "p_cost_usd": cost})
+            log.append(f"replica {inp.get('shot_index')} vorbită (OmniHuman, {cost} $)")
+        except Exception as e:
+            db("PATCH", "jobs", {"id": f"eq.{job['id']}"}, {"status": "failed", "error": str(e)[:3000],
+                                                           "output": out or None}, prefer="return=minimal")
+            log.append(f"replica eșuată: {str(e)[:200]}")
+
+
 def step(log: list):
     quality = os.environ.get("QUALITY", "draft")
     auto = os.environ.get("AUTO_APPROVE", "1") == "1"
     for fn, args in [(handle_new_briefs, (quality, auto)), (handle_approved_scripts, (auto,)),
-                     (handle_character_scripts, ()), (handle_keyframed_scripts, ()), (handle_video_jobs, ()), (handle_video_scripts, ()), (handle_avatar_pro_jobs, ())]:
+                     (handle_character_scripts, ()), (handle_keyframed_scripts, ()), (handle_video_jobs, ()), (handle_talk_jobs, ()), (handle_video_scripts, ()), (handle_avatar_pro_jobs, ())]:
         try:
             fn(*args, log)
         except Exception as e:  # un pas stricat nu le oprește pe celelalte
