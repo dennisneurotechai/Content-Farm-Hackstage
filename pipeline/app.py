@@ -206,6 +206,8 @@ SHOT_SCHEMA = {
                                                "properties": {"avatar_id": {"type": "string"},
                                                               "line": {"type": "string"}}}},
         "on_screen_text": {"type": "string"}, "sfx": {"type": "string"},
+        "vo": {"type": "string", "description": "mod voiceover: fraza din vocea artistului care se aude peste acest cadru, "
+                                                "cu un tag de ton în engleză la început; \"\" dacă peste cadru nu se vorbește"},
         "sfx_prompt": {"type": "string", "description": "efectele sonore ale cadrului, în engleză, pentru ElevenLabs Sound Effects"},
         "cut_in": {"type": "object", "required": ["type", "motive"],
                    "properties": {"type": {"type": "string", "enum": ["hard", "on_action", "match", "j_cut",
@@ -235,6 +237,20 @@ STORYBOARD_TOOL = {
         },
     },
 }
+
+
+# Modul voiceover (Dennis, 05:00): fără replici pe cameră și fără lipsync; vocea clonată a artistului povestește peste imagini.
+STORY_MODE = os.environ.get("STORY_MODE", "voiceover")
+VO_RULES = """
+
+MODUL VOICEOVER (obligatoriu pentru acest clip; are prioritate peste regulile despre replici de mai sus):
+- Nimeni nu vorbește în cadru: `dialogue` e mereu [] și `kind` nu e niciodată dialogue. Povestea o spune vocea artistului din off.
+- Fiecare cadru are în `vo` fraza care se aude peste el, în limba brief-ului: 4–12 cuvinte, naturală, la persoana întâi, ca un artist care vorbește fanilor. Începe cu un tag de ton în engleză între paranteze drepte ([calm], [excited], [whispers], [laughs], [confident]), care dă intonația și nu se citește. Frazele, citite una după alta, fac un text fluent de 45–70 de cuvinte. Ultimul cadru poate avea `vo` gol (doar CTA și muzică).
+- Coerența artistului e totul: îl arătăm cu fața în cel mult jumătate din cadre. Primul cadru cu el e cadrul-mamă: plan mediu, față clară, lumină moale, ținuta completă. În celelalte cadre cu el folosești aceeași ținută, cuvânt cu cuvânt, și același loc sau același moment al zilei.
+- Restul cadrelor nu-i arată fața: mâinile lui (cu obiectul-cheie), el din spate sau din profil îndepărtat, detalii, locul, mulțimea, scena. Așa clipul rămâne coerent.
+- Cadrele sunt scurte (2,5–4 s), cu o singură mișcare mică și lentă de cameră, fără întoarceri bruște ale capului, fără schimbări de expresie mari.
+- Maximum două locuri în tot clipul, iar ținuta se schimbă doar dacă se schimbă locul și povestea o cere.
+- `on_screen_text` doar pe ultimul cadru (CTA scurt); subtitrările vocii le pune montajul."""
 
 
 def list_props(brief: dict) -> list[dict]:
@@ -269,7 +285,7 @@ def claude_storyboard(brief: dict, cast: list[dict], music: list[str]) -> dict:
     r = requests.post("https://api.anthropic.com/v1/messages", timeout=300, headers={
         "x-api-key": os.environ["ANTHROPIC_API_KEY"], "anthropic-version": "2023-06-01",
         "content-type": "application/json"}, json={
-        "model": CLAUDE_MODEL, "max_tokens": 16000, "system": SYSTEM,
+        "model": CLAUDE_MODEL, "max_tokens": 16000, "system": SYSTEM + (VO_RULES if STORY_MODE == "voiceover" else ""),
         "tools": [STORYBOARD_TOOL], "tool_choice": {"type": "auto"},
         "messages": [{"role": "user", "content": "Scrie storyboard-ul și trimite-l prin unealta `storyboard` (doar prin ea, fără text):\n" +
                       json.dumps(user, ensure_ascii=False, indent=1)}]})
@@ -352,6 +368,10 @@ def handle_new_briefs(quality: str, auto: bool, log: list):
             sb["cta"]["ai_label"] = True
             sb["est_cost_usd"] = round(sum(s["route"]["est_cost_usd"] for s in sb["shots"]), 2)
             sb["quality"] = quality
+            if STORY_MODE == "voiceover":
+                sb["mode"] = "voiceover"
+                for shot in sb["shots"]:
+                    shot["dialogue"] = []
             status = "approved" if auto else "draft"
             script = db("POST", "scripts", body={"brief_id": brief["id"], "storyboard": sb, "status": status})[0]
             db("POST", "jobs", body={"type": "script.write", "status": "done", "provider": "anthropic",
@@ -535,6 +555,15 @@ def handle_character_scripts(log: list):
                                        "identity": True}})
             else:
                 rows.append({"type": "image.t2i", "input": base})
+        if sb.get("mode") == "voiceover":
+            # cadrul-mamă: primul cadru cu artistul se face singur; celelalte așteaptă și pornesc din el (aceeași față, aceleași haine)
+            master = next((r for r in rows if r["type"] == "keyframe.pro" and r["input"].get("identity")), None)
+            if master:
+                rest = [r for r in rows if r is not master]
+                sb["master_shot"] = master["input"]["shot_index"]
+                sb["pending_kf"] = rest
+                db("PATCH", "scripts", {"id": f"eq.{script['id']}"}, {"storyboard": sb}, prefer="return=minimal")
+                rows = [master]
         for r in rows:  # câte unul: PostgREST cere aceleași chei pe toate rândurile unui insert
             db("POST", "jobs", body={"provider": "engine", **r, "script_id": script["id"]}, prefer="return=minimal")
         n_ref = sum(1 for r in rows if r["type"] == "keyframe.pro")
@@ -552,6 +581,9 @@ def handle_keyframed_scripts(log: list):
     for script in db("GET", "scripts", {"status": "eq.keyframes", "limit": "5"}):
         jobs = [j for j in script_jobs(script["id"], ["keyframe", "keyframe.pro", "image.t2i"])
                 if j["input"].get("role") != "character"]
+        if script["storyboard"].get("pending_kf"):
+            release_from_master(script, jobs, log)
+            continue
         for j in jobs:
             if j["type"] == "keyframe.pro" and j["status"] == "failed" and j["input"].get("identity"):
                 # cadru cu oameni reali: fără rezervă care pierde fața; o reîncercare cu promptul simplificat, apoi stop
@@ -619,6 +651,8 @@ def handle_keyframed_scripts(log: list):
             for name, url in prop_refs(s.get("props")):
                 refs.append(url)
                 who.append(f"image {len(refs) + 1} is the exact {name}, keep its shape, colors, logo and text exactly")
+            if script["storyboard"].get("mode") == "voiceover":
+                refs = []  # doar cadrul-cheie aprobat (test 05:00: referințele schimbau hainele și fața în timpul cadrului)
             prompt = video_prompt(s, script["storyboard"])
             if refs:
                 prompt = (f"Image 1 is the first frame: the place, the light, the camera and the look of the whole "
@@ -639,11 +673,58 @@ def has_voice(avatar_id: str) -> bool:
     return bool((db("GET", "avatars", {"id": f"eq.{avatar_id}", "select": "voice_id"}) or [{}])[0].get("voice_id"))
 
 
+def release_from_master(script: dict, jobs: list, log: list):
+    """Faza a doua a cadrelor-cheie în modul voiceover: după cadrul-mamă, restul cadrelor îl primesc ca referință,
+    ca artistul să aibă aceeași față, păr și ținută, iar locul aceeași lumină și culori."""
+    sb = script["storyboard"]
+    mj = next((j for j in jobs if j["input"].get("shot_index") == sb.get("master_shot")), None)
+    if not mj or mj["status"] in ("queued", "running"):
+        return
+    if mj["status"] != "done":  # cadrul-mamă a eșuat: restul pleacă așa cum erau, ca să nu se oprească clipul
+        rows = sb["pending_kf"]
+    else:
+        mpath = mj["output"]["path"]
+        note = ("an approved frame from this same video: the SAME man with the same face, hair, facial hair and exactly "
+                "the same clothes, in the same place, light and colors; keep all of that identical to it")
+        rows = []
+        for r in sb["pending_kf"]:
+            inp = dict(r["input"])
+            if r["type"] == "keyframe.pro":
+                refs = list(inp.get("refs") or [])
+                m = re.search(r"image (\d+) is only a reference for the photographic look", inp["prompt"])
+                if m and refs:  # cadrul-mamă ia locul referinței de look (are deja look-ul)
+                    refs[-1] = mpath
+                    inp["prompt"] = inp["prompt"].replace(m.group(0), f"image {m.group(1)} is {note}")
+                else:
+                    refs.append(mpath)
+                    inp["prompt"] = f"Image {len(refs)} is {note}. " + inp["prompt"]
+                inp["refs"] = refs[:8]
+                rows.append({**r, "input": inp})
+            else:  # cadru fără artist: tot din cadrul-mamă, pentru loc, lumină și culori (mâinile și mânecile lui)
+                inp["refs"] = [mpath]
+                inp["prompt"] = (f"Reference image: image 1 is {note}. Use it for the place, light, colors and, if any "
+                                 f"part of him is visible (hands, sleeves, back), his clothes. Photographic look: {LOOK_TEXT} "
+                                 f"New photo: {inp.get('t2i_prompt') or inp['prompt']}")
+                rows.append({"type": "keyframe.pro", "provider": "elevenlabs", "model": "gemini-3-pro-image",
+                             "max_attempts": 200, "input": {**inp, "aspect_ratio": "9:16", "resolution": "2K"}})
+    for r in rows:
+        db("POST", "jobs", body={"provider": "engine", **r, "script_id": script["id"]}, prefer="return=minimal")
+    sb.pop("pending_kf", None)
+    db("PATCH", "scripts", {"id": f"eq.{script['id']}"}, {"storyboard": sb}, prefer="return=minimal")
+    log.append(f"script {script['id'][:8]}: cadrul-mamă gata, {len(rows)} cadre pornite din el")
+
+
 def video_prompt(shot: dict, sb: dict) -> str:
     lines = " ".join(f'Character says in Romanian, clearly and naturally: \"{d["line"]}\"'
                      for d in shot.get("dialogue") or [])
     vl = sb.get("visual_language") or {}
     # rețeta de realism (Dennis, 02:00): o mișcare simplă și reală, viteză normală, cameră de cinema, look-ul primului cadru
+    if sb.get("mode") == "voiceover":  # nimeni nu vorbește; mișcare mică, omul și hainele nu se schimbă
+        return (f"A real moment from a music video, filmed on a cinema camera with a 50mm lens, handheld with a very "
+                f"slight natural sway. {shot['motion_prompt']} Small, calm, natural movement at normal real-life speed; "
+                f"no one speaks, mouth closed or relaxed. The person, face, hair, clothes, place, light and colors stay "
+                f"exactly as in the first frame for the whole shot; nothing new appears. Natural skin, no retouching. "
+                f"Sound: {shot.get('sfx') or 'natural room tone'}. No music, no voices. Vertical 9:16.").strip()
     return (f"A real moment from a music video, filmed on a cinema camera with a 50mm lens, handheld with a very slight "
             f"natural sway. {shot['motion_prompt']} {lines} Everything moves at normal real-life speed like ordinary "
             f"footage, no slow motion, no dramatic camera move. Light and colors stay exactly as in the first frame. "
@@ -993,9 +1074,215 @@ def handle_video_scripts(log: list):
             continue
         if not take("scripts", script["id"], "videos", "montage"):
             continue
+        if (script.get("storyboard") or {}).get("mode") == "voiceover":
+            vo_render.spawn(script["id"])  # montajul pe vocea artistului, aici pe Modal
+            log.append(f"script {script['id'][:8]}: montajul cu voiceover pornit (Modal)")
+            continue
         db("POST", "jobs", body={"type": "montage.render", "script_id": script["id"],
                                 "input": {"script_id": script["id"], "variant": "A"}}, prefer="return=minimal")
         log.append(f"script {script['id'][:8]}: montajul pus în coadă (lab)")
+
+
+# ───────────── 4b. Montajul cu voiceover (Dennis, 05:00) ─────────────
+vo_image = image.apt_install("ffmpeg", "fonts-roboto")
+TAG = re.compile(r"\[[^\]]*\]")
+
+
+def vo_words(text_tagged: str, voice_id: str) -> tuple[bytes, list, str]:
+    """Vocea artistului (Eleven v4, tag-urile dau tonul) și timpii fiecărui cuvânt, fără tag-uri.
+    Întâi /with-timestamps; dacă modelul nu dă alinierea, alinierea forțată ElevenLabs pe textul curat."""
+    import requests, base64
+    h = {"xi-api-key": os.environ["ELEVENLABS_API_KEY"], "Content-Type": "application/json"}
+    body = {"text": text_tagged, "model_id": "eleven_v4", "language_code": "ro",
+            "voice_settings": {"stability": 0.5, "similarity_boost": 0.9}}
+    clean = re.sub(r"\s{2,}", " ", TAG.sub("", text_tagged)).strip()
+    r = requests.post(f"{EL_API}/text-to-speech/{voice_id}/with-timestamps?output_format=mp3_44100_192",
+                      json=body, headers=h, timeout=240)
+    words = []
+    if r.status_code < 300:
+        d = r.json()
+        audio = base64.b64decode(d["audio_base64"])
+        al = d.get("alignment") or d.get("normalized_alignment") or {}
+        chars, st, en = al.get("characters") or [], al.get("character_start_times_seconds") or [], al.get("character_end_times_seconds") or []
+        cur, inside = None, False
+        for c, a, b in zip(chars, st, en):
+            if c == "[":
+                inside = True
+            if inside:
+                if c == "]":
+                    inside = False
+                continue
+            if c.isspace():
+                if cur:
+                    words.append(cur); cur = None
+            elif cur:
+                cur["text"] += c; cur["end"] = b
+            else:
+                cur = {"text": c, "start": a, "end": b}
+        if cur:
+            words.append(cur)
+    else:
+        r2 = requests.post(f"{EL_API}/text-to-speech/{voice_id}?output_format=mp3_44100_192", json=body, headers=h, timeout=240)
+        if r2.status_code >= 300:
+            raise RuntimeError(f"tts {r2.status_code}: {r2.text[:300]}")
+        audio = r2.content
+    if len(words) != len(clean.split()):
+        fa = requests.post(f"{EL_API}/forced-alignment", headers={"xi-api-key": os.environ["ELEVENLABS_API_KEY"]},
+                           files={"file": ("vo.mp3", audio, "audio/mpeg")}, data={"text": clean}, timeout=240)
+        if fa.status_code < 300:
+            words = [{"text": w["text"], "start": w["start"], "end": w["end"]} for w in fa.json().get("words", [])
+                     if w.get("text", "").strip()]
+    return audio, words, clean
+
+
+@app.function(image=vo_image, secrets=secrets, timeout=900)
+def vo_render(script_id: str):
+    """Clipul cu voiceover: vocea artistului peste cadrele animate, tăiate pe frazele lui; subtitrări din text, cuvânt cu
+    cuvânt; muzica sub voce (ducking); eticheta AI; CTA la final. Rezultatul intră în `clips` (varianta A)."""
+    import requests, subprocess, tempfile
+    sc = db("GET", "scripts", {"id": f"eq.{script_id}", "select": "id,brief_id,storyboard"})[0]
+    sb = sc["storyboard"]
+    shots = sb["shots"]
+    tmp = tempfile.mkdtemp()
+    try:
+        # vocea artistului: primul avatar real din cadre care are voce
+        ids = [a for s_ in shots for a in real_ids(s_.get("avatar_ids"))]
+        voice = next((v for v in (db("GET", "avatars", {"id": f"eq.{a}", "select": "voice_id"})[0].get("voice_id")
+                                  for a in dict.fromkeys(ids)) if v), None)
+        if not voice:
+            raise RuntimeError("niciun artist din cadre nu are voice_id")
+        phrases = [(s_.get("vo") or "").strip() for s_ in shots]
+        tagged = " ".join(p for p in phrases if p)
+        audio, words, clean = vo_words(tagged, voice)
+        vo_path = os.path.join(tmp, "vo.mp3")
+        open(vo_path, "wb").write(audio)
+        upload(f"scripts/{script_id}/vo.mp3", audio, "audio/mpeg")
+        vo_len = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                                       vo_path], capture_output=True, text=True).stdout or 0)
+        # frazele pe cuvinte: câte cuvinte are fiecare frază, în ordine
+        counts = [len(TAG.sub("", p).split()) for p in phrases]
+        if not words:  # fără timpi: împărțim durata vocii după lungimea frazelor
+            tot = sum(counts) or 1
+            t, words = 0.0, []
+            for w_ in clean.split():
+                d = vo_len / tot
+                words.append({"text": w_, "start": t, "end": t + d}); t += d
+        span, k = [], 0
+        for c in counts:
+            ws = words[k:k + c]
+            span.append((ws[0]["start"], ws[-1]["end"]) if ws else None)
+            k += c
+        LEAD, TAIL = 0.35, 2.4
+        # cadrele pe timpii vocii: fiecare cadru cu frază începe cu puțin înaintea ei; cel fără frază ia jumătate din locul dinainte
+        starts = [0.0] * len(shots)
+        for i, sp in enumerate(span):
+            if i and sp:
+                starts[i] = max(LEAD + sp[0] - 0.12, starts[i - 1] + 0.8)
+        last_end = LEAD + max((sp[1] for sp in span if sp), default=vo_len)
+        for i, sp in enumerate(span):
+            if i and not sp:
+                nxt = next((starts[j] for j in range(i + 1, len(shots)) if span[j]), None)
+                if nxt is None:  # cadre de final fără voce: după ultima frază
+                    starts[i] = max(last_end + 0.2, starts[i - 1] + 0.8)
+                else:
+                    starts[i] = starts[i - 1] + (nxt - starts[i - 1]) / 2
+        total = max(last_end + TAIL, starts[-1] + 2.0)
+        ends = starts[1:] + [total]
+        # cadrele animate (cel mai nou video pe cadru)
+        vids = {}
+        for j in sorted(script_jobs(script_id, ["video.generate"]), key=lambda j: j.get("finished_at") or ""):
+            if j["status"] == "done" and j.get("output", {}).get("path"):
+                vids[j["input"]["shot_index"]] = j["output"]["path"]
+        inp, fc = [], []
+        for i, s_ in enumerate(shots):
+            src = vids.get(s_["index"])
+            if not src:
+                raise RuntimeError(f"lipsește video-ul cadrului {s_['index']}")
+            f = os.path.join(tmp, f"s{i}.mp4")
+            open(f, "wb").write(requests.get(public_url(src), timeout=300).content)
+            L = ends[i] - starts[i]
+            inp += ["-ss", "0.15", "-i", f]
+            fc.append(f"[{i}:v]tpad=stop_mode=clone:stop_duration=6,trim=duration={L:.3f},setpts=PTS-STARTPTS,"
+                      f"scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30,setsar=1[v{i}]")
+        n = len(shots)
+        # subtitrările: din textul scris (nu din transcriere), câte 1–3 cuvinte, pe timpii vocii
+        def ts(x):
+            return f"{int(x // 3600)}:{int(x % 3600 // 60):02d}:{x % 60:05.2f}"
+        ass = ["[Script Info]", "PlayResX: 1080", "PlayResY: 1920", "WrapStyle: 2", "", "[V4+ Styles]",
+               "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
+               "Style: Sub,Roboto,84,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,6,0,2,90,90,560,1",
+               "Style: Cta,Roboto,80,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,6,0,8,90,90,300,1",
+               "Style: Label,Roboto,30,&H33FFFFFF,&H33FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,1,0,9,40,40,120,1",
+               "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"]
+        chunks, cur = [], []
+        for w_ in words:
+            cur.append(w_)
+            txt = " ".join(x["text"] for x in cur)
+            if len(cur) >= 3 or len(txt) >= 16 or re.search(r"[.,!?…]$", w_["text"]):
+                chunks.append(cur); cur = []
+        if cur:
+            chunks.append(cur)
+        for ci, ch in enumerate(chunks):
+            a = LEAD + ch[0]["start"]
+            b = LEAD + (chunks[ci + 1][0]["start"] if ci + 1 < len(chunks) else ch[-1]["end"] + 0.3)
+            b = min(b, LEAD + ch[-1]["end"] + 0.6)
+            txt = " ".join(x["text"] for x in ch).replace("{", "").replace("}", "")
+            ass.append(f"Dialogue: 0,{ts(a)},{ts(b)},Sub,,0,0,0,,{txt}")
+        cta = clean_text((sb.get("cta") or {}).get("text"))
+        if cta:
+            ass.append(f"Dialogue: 0,{ts(max(last_end + 0.1, total - TAIL))},{ts(total)},Cta,,0,0,0,,{cta}")
+        ass.append(f"Dialogue: 0,{ts(0)},{ts(total)},Label,,0,0,0,,Conținut generat cu AI")
+        ass_path = os.path.join(tmp, "subs.ass")
+        open(ass_path, "w").write("\n".join(ass))
+        fc.append("".join(f"[v{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0[vc]")
+        fc.append(f"[vc]ass={ass_path},format=yuv420p[vout]")
+        k = n
+        inp += ["-i", vo_path]
+        fc.append(f"[{k}:a]aresample=48000,aformat=channel_layouts=stereo,highpass=f=80,"
+                  f"acompressor=threshold=-20dB:ratio=3:attack=5:release=120,adelay={int(LEAD * 1000)}|{int(LEAD * 1000)},"
+                  f"apad,atrim=duration={total:.3f}[vo]")
+        music = (sb.get("music") or {}).get("asset") or next(iter(list_music()), None)
+        if music:
+            mf = os.path.join(tmp, "music" + os.path.splitext(music)[1])
+            open(mf, "wb").write(requests.get(public_url(music), timeout=300).content)
+            inp += ["-t", f"{total + 0.5:.3f}", "-i", mf]
+            fc.append(f"[{k + 1}:a]aresample=48000,aformat=channel_layouts=stereo,volume=-5dB,afade=t=in:d=0.8,"
+                      f"afade=t=out:st={total - 1.5:.3f}:d=1.5[mus]")
+            fc.append("[vo]asplit=2[vo1][vo2]")
+            fc.append("[mus][vo2]sidechaincompress=threshold=0.025:ratio=10:attack=10:release=350[duck]")
+            fc.append("[vo1][duck]amix=inputs=2:normalize=0:duration=first,loudnorm=I=-14:TP=-1.5:LRA=11[aout]")
+        else:
+            fc.append("[vo]loudnorm=I=-14:TP=-1.5:LRA=11[aout]")
+        out = os.path.join(tmp, "out.mp4")
+        r = subprocess.run(["ffmpeg", "-y", "-v", "error"] + inp + ["-filter_complex", ";".join(fc), "-map", "[vout]",
+                            "-map", "[aout]", "-t", f"{total:.3f}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
+                            "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out], capture_output=True, text=True)
+        if r.returncode:
+            raise RuntimeError("ffmpeg: " + r.stderr[-800:])
+        clip = (db("GET", "clips", {"script_id": f"eq.{script_id}", "variant": "eq.A", "select": "id"}) or [None])[0]
+        if not clip:
+            clip = db("POST", "clips", body={"script_id": script_id, "variant": "A", "status": "draft", "ai_label": True})[0]
+        path = f"clips/{clip['id']}/A.mp4"
+        upload(path, open(out, "rb").read(), "video/mp4")
+        poster = os.path.join(tmp, "p.webp")
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", "0.5", "-i", out, "-frames:v", "1", "-vf", "scale=480:-2",
+                        "-c:v", "libwebp", "-quality", "70", poster], capture_output=True)
+        if os.path.exists(poster):
+            upload(f"clips/{clip['id']}/A_poster.webp", open(poster, "rb").read(), "image/webp")
+        db("PATCH", "clips", {"id": f"eq.{clip['id']}"}, {"video_url": path, "status": "draft", "ai_label": True},
+           prefer="return=minimal")
+        tts_cost = round(len(clean) / 1000 * 0.15, 4)  # caracterele vocii (tarif estimat Scale, de verificat pe factură)
+        db("POST", "jobs", body={"type": "montage.vo", "status": "done", "provider": "modal", "script_id": script_id,
+                                "clip_id": clip["id"], "cost_usd": tts_cost,
+                                "input": {"script_id": script_id}, "output": {"path": path, "duration_s": round(total, 2),
+                                                                             "words": len(words)}},
+           prefer="return=minimal")
+        print("clip gata", path, round(total, 2))
+    except Exception as e:
+        db("PATCH", "scripts", {"id": f"eq.{script_id}"}, {"status": "failed"}, prefer="return=minimal")
+        db("POST", "jobs", body={"type": "montage.vo", "status": "failed", "provider": "modal", "script_id": script_id,
+                                "input": {"script_id": script_id}, "error": str(e)[:2000]}, prefer="return=minimal")
+        raise
 
 
 def handle_talk_jobs(log: list):
