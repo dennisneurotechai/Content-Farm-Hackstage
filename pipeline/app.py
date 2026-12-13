@@ -195,6 +195,7 @@ SHOT_SCHEMA = {
         "kind": {"type": "string", "enum": ["ambient", "action", "dialogue", "documentary"]},
         "duration_s": {"type": "number", "minimum": 2, "maximum": 8},
         "avatar_ids": {"type": "array", "items": {"type": "string"}, "description": "doar id-urile din distribuție (uuid)"},
+        "location_id": {"type": "string", "description": "id-ul locului din `locations` în care se petrece cadrul"},
         "props": {"type": "array", "items": {"type": "string"},
                   "description": "id-urile obiectelor de recuzită (din `recuzita`) care apar vizibil în cadru; [] dacă niciunul"},
         "character_ids": {"type": "array", "items": {"type": "string"}, "description": "id-urile din `characters` care apar în cadru"},
@@ -229,6 +230,9 @@ STORYBOARD_TOOL = {
             "visual_language": {"type": "object", "required": ["palette", "film", "lenses", "light"],
                                 "properties": {k: {"type": "string"} for k in ["palette", "film", "lenses", "light"]}},
             "duration_s": {"type": "number"},
+            "locations": {"type": "array", "items": {"type": "object", "required": ["id", "description"],
+                          "properties": {"id": {"type": "string"},
+                                         "description": {"type": "string", "description": "locul fix, în engleză: spațiul, obiectele mari, culorile, lumina, ora"}}}},
             "music": {"type": "object", "properties": {"asset": {"type": "string"},
                                                        "drop_at_shot": {"type": "integer"}}},
             "shots": {"type": "array", "minItems": 3, "maxItems": 10, "items": SHOT_SCHEMA},
@@ -250,7 +254,9 @@ MODUL VOICEOVER (obligatoriu pentru acest clip; are prioritate peste regulile de
 - Restul cadrelor nu-i arată fața: mâinile lui (cu obiectul-cheie), el din spate sau din profil îndepărtat, detalii, locul, mulțimea, scena. Așa clipul rămâne coerent.
 - Cadrele sunt scurte (2,5–4 s), cu o singură mișcare mică și lentă de cameră, fără întoarceri bruște ale capului, fără schimbări de expresie mari.
 - Maximum două locuri în tot clipul, iar ținuta se schimbă doar dacă se schimbă locul și povestea o cere.
-- `on_screen_text` doar pe ultimul cadru (CTA scurt); subtitrările vocii le pune montajul."""
+- `on_screen_text` doar pe ultimul cadru (CTA scurt); subtitrările vocii le pune montajul.
+- CONTINUITATEA (13 dec, 06:30): în `locations` scrii cele cel mult două locuri, fiecare o singură dată, în engleză (spațiul, obiectele mari, culorile, lumina, ora), iar fiecare cadru primește `location_id`. Ținuta artistului stă doar în `characters[].look`: piesă cu piesă, cu culoare, material și detalii (guler, fermoar, lanț, ceas, inele), fără variante. Sistemul le lipește singur în fiecare cadru, deci în `image_prompt` NU mai descrii hainele și nici decorul, doar acțiunea, încadrarea și lumina cadrului.
+- Mâinile: cel mult o mână în cadru, nemișcată, care ține obiectul mare și întreg; fără degete care manevrează obiecte mici, fără mâini împreunate, fără gesturi spre cameră. În `image_prompt` nu ceri pori, transpirație sau textură de piele."""
 
 
 def list_props(brief: dict) -> list[dict]:
@@ -480,6 +486,21 @@ def identity_build(avatar_id: str = "", refresh: bool = True):
         print(i, (t[:400] + "…") if t else "(fără poze reale)")
 
 
+def continuity_text(sb: dict, shot: dict, labels: dict, people: list) -> str:
+    """Fișa de continuitate, lipită de sistem la fiecare cadru: aceeași ținută și același loc, cuvânt cu cuvânt."""
+    looks = {c.get("avatar_id") or c["id"]: c for c in sb.get("characters") or []}
+    out = ""
+    for a in people:
+        look = (looks.get(a) or {}).get("look")
+        if look:
+            out += (f" WARDROBE LOCK: {labels.get(a, 'the man')} wears exactly this in every frame of the video, "
+                    f"same pieces, colors, fit and accessories, nothing added or removed: {look}")
+    loc = next((l for l in sb.get("locations") or [] if l.get("id") == shot.get("location_id")), None)
+    if loc:
+        out += f" LOCATION LOCK (identical in every frame shot here): {loc['description']}"
+    return out
+
+
 def handle_character_scripts(log: list):
     """characters → keyframes. Oamenii reali: Nano Banana Pro cu până la 10 referințe (portret, planșa feței, poze reale).
     În prompt nu apar numele reale (filtrul Google blochează persoanele cunoscute): PERSOANA A, PERSOANA B."""
@@ -538,6 +559,7 @@ def handle_character_scripts(log: list):
                         prompt = prompt.replace(pat, labels[a])
             ident = " ".join(f"{labels[a]} looks exactly like this: {avatar_identity(a)}" for a in people
                              if avatar_identity(a))
+            prompt += continuity_text(sb, s, labels, people)
             if refs:
                 prompt = (f"Reference images: {'; '.join(parts)}. {ident} Create a NEW photograph in which every PERSON is "
                           f"exactly the same man as in his reference images: identical face shape, eyes, nose, mouth, "
@@ -582,6 +604,8 @@ def handle_keyframed_scripts(log: list):
         jobs = [j for j in script_jobs(script["id"], ["keyframe", "keyframe.pro", "image.t2i"])
                 if j["input"].get("role") != "character"]
         if script["storyboard"].get("pending_kf"):
+            if QC_ON and qc_keyframes(script, jobs, log):
+                continue  # cadrul-mamă respins se reface întâi: restul cadrelor pornesc doar dintr-un cadru-mamă bun
             release_from_master(script, jobs, log)
             continue
         for j in jobs:
@@ -613,6 +637,8 @@ def handle_keyframed_scripts(log: list):
             db("PATCH", "scripts", {"id": f"eq.{script['id']}"}, {"status": "failed"}, prefer="return=minimal")
             log.append(f"script {script['id'][:8]}: un cadru-cheie a eșuat")
             continue
+        if QC_ON and not script["storyboard"].get("keyframes_approved") and qc_keyframes(script, jobs, log):
+            continue  # un cadru a fost respins și se reface, sau mai sunt cadre de inspectat
         if not jobs or any(j["status"] != "done" for j in jobs):
             continue
         if any(j["input"].get("identity") for j in jobs) and not script["storyboard"].get("keyframes_approved"):
@@ -669,6 +695,136 @@ def handle_keyframed_scripts(log: list):
         log.append(f"script {script['id'][:8]}: {len(rows)} cadre la animat, {len(talks)} replici vorbite")
 
 
+# ───────────── 2b. Inspectorul de continuitate (13 dec, 06:30) ─────────────
+# Fiecare cadru-cheie gata e comparat de Claude cu cadrul-mamă, cu planșa avatarului și cu recuzita. Dacă fața, ținuta,
+# mâinile, locul sau obiectul nu se potrivesc, cadrul e respins și refăcut: întâi o editare țintită a cadrului
+# («repară doar asta»), apoi o regenerare cu corecția în prompt. După QC_MAX încercări rămâne cel mai nou, marcat, iar
+# omul decide la aprobare. Orice eroare a inspectorului lasă cadrul să treacă (nu oprește clipul). QC=0 îl oprește.
+QC_ON = os.environ.get("QC", "1") == "1"
+QC_MAX = int(os.environ.get("QC_MAX", "2"))
+QC_MIN = {"face": 7, "outfit": 8, "hands": 7, "background": 7, "props": 7}
+QC_SYSTEM = """You are the continuity supervisor of a film shoot. You compare a CANDIDATE frame with reference images \
+and decide whether it can be cut next to them without the viewer noticing a change. You compare only visible features \
+between the images; you never name or identify anyone. Score each criterion 0-10, or null when it cannot be judged \
+(e.g. no face visible, no hands visible, no prop expected, no reference for it):
+- face: same face shape, hairline, haircut, eyebrows, eyes, nose, mouth, facial hair (where it grows and where it is shaved), ears, skin tone and apparent age as the identity references. 10 = clearly the same man, 6 = a look-alike, 3 = a different man.
+- outfit: the same garments, colors, fit, layers and accessories (chain, watch, rings, glasses, cap) as the MASTER frame and the wardrobe text. Any changed, added or missing piece is at most 5.
+- hands: every visible hand has five natural fingers, plausible anatomy and a natural grip; nothing fused, doubled or melted.
+- background: the same place, objects, light direction, time of day and color palette as the MASTER frame when both are in the same location; null when the locations differ and there is no location text.
+- props: each prop looks exactly like its reference image: shape, colors, logo and text, readable and not redesigned.
+Also list `artifacts`: any other tell-tale AI defect (plastic skin, HDR glow, warped text, extra limbs).
+Answer with one JSON object only, no prose:
+{"face": n|null, "outfit": n|null, "hands": n|null, "background": n|null, "props": n|null, "artifacts": ["..."],
+ "fix": "one precise instruction in English for an image editor, naming only what must change and what it must become; empty if nothing"}"""
+
+
+def qc_img(path: str) -> dict:
+    """Miniatura (720 px) ajunge pentru comparație și ține cererea mică; cadrele 2K întregi depășesc limita de imagine."""
+    return {"type": "image", "source": {"type": "url", "url": public_url(thumb_path(path))}}
+
+
+def inspect_keyframe(sb: dict, job: dict, master_path: str | None) -> dict:
+    """Întoarce {scores, pass, fix, artifacts}. Cadrul-mamă e comparat doar cu planșele; restul și cu cadrul-mamă."""
+    import requests
+    inp = job["input"]
+    shot = next((s for s in sb["shots"] if s["index"] == inp.get("shot_index")), {})
+    people = list(dict.fromkeys(real_ids(shot.get("avatar_ids"))))
+    content = [{"type": "text", "text": "CANDIDATE frame:"}, qc_img(job["output"]["path"])]
+    same_loc = True
+    if master_path and master_path != job["output"]["path"]:
+        m = next((s for s in sb["shots"] if s["index"] == sb.get("master_shot")), {})
+        same_loc = m.get("location_id") == shot.get("location_id")
+        content += [{"type": "text", "text": "MASTER frame (approved; the outfit reference"
+                     + (", same location" if same_loc else ", but a DIFFERENT location: background is judged only "
+                        "against the location text") + "):"}, qc_img(master_path)]
+    for a in people:
+        for r in identity_refs(a, 2, ["sheet_detail", "sheet_face"]):
+            content += [{"type": "text", "text": "Identity reference (face only; ignore its clothes and background):"},
+                        qc_img(r)]
+    for name, url in prop_refs(shot.get("props")):
+        content += [{"type": "text", "text": f"Prop reference, the exact {name}:"},
+                    {"type": "image", "source": {"type": "url", "url": public_url(url)}}]
+    artists = people or [c["avatar_id"] for c in sb.get("characters") or [] if c.get("avatar_id")]
+    content.append({"type": "text", "text": f"Shot: {shot.get('size')}, {shot.get('action')}."
+                    f"{continuity_text(sb, shot, {}, artists)} Score the CANDIDATE now."})
+    r = requests.post("https://api.anthropic.com/v1/messages", timeout=120, headers={
+        "x-api-key": os.environ["ANTHROPIC_API_KEY"], "anthropic-version": "2023-06-01", "content-type": "application/json"},
+        json={"model": CLAUDE_MODEL, "max_tokens": 700, "system": QC_SYSTEM,
+              "messages": [{"role": "user", "content": content}]})
+    r.raise_for_status()
+    data = r.json()
+    text = "".join(b.get("text", "") for b in data["content"])
+    res = json.loads(re.search(r"\{.*\}", text, re.S).group(0))
+    scores = {k: res.get(k) for k in QC_MIN}
+    failed = [k for k, v in scores.items() if isinstance(v, (int, float)) and v < QC_MIN[k]]
+    u = data.get("usage", {})
+    return {"scores": scores, "failed": failed, "pass": not failed, "fix": (res.get("fix") or "").strip(),
+            "artifacts": res.get("artifacts") or [],
+            "cost_usd": round(u.get("input_tokens", 0) / 1e6 * 5 + u.get("output_tokens", 0) / 1e6 * 25, 4)}
+
+
+def qc_keyframes(script: dict, jobs: list, log: list) -> bool:
+    """Inspectează cadrele-cheie gata și neinspectate (cel mult 3 pe pas). True = mai e de așteptat (inspecții sau refaceri)."""
+    sb = script["storyboard"]
+    done = [j for j in jobs if j["type"] == "keyframe.pro" and j["status"] == "done" and (j.get("output") or {}).get("path")]
+    mj = next((j for j in done if j["input"].get("shot_index") == sb.get("master_shot")), None)
+    master_path = mj["output"]["path"] if mj else None
+    todo = [j for j in done if "qc" not in j["output"]]
+    busy = False
+    for j in todo[:3]:
+        inp, n = j["input"], int(j["input"].get("qc_try") or 0)
+        try:
+            qc = inspect_keyframe(sb, j, master_path)
+        except Exception as e:  # inspectorul nu oprește niciodată clipul
+            qc = {"pass": True, "error": str(e)[:200]}
+        qc["try"] = n
+        out = {**j["output"], "qc": qc}
+        if qc["pass"] or n >= QC_MAX or not qc.get("fix"):
+            qc["final"] = True
+            db("PATCH", "jobs", {"id": f"eq.{j['id']}"}, {"output": out}, prefer="return=minimal")
+            j["output"] = out
+            log.append(f"inspector, cadrul {inp.get('shot_index')}: {'trecut' if qc['pass'] else 'lăsat omului'} "
+                       f"{json.dumps(qc.get('scores') or qc.get('error'))}")
+            continue
+        # respins: se reface. Prima oară editare țintită pe cadrul respins; a doua oară regenerare cu corecția în prompt
+        base = inp.get("out_base") or inp["out_path"].rsplit(".", 1)[0]
+        new = {**inp, "qc_try": n + 1, "qc_fix": qc["fix"], "out_base": base, "out_path": f"{base}-r{n + 1}.png",
+               "prompt_orig": inp.get("prompt_orig") or inp["prompt"], "refs_orig": inp.get("refs_orig") or inp.get("refs") or []}
+        if n == 0:
+            shot = next((s for s in sb["shots"] if s["index"] == inp.get("shot_index")), {})
+            refs, parts = [j["output"]["path"]], ["image 1 is the photo to correct"]
+            if master_path and master_path != j["output"]["path"]:
+                refs.append(master_path)
+                parts.append(f"image {len(refs)} is an approved frame of the same video: the same man and exactly his clothes and accessories")
+            for a in dict.fromkeys(real_ids(shot.get("avatar_ids"))):
+                r = identity_refs(a, 2, ["sheet_detail", "sheet_face"])
+                if r:
+                    parts.append(f"images {len(refs) + 1}-{len(refs) + len(r)} show his real face")
+                    refs += r
+            for name, url in prop_refs(shot.get("props")):
+                refs.append(url)
+                parts.append(f"image {len(refs)} is the exact {name}")
+            new["refs"] = refs[:8]
+            new["prompt"] = (f"Reference images: {'; '.join(parts)}. Edit image 1 and return the same photograph: same "
+                             f"framing, pose, place, light, colors and photographic look, pixel for pixel wherever possible. "
+                             f"Change ONLY this: {qc['fix']} Everything else stays untouched. Natural skin like a real "
+                             f"photo, no retouching, no HDR.")
+        else:
+            new["refs"] = new["refs_orig"]
+            new["prompt"] = f"{new['prompt_orig']} CRITICAL, the previous attempt failed on this: {qc['fix']}"
+        db("POST", "jobs", body={"type": "keyframe.pro", "provider": "elevenlabs", "model": "gemini-3-pro-image",
+                                "max_attempts": 200, "script_id": script["id"], "input": new}, prefer="return=minimal")
+        db("PATCH", "jobs", {"id": f"eq.{j['id']}"}, {"type": "keyframe.rejected", "output": out}, prefer="return=minimal")
+        db("POST", "jobs", body={"type": "keyframe.qc", "status": "done", "provider": "anthropic", "model": CLAUDE_MODEL,
+                                "cost_usd": qc.get("cost_usd") or 0, "script_id": script["id"], "worker_id": WORKER_ID,
+                                "input": {"shot_index": inp.get("shot_index"), "try": n}, "output": qc},
+           prefer="return=minimal")
+        j["status"] = "replaced"
+        busy = True
+        log.append(f"inspector, cadrul {inp.get('shot_index')}: respins ({', '.join(qc['failed'])}), refăcut: {qc['fix'][:140]}")
+    return busy or len(todo) > 3
+
+
 def has_voice(avatar_id: str) -> bool:
     return bool((db("GET", "avatars", {"id": f"eq.{avatar_id}", "select": "voice_id"}) or [{}])[0].get("voice_id"))
 
@@ -684,11 +840,20 @@ def release_from_master(script: dict, jobs: list, log: list):
         rows = sb["pending_kf"]
     else:
         mpath = mj["output"]["path"]
-        note = ("an approved frame from this same video: the SAME man with the same face, hair, facial hair and exactly "
-                "the same clothes, in the same place, light and colors; keep all of that identical to it")
+        note_same = ("an approved frame from this same video: the SAME man with the same face, hair, facial hair and exactly "
+                     "the same clothes, in the same place, light and colors; keep all of that identical to it")
+        note_other = ("an approved frame from this same video: the SAME man with the same face, hair, facial hair and "
+                      "exactly the same clothes and accessories; copy him and his clothes from it, but NOT the place: "
+                      "the place is the one described below")
+        loc_of = {s["index"]: s.get("location_id") for s in sb["shots"]}
         rows = []
         for r in sb["pending_kf"]:
             inp = dict(r["input"])
+            note = note_same if loc_of.get(inp.get("shot_index")) == loc_of.get(sb.get("master_shot")) else note_other
+            # hainele din planșe nu se copiază, dar cele din cadrul-mamă da (înainte, promptul le interzicea pe toate)
+            inp["prompt"] = inp["prompt"].replace(
+                "do not copy the reference backgrounds or clothes",
+                "do not copy the backgrounds or clothes of the identity sheets; his clothes come only from the approved frame")
             if r["type"] == "keyframe.pro":
                 refs = list(inp.get("refs") or [])
                 m = re.search(r"image (\d+) is only a reference for the photographic look", inp["prompt"])
@@ -702,9 +867,15 @@ def release_from_master(script: dict, jobs: list, log: list):
                 rows.append({**r, "input": inp})
             else:  # cadru fără artist: tot din cadrul-mamă, pentru loc, lumină și culori (mâinile și mânecile lui)
                 inp["refs"] = [mpath]
-                inp["prompt"] = (f"Reference image: image 1 is {note}. Use it for the place, light, colors and, if any "
-                                 f"part of him is visible (hands, sleeves, back), his clothes. Photographic look: {LOOK_TEXT} "
-                                 f"New photo: {inp.get('t2i_prompt') or inp['prompt']}")
+                shot = next((s for s in sb["shots"] if s["index"] == inp.get("shot_index")), {})
+                artists = [c["avatar_id"] for c in sb.get("characters") or [] if c.get("avatar_id")]
+                use = ("Use it for the place, light, colors and, if any part of him is visible (hands, sleeves, back), "
+                       "his clothes." if note is note_same else
+                       "Use it only for his clothes, skin tone and accessories if any part of him is visible (hands, "
+                       "sleeves, back).")
+                inp["prompt"] = (f"Reference image: image 1 is {note}. {use} Photographic look: {LOOK_TEXT} "
+                                 f"New photo: {inp.get('t2i_prompt') or inp['prompt']}"
+                                 f"{continuity_text(sb, shot, {}, artists)}")
                 rows.append({"type": "keyframe.pro", "provider": "elevenlabs", "model": "gemini-3-pro-image",
                              "max_attempts": 200, "input": {**inp, "aspect_ratio": "9:16", "resolution": "2K"}})
     for r in rows:

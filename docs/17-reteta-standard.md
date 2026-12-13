@@ -37,3 +37,13 @@ Ce face sistemul, pas cu pas, când primește o idee și un avatar real (Selly).
 - **Regizorul** primește lista (`recuzita`) și trece în `shot.props` obiectele vizibile în fiecare cadru.
 - **Cadrul-cheie și video-ul** primesc automat poza fiecărui obiect ca referință.
 - **Cristian:** ecranul de recuzită în aplicație (urci poza, scrii numele și o descriere scurtă) și alegerea obiectelor pe brief; migrația în `supabase/migrations/`.
+
+## Continuitatea: fișa și inspectorul (13 dec, 06:40)
+
+De ce se schimbau hainele, locul și mâinile: fiecare cadru-cheie era o generare separată, iar ținuta și decorul existau doar ca text scris de regizor, diferit de la un cadru la altul. Modelul video nu are nicio vină aici: Wan și Seedance animă ce primesc.
+
+- **Fișa de continuitate.** Ținuta stă o singură dată în `characters[].look`, locurile (cel mult două) în `locations`, iar fiecare cadru are `location_id`. Sistemul le lipește în fiecare prompt (`continuity_text`); regizorul nu le mai rescrie.
+- **Cadrul-mamă.** Primul cadru cu artistul se face singur și trece prin inspector. Restul pornesc din el: aceeași față și aceeași ținută peste tot, același loc doar pentru cadrele din locul lui.
+- **Inspectorul** (`qc_keyframes`). Claude compară fiecare cadru cu cadrul-mamă, planșa și recuzita. Praguri: față 7, ținută 8, mâini 7, loc 7, obiect 7. Respins: o editare țintită («schimbă doar asta»), apoi o regenerare; după două încercări decide omul.
+- **Video.** Doar din cadrul-cheie aprobat, cadre de 2,5–4 s, mișcare mică. Deriva feței crește cu secundele și cu mișcarea, deci tăiem înainte să apară.
+- **De făcut după eveniment:** nota de față măsurată (similaritate InsightFace cu planșa, din `faceswap.py`), inspector și pe video (3 cadre din fiecare clip), LoRA pe avatar.
