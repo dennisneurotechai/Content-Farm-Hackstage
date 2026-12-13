@@ -42,21 +42,7 @@ Un singur brief. Un clip gata de feed. Cu fața și vocea artistului, cu acordul
 
 ## De la brief la clip
 
-```mermaid
-flowchart LR
-    B([Brief-ul omului]) --> R[Scenariu și regie<br/>Claude]
-    R --> K[Cadre-cheie<br/>Nano Banana Pro]
-    K --> A{{Aprobarea omului}}
-    A --> V[Video pe cadru<br/>Wan 3.0 · Seedance 2.5]
-    A --> G[Vocea artistului<br/>ElevenLabs]
-    V --> M[Montaj<br/>FFmpeg]
-    G --> M
-    M --> O{{Aprobarea clipului}}
-    O --> P[Publicare<br/>TikTok · Instagram]
-    P --> C[(Cifre)]
-    C -. ce a prins .-> R
-    T[Radarul viral] -. rețete de trend .-> B
-```
+<p align="center"><img src="docs/readme/flux.jpg" alt="Fluxul: brief, scenariu și regie, cadre-cheie, aprobare, video și voce, montaj, aprobare, publicare" width="100%"></p>
 
 **Pornim de la un om.** Un brief de câteva rânduri:
 
@@ -64,15 +50,15 @@ flowchart LR
 
 **Sistemul preia de aici:**
 
-| Pas | Ce se întâmplă |
+| Pasul | Ce se întâmplă |
 | --- | --- |
-| **1. Scenariul și regia** | Claude transformă ideea într-un storyboard: replica fiecărui cadru, unghiul, mișcarea camerei, tăietura, momentul în care intră drop-ul |
-| **2. Cadrele-cheie** | Fiecare cadru primește imaginea de start, cu identitatea reală a artistului |
-| **3. Aprobarea omului** | Regizorul vede cadrele și le aprobă sau cere schimbări în cuvinte simple |
-| **4. Video** | Fiecare cadru prinde viață în 9:16, cu mișcare reală |
-| **5. Vocea** | Vocea artistului citește voiceover-ul |
-| **6. Montajul** | Tăieturile cad pe respirația vocii, drop-ul muzicii pe festival, efectele pe mișcare; subtitrările nu acoperă fețele, logoul apare la final |
-| **7. Publicarea** | Clipul pleacă pe TikTok și Instagram cu link spre bilete, iar cifrele se întorc în sistem |
+| **Scenariul și regia** | Claude transformă ideea într-un storyboard: replica fiecărui cadru, unghiul, mișcarea camerei, tăietura, momentul în care intră drop-ul |
+| **Cadrele-cheie** | Fiecare cadru primește imaginea de start, cu identitatea reală a artistului |
+| **Aprobarea omului** | Regizorul vede cadrele și le aprobă sau cere schimbări în cuvinte simple |
+| **Video** | Fiecare cadru prinde viață în 9:16, cu mișcare reală |
+| **Vocea** | Vocea artistului citește voiceover-ul |
+| **Montajul** | Tăieturile cad pe respirația vocii, drop-ul muzicii pe festival, efectele pe mișcare; subtitrările nu acoperă fețele, logoul apare la final |
+| **Publicarea** | Clipul pleacă pe TikTok și Instagram cu link spre bilete, iar cifrele se întorc în sistem |
 
 ## Cum arată
 
