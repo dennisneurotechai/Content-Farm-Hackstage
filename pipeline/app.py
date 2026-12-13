@@ -178,6 +178,7 @@ Lecțiile primului clip (13:35):
 - Personajele din distribuție (cu `avatar_id`) sunt oameni reali, cu acord: în `characters` folosești ca `id` chiar `avatar_id`-ul lor și numele lor, iar `look` descrie doar ce poartă și starea lor în poveste (haine, murdărie, rupturi), nu fața, vârsta sau corpul; identitatea vine din poza lor de referință. În `image_prompt` îi numești „the man from the reference photo (Nume)” și copiezi doar hainele.
 - Personajele trebuie să arate la fel în toate cadrele: în `characters` scrii o singură dată, în engleză, aspectul fix al fiecărui personaj (față, vârstă, păr, barbă, ochelari, corp, tatuaje) și hainele lui, iar în fiecare `image_prompt` în care apare îl copiezi CUVÂNT CU CUVÂNT. Hainele se schimbă doar dacă povestea o cere (murdărie, rupturi) și scrii explicit ce s-a schimbat.
 - Un singur vorbitor pe cadru și cel mult o replică de 2–7 cuvinte; dialogul se face cu shot / reverse shot, nu cu doi oameni care vorbesc în același cadru.
+- Replicile artistului din distribuție se spun cu vocea lui reală, clonată, și fața lui animată pe cadrul-cheie: cadrul lui de replică e plan mediu sau prim-plan, privește spre cameră sau ușor lateral, gura vizibilă, fără mișcare de cameră. Replica lui poate avea până la 15 cuvinte și începe cu un tag de ton în engleză între paranteze drepte (ex. [calm], [excited], [whispers], [laughs]), care dă intonația, nu se citește.
 - `on_screen_text` doar pe cârlig și pe ultimul cadru, cel mult 6 cuvinte; nu scrii niciodată eticheta AI (montajul o pune singur) și nu folosești emoji.
 - Nicio lumină care bate direct în obiectiv (lanternă frontală, spot spre cameră): arde cadrul în alb. Sursa e lateral sau din spate.
 - Acțiunea fiecărui cadru e una clară și citibilă într-o secundă; evită gesturi ambigue (aplecat, mâini care manevrează obiecte mici).
@@ -1018,6 +1019,7 @@ def handle_talk_jobs(log: list):
                     raise RuntimeError(f"tts {r.status_code}: {r.text[:300]}")
                 upload(f"{base}/line.mp3", r.content, "audio/mpeg")
                 out["audio"] = f"{base}/line.mp3"
+                out["audio_s"] = round(len(r.content) * 8 / 192000, 2)  # mp3 CBR 192k: durata replicii
             if not out.get("generation_id"):
                 tid = kie("POST", "/jobs/createTask", {"model": "omnihuman-1-5", "input": {
                     "image_url": public_url(inp["image"]), "audio_url": public_url(out["audio"]),
@@ -1043,6 +1045,13 @@ def handle_talk_jobs(log: list):
                                           "url": path, "meta": {"model": "kie-omnihuman-1.5", "talk": True,
                                                                 "generation_id": out["generation_id"]}},
                    prefer="return=minimal")
+                # montajul taie cadrul la duration_s din storyboard: cadrul vorbit ține cât replica, ca să nu se piardă cuvinte
+                sc = (db("GET", "scripts", {"id": f"eq.{job['script_id']}", "select": "storyboard"}) or [{}])[0]
+                sb = sc.get("storyboard") or {}
+                for sh in sb.get("shots") or []:
+                    if sh.get("index") == inp["shot_index"] and out.get("audio_s"):
+                        sh["duration_s"] = round(out["audio_s"] + 0.5, 2)
+                        db("PATCH", "scripts", {"id": f"eq.{job['script_id']}"}, {"storyboard": sb}, prefer="return=minimal")
             log.append(f"replica {inp.get('shot_index')} vorbită (OmniHuman, {cost} $)")
         except Exception as e:
             db("PATCH", "jobs", {"id": f"eq.{job['id']}"}, {"status": "failed", "error": str(e)[:3000],
