@@ -382,7 +382,9 @@ LOOK_REF = os.environ.get("LOOK_REF", "engine/test/ref_look.jpg")
 LOOK_TEXT = ("a frame from a music video shot on a cinema camera with a 50mm lens at f/2, soft natural light, gentle "
              "contrast, natural muted colors, shallow depth of field, slightly soft. Natural skin exactly like a real "
              "photo: no retouching, no added pores, no sweat, no shine, no HDR, no over-sharpening.")
-IDENTITY_KINDS = ["sheet_detail", "source_photo"]  # portretul pro + pozele reale (planșele 4K ar umfla cererea la zeci de MB)
+# Planșele avatarului (portretul, fața din toate unghiurile, corpul) țin identitatea cel mai bine (testul ed/AV, 03:35);
+# pozele reale de la eveniment doar dacă avatarul nu are planșe
+IDENTITY_KINDS = ["sheet_detail", "sheet_face", "sheet_general", "source_photo"]  # portretul pro + pozele reale (planșele 4K ar umfla cererea la zeci de MB)
 
 
 def identity_refs(avatar_id: str, per_person: int, kinds: list = None) -> list[str]:
@@ -567,9 +569,10 @@ def handle_keyframed_scripts(log: list):
             people = list(dict.fromkeys(real_ids(s.get("avatar_ids"))))
             refs, who = [], []
             for a in people:  # pozele reale ale fiecărei persoane: modelul îi știe fața din toate unghiurile
-                r = identity_refs(a, max(2, 8 // max(1, len(people))), ["source_photo"])
+                r = identity_refs(a, max(3, 8 // max(1, len(people))))
                 if r:
-                    who.append(f"images {len(refs) + 2}-{len(refs) + 1 + len(r)} are real photos of the same person")
+                    who.append(f"images {len(refs) + 2}-{len(refs) + 1 + len(r)} are the identity sheets of the same person "
+                               f"(face from every angle, hair, body)")
                     refs += r
             prompt = video_prompt(s, script["storyboard"])
             if refs:
