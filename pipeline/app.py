@@ -1144,7 +1144,13 @@ def avatar_pack(avatar_id: str):
 
 @app.function(image=image, secrets=secrets, timeout=900, schedule=modal.Cron("* * * * *"), max_containers=1)
 def tick():
-    step_once.local()
+    # mai des decât o dată pe minut (Dennis, 04:35: „e cam lent”): un pas la ~12 s, cât încape în minutul cron-ului
+    t0 = time.time()
+    while True:
+        step_once.local()
+        if time.time() - t0 > 38:
+            break
+        time.sleep(12)
 
 
 @app.function(image=image, secrets=secrets)
