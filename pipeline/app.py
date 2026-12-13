@@ -717,19 +717,20 @@ def handle_keyframed_scripts(log: list):
 # omul decide la aprobare. Orice eroare a inspectorului lasă cadrul să treacă (nu oprește clipul). QC=0 îl oprește.
 QC_ON = os.environ.get("QC", "1") == "1"
 QC_MAX = int(os.environ.get("QC_MAX", "2"))
-QC_MIN = {"face": 7, "outfit": 8, "hands": 7, "background": 7, "props": 7}
+QC_MIN = {"cast": 8, "face": 8, "outfit": 8, "hands": 7, "background": 7, "props": 7}
 QC_SYSTEM = """You are the continuity supervisor of a film shoot. You compare a CANDIDATE frame with reference images \
 and decide whether it can be cut next to them without the viewer noticing a change. You compare only visible features \
 between the images; you never name or identify anyone. Score each criterion 0-10, or null when it cannot be judged \
 (e.g. no face visible, no hands visible, no prop expected, no reference for it):
-- face: same face shape, hairline, haircut, eyebrows, eyes, nose, mouth, facial hair (where it grows and where it is shaved), ears, skin tone and apparent age as the identity references. 10 = clearly the same man, 6 = a look-alike, 3 = a different man.
+- cast: exactly the people the shot expects are in frame. If the shot expects NO person and anyone (or any hand) is visible, score 0. If it expects the man and he is missing, score 0. Otherwise 10.
+- face: judged first against the MASTER frame, then the identity reference: same face shape, hairline, haircut, eyebrows, eyes, nose, mouth, facial hair (where it grows and where it is shaved), ears, skin tone and apparent age as the identity references. 10 = clearly the same man, 6 = a look-alike, 3 = a different man.
 - outfit: the same garments, colors, fit, layers and accessories (chain, watch, rings, glasses, cap) as the MASTER frame and the wardrobe text. Any changed, added or missing piece is at most 5.
 - hands: every visible hand has five natural fingers, plausible anatomy and a natural grip; nothing fused, doubled or melted.
 - background: the same place, objects, light direction, time of day and color palette as the MASTER frame when both are in the same location; null when the locations differ and there is no location text.
 - props: each prop looks exactly like its reference image: shape, colors, logo and text, readable and not redesigned.
 Also list `artifacts`: any other tell-tale AI defect (plastic skin, HDR glow, warped text, extra limbs).
 Answer with one JSON object only, no prose:
-{"face": n|null, "outfit": n|null, "hands": n|null, "background": n|null, "props": n|null, "artifacts": ["..."],
+{"cast": n, "face": n|null, "outfit": n|null, "hands": n|null, "background": n|null, "props": n|null, "artifacts": ["..."],
  "fix": "one precise instruction in English for an image editor, naming only what must change and what it must become; empty if nothing"}"""
 
 
@@ -760,7 +761,8 @@ def inspect_keyframe(sb: dict, job: dict, master_path: str | None) -> dict:
         content += [{"type": "text", "text": f"Prop reference, the exact {name}:"},
                     {"type": "image", "source": {"type": "url", "url": public_url(url)}}]
     artists = people or [c["avatar_id"] for c in sb.get("characters") or [] if c.get("avatar_id")]
-    content.append({"type": "text", "text": f"Shot: {shot.get('size')}, {shot.get('action')}."
+    expect = "the man (or the part of him the shot describes)" if people else "NO person at all"
+    content.append({"type": "text", "text": f"Shot: {shot.get('size')}, {shot.get('action')}. Expected in frame: {expect}."
                     f"{continuity_text(sb, shot, {}, artists)} Score the CANDIDATE now."})
     r = requests.post("https://api.anthropic.com/v1/messages", timeout=120, headers={
         "x-api-key": os.environ["ANTHROPIC_API_KEY"], "anthropic-version": "2023-06-01", "content-type": "application/json"},
@@ -769,7 +771,10 @@ def inspect_keyframe(sb: dict, job: dict, master_path: str | None) -> dict:
     r.raise_for_status()
     data = r.json()
     text = "".join(b.get("text", "") for b in data["content"])
-    res = json.loads(re.search(r"\{.*\}", text, re.S).group(0))
+    m = re.search(r"\{.*\}", text, re.S)
+    if not m:
+        raise RuntimeError(f"inspectorul nu a răspuns cu JSON ({data.get('stop_reason')}): {text[:160]}")
+    res = json.loads(m.group(0))
     scores = {k: res.get(k) for k in QC_MIN}
     failed = [k for k, v in scores.items() if isinstance(v, (int, float)) and v < QC_MIN[k]]
     u = data.get("usage", {})
@@ -810,7 +815,9 @@ def qc_keyframes(script: dict, jobs: list, log: list) -> bool:
             refs, parts = [j["output"]["path"]], ["image 1 is the photo to correct"]
             if master_path and master_path != j["output"]["path"]:
                 refs.append(master_path)
-                parts.append(f"image {len(refs)} is an approved frame of the same video: the same man and exactly his clothes and accessories")
+                parts.append(f"image {len(refs)} is an approved frame of the same video: " + (
+                    "the same man and exactly his clothes and accessories" if real_ids(shot.get("avatar_ids")) else
+                    "use it only for the place and light; the man in it must NOT appear in the corrected photo"))
             for a in dict.fromkeys(real_ids(shot.get("avatar_ids"))):
                 r = identity_refs(a, 2, ["sheet_detail", "sheet_face"])
                 if r:
@@ -856,45 +863,53 @@ def release_from_master(script: dict, jobs: list, log: list):
     elif sb.get("anchor"):
         rows = [from_anchor(sb, r, mj["output"]["path"]) for r in sb["pending_kf"]]
     else:
+        # 13 dec, 06:55: fiecare cadru e ALTĂ FOTOGRAFIE DIN ACEEAȘI ȘEDINȚĂ, pornită din cadrul-mamă (imaginea 1), nu o
+        # poză nouă din planșe + text. Testul 6a335171: cu planșele primele și descrierea feței în cuvinte, fața și ceasul
+        # se schimbau de la cadru la cadru, iar cadrul fără om îl copia pe om din cadrul-mamă.
         mpath = mj["output"]["path"]
-        note_same = ("an approved frame from this same video: the SAME man with the same face, hair, facial hair and exactly "
-                     "the same clothes, in the same place, light and colors; keep all of that identical to it")
-        note_other = ("an approved frame from this same video: the SAME man with the same face, hair, facial hair and "
-                      "exactly the same clothes and accessories; copy him and his clothes from it, but NOT the place: "
-                      "the place is the one described below")
         loc_of = {s["index"]: s.get("location_id") for s in sb["shots"]}
+        names = [c.get("name") for c in sb.get("characters") or [] if c.get("avatar_id") and c.get("name")]
         rows = []
         for r in sb["pending_kf"]:
             inp = dict(r["input"])
-            note = note_same if loc_of.get(inp.get("shot_index")) == loc_of.get(sb.get("master_shot")) else note_other
-            # hainele din planșe nu se copiază, dar cele din cadrul-mamă da (înainte, promptul le interzicea pe toate)
-            inp["prompt"] = inp["prompt"].replace(
-                "do not copy the reference backgrounds or clothes",
-                "do not copy the backgrounds or clothes of the identity sheets; his clothes come only from the approved frame")
-            if r["type"] == "keyframe.pro":
-                refs = list(inp.get("refs") or [])
-                m = re.search(r"image (\d+) is only a reference for the photographic look", inp["prompt"])
-                if m and refs:  # cadrul-mamă ia locul referinței de look (are deja look-ul)
-                    refs[-1] = mpath
-                    inp["prompt"] = inp["prompt"].replace(m.group(0), f"image {m.group(1)} is {note}")
-                else:
-                    refs.append(mpath)
-                    inp["prompt"] = f"Image {len(refs)} is {note}. " + inp["prompt"]
-                inp["refs"] = refs[:8]
-                rows.append({**r, "input": inp})
-            else:  # cadru fără artist: tot din cadrul-mamă, pentru loc, lumină și culori (mâinile și mânecile lui)
-                inp["refs"] = [mpath]
-                shot = next((s for s in sb["shots"] if s["index"] == inp.get("shot_index")), {})
-                artists = [c["avatar_id"] for c in sb.get("characters") or [] if c.get("avatar_id")]
-                use = ("Use it for the place, light, colors and, if any part of him is visible (hands, sleeves, back), "
-                       "his clothes." if note is note_same else
-                       "Use it only for his clothes, skin tone and accessories if any part of him is visible (hands, "
-                       "sleeves, back).")
-                inp["prompt"] = (f"Reference image: image 1 is {note}. {use} Photographic look: {LOOK_TEXT} "
-                                 f"New photo: {inp.get('t2i_prompt') or inp['prompt']}"
-                                 f"{continuity_text(sb, shot, {}, artists)}")
-                rows.append({"type": "keyframe.pro", "provider": "elevenlabs", "model": "gemini-3-pro-image",
-                             "max_attempts": 200, "input": {**inp, "aspect_ratio": "9:16", "resolution": "2K"}})
+            shot = next((s for s in sb["shots"] if s["index"] == inp.get("shot_index")), {})
+            people = list(dict.fromkeys(real_ids(shot.get("avatar_ids"))))
+            same = loc_of.get(shot.get("index")) == loc_of.get(sb.get("master_shot"))
+            desc = re.sub(r"the man from the reference photo(\s*\([^)]*\))?", "the man from image 1",
+                          inp.get("t2i_prompt") or inp["prompt"])
+            for n in names:  # numele reale nu ajung la modelul de imagine
+                desc = desc.replace(f"({n})", "").replace(n, "the man from image 1")
+            refs, parts = [mpath], []
+            if people:
+                for a in people:
+                    face = identity_refs(a, 1, ["sheet_detail"])
+                    if face:
+                        refs += face
+                        parts.append(f"Image {len(refs)} is a close portrait of the same man, only to check the fine detail "
+                                     f"of his face; ignore its clothes, light and background.")
+                who = ("It shows the SAME man as image 1: identical face, head shape, hairline, haircut and hair volume, "
+                       "eyebrows, eyes, nose, mouth, facial hair, skin tone, age and build, and exactly the same clothes "
+                       "and accessories (same shirt, t-shirt, trousers, chain, the same watch on the same wrist). "
+                       "Do not beautify, slim, age or restyle him.")
+            else:
+                who = ("NO person, no hand and no body part appears anywhere in this photo: the man from image 1 is not "
+                       "in it.")
+            for name, url in prop_refs(shot.get("props")):
+                refs.append(url)
+                parts.append(f"Image {len(refs)} is the exact {name}: reproduce it exactly, same shape, colors, logo and "
+                             f"text, never redesign it.")
+            place = ("It is taken in the SAME place as image 1, in the same minute: the same sky, sun position, light, "
+                     "colors, sand and the same objects where they stand in image 1; only the camera position and "
+                     "framing change." if same else
+                     "It is taken in a DIFFERENT place, described below; keep only the photographic look of image 1.")
+            inp["refs"] = refs[:8]
+            inp["prompt"] = (f"Image 1 is an approved photograph from a film shoot. {' '.join(parts)} Create ANOTHER "
+                             f"photograph from the same shoot, taken by the same camera a moment later. {who} {place} "
+                             f"Natural skin exactly like a real photo, no retouching, no HDR. The new photograph: {desc}"
+                             f"{continuity_text(sb, shot, {}, people)}")
+            inp["from_master"] = True
+            rows.append({"type": "keyframe.pro", "provider": "elevenlabs", "model": "gemini-3-pro-image",
+                         "max_attempts": 200, "input": {**inp, "aspect_ratio": "9:16", "resolution": "2K"}})
     for r in rows:
         db("POST", "jobs", body={"provider": "engine", **r, "script_id": script["id"]}, prefer="return=minimal")
     sb.pop("pending_kf", None)
