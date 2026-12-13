@@ -27,7 +27,7 @@ def _models():
     GFPGANer(model_path="/models/GFPGANv1.4.pth", upscale=1, arch="clean", channel_multiplier=2, bg_upsampler=None)
 
 
-image = (modal.Image.debian_slim(python_version="3.10")
+image = (modal.Image.debian_slim(python_version="3.11")
          .apt_install("build-essential", "libgl1", "libglib2.0-0")
          .pip_install("numpy<2", "opencv-python-headless==4.9.0.80", "onnxruntime==1.17.3", "Cython", "requests")
          .pip_install("insightface==0.7.3")
