@@ -13,7 +13,7 @@
   <a href="https://hackstage.neurotechagency.net"><img src="https://img.shields.io/badge/Aplica%C8%9Bia_live-2E44CE?style=for-the-badge" alt="Aplicația live"></a>
   <a href="https://hackstage.neurotechagency.net/prezentare/"><img src="https://img.shields.io/badge/Prezentarea-070B1E?style=for-the-badge" alt="Prezentarea pe o pagină"></a>
   <a href="Prezentare-Content-Farm.pdf"><img src="https://img.shields.io/badge/PDF-12_slide--uri-070B1E?style=for-the-badge" alt="Prezentarea PDF"></a>
-  <a href="https://hackstage.neurotechagency.net/neurotech-ai.mp4"><img src="https://img.shields.io/badge/Video_demo-070B1E?style=for-the-badge" alt="Video demo"></a>
+  <a href="https://hackstage.neurotechagency.net/neurotech-ai.mp4"><img src="https://img.shields.io/badge/Video-1:20-070B1E?style=for-the-badge" alt="Video de prezentare"></a>
 </p>
 
 <p align="center">
@@ -26,6 +26,11 @@
   <img src="https://img.shields.io/badge/ElevenLabs-20232A?style=flat-square&logo=elevenlabs" alt="ElevenLabs">
   <img src="https://img.shields.io/badge/FFmpeg-20232A?style=flat-square&logo=ffmpeg" alt="FFmpeg">
   <img src="https://img.shields.io/badge/Python-20232A?style=flat-square&logo=python" alt="Python">
+</p>
+
+<p align="center">
+  <a href="https://hackstage.neurotechagency.net/neurotech-ai.mp4"><img src="docs/readme/video.jpg" alt="Video de prezentare, 1:20: apasă ca să-l pornești" width="80%"></a><br>
+  <sub>Video de prezentare, 1:20. Narațiunea e cu vocea lui Selly, clonată cu AI, cu acordul lui.</sub>
 </p>
 
 > **Juriu HackStage?** Intră pe [hackstage.neurotechagency.net](https://hackstage.neurotechagency.net) cu utilizatorul `hackstage` și parola `NeuroTech-AI-castigator`. Datele sunt și sub formularul de intrare.
