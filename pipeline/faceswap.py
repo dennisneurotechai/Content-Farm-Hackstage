@@ -33,6 +33,9 @@ image = (modal.Image.debian_slim(python_version="3.11")
          .pip_install("insightface==0.7.3")
          .pip_install("torch==2.0.1", "torchvision==0.15.2", index_url="https://download.pytorch.org/whl/cpu")
          .pip_install("basicsr==1.4.2", "facexlib==0.3.0", "gfpgan==1.3.8", extra_options="--no-build-isolation")
+         # basicsr / facexlib aduc opencv-python nou, care urcă numpy la 2.x și strică onnxruntime (compilat pe numpy 1)
+         .pip_install("numpy==1.26.4", "opencv-python==4.9.0.80", "opencv-python-headless==4.9.0.80",
+                      "onnxruntime==1.17.3")
          .run_function(_models))
 
 
