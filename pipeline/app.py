@@ -277,8 +277,11 @@ def route(shot: dict, cast_by_id: dict, quality: str) -> dict:
         chain, res = ["veo-3.1-fast-generate-001"], "720p"
     elif quality == "seedance":  # Seedance 2.5: întâi prin contul ElevenLabs al lui Cristi (dacă e cheia), apoi Higgsfield (Dennis, 20:40)
         # Seedance dacă ElevenLabs îl deblochează, altfel Kling 4 (mai ieftin, ≈ 0,14 $/s); Higgsfield doar ultima rezervă
-        chain, res = (["kie-seedance-2.5", "kie-wan-3"] if os.environ.get("KIE_API_KEY") else []) + \
-            ["bytedance-seedance-v2.5", "veo-3.1-lite-generate-001"], "1080p"
+        # rețeta de la 02:00: Wan 3.0 pe Kie (0,08 $/s) implicit; Seedance 2.5 (0,32 $/s) doar ca rezervă sau cu QUALITY=final
+        chain, res = (["kie-wan-3", "kie-seedance-2.5"] if os.environ.get("KIE_API_KEY") else []) + \
+            ["bytedance-seedance-v2.5", "veo-3.1-lite-generate-001"], "720p"
+    elif quality == "final":
+        chain, res = ["kie-seedance-2.5", "kie-wan-3", "veo-3.1-lite-generate-001"], "720p"
     elif quality == "veo":  # Veo 3.1 complet pe toate cadrele (Dennis, 14:51)
         chain, res = ["veo-3.1-generate-001", "veo-3.1-fast-generate-001"], "1080p"
     elif shot.get("kind") in ("dialogue", "documentary") or len(shot.get("dialogue") or []) > 1:
@@ -372,14 +375,20 @@ def handle_approved_scripts(auto: bool, log: list):
         log.append(f"script {script['id'][:8]}: {len(rows)} portrete de personaj în coadă")
 
 
+# Look-ul fotografic (Dennis, 01:00): un cadru real din clipurile artistului ca referință; texturile nu se cer în prompt
+LOOK_REF = os.environ.get("LOOK_REF", "engine/test/ref_look.jpg")
+LOOK_TEXT = ("a frame from a music video shot on a cinema camera with a 50mm lens at f/2, soft natural light, gentle "
+             "contrast, natural muted colors, shallow depth of field, slightly soft. Natural skin exactly like a real "
+             "photo: no retouching, no added pores, no sweat, no shine, no HDR, no over-sharpening.")
 IDENTITY_KINDS = ["sheet_detail", "source_photo"]  # portretul pro + pozele reale (planșele 4K ar umfla cererea la zeci de MB)
 
 
-def identity_refs(avatar_id: str, per_person: int) -> list[str]:
+def identity_refs(avatar_id: str, per_person: int, kinds: list = None) -> list[str]:
     """Referințele de identitate ale unui avatar real: portretul, planșa feței și pozele reale de la eveniment."""
-    assets = db("GET", "avatar_assets", {"avatar_id": f"eq.{avatar_id}", "kind": f"in.({','.join(IDENTITY_KINDS)})",
+    kinds = kinds or IDENTITY_KINDS
+    assets = db("GET", "avatar_assets", {"avatar_id": f"eq.{avatar_id}", "kind": f"in.({','.join(kinds)})",
                                          "select": "kind,url", "order": "created_at"})
-    ordered = sorted(assets, key=lambda a: IDENTITY_KINDS.index(a["kind"]))
+    ordered = sorted(assets, key=lambda a: kinds.index(a["kind"]))
     return [a["url"] for a in ordered if a.get("url")][:per_person]
 
 
@@ -462,7 +471,11 @@ def handle_character_scripts(log: list):
             for c in fictional:
                 parts.append(f"image {len(refs) + 1} shows {looks[c].get('name') or c}")
                 refs.append(portraits[c])
-            refs = refs[:10]
+            refs = refs[:9]
+            look = sb.get("look_ref") or LOOK_REF
+            if look and refs:
+                refs.append(look)
+                parts.append(f"image {len(refs)} is only a reference for the photographic look")
             prompt = s["image_prompt"]
             for a in people:  # numele reale ies din prompt, rămân etichetele
                 n = avs.get(a, {}).get("name") or ""
@@ -476,7 +489,7 @@ def handle_character_scripts(log: list):
                           f"exactly the same man as in his reference images: identical face shape, eyes, nose, mouth, "
                           f"eyebrows, hairline and haircut, skin, age, facial hair, ears and build. Do not beautify, "
                           f"do not change ethnicity or age, do not copy the reference backgrounds or clothes. "
-                          f"New photo: {prompt}")
+                          f"Photographic look: {LOOK_TEXT} New photo: {prompt}")
             base = {"prompt": prompt, "width": KEYFRAME_W, "height": KEYFRAME_H, "seed": s["index"] * 101,
                     "script_id": script["id"], "shot_index": s["index"], "role": "start",
                     "t2i_prompt": s["image_prompt"],
@@ -549,10 +562,22 @@ def handle_keyframed_scripts(log: list):
         rows = []
         for s in script["storyboard"]["shots"]:
             f = frames.get(s["index"], {})
+            people = list(dict.fromkeys(real_ids(s.get("avatar_ids"))))
+            refs, who = [], []
+            for a in people:  # pozele reale ale fiecărei persoane: modelul îi știe fața din toate unghiurile
+                r = identity_refs(a, max(2, 8 // max(1, len(people))), ["source_photo"])
+                if r:
+                    who.append(f"images {len(refs) + 2}-{len(refs) + 1 + len(r)} are real photos of the same person")
+                    refs += r
+            prompt = video_prompt(s, script["storyboard"])
+            if refs:
+                prompt = (f"Image 1 is the first frame: the place, the light, the camera and the look of the whole "
+                          f"video. {'; '.join(who)}: his face must be exactly this face at every angle. "
+                          f"Start exactly on image 1. {prompt}")
             rows.append({"type": "video.generate", "provider": "elevenlabs", "script_id": script["id"],
                          "max_attempts": 200, "input": {"shot_index": s["index"], "start": f.get("start"),
                                                         "end": f.get("end"), "route": s["route"],
-                                                        "prompt": video_prompt(s, script["storyboard"])}})
+                                                        "refs": refs[:9], "prompt": prompt}})
         db("POST", "jobs", body=rows, prefer="return=minimal")
         log.append(f"script {script['id'][:8]}: {len(rows)} cadre trimise la animat")
 
@@ -561,9 +586,12 @@ def video_prompt(shot: dict, sb: dict) -> str:
     lines = " ".join(f'Character says in Romanian, clearly and naturally: \"{d["line"]}\"'
                      for d in shot.get("dialogue") or [])
     vl = sb.get("visual_language") or {}
-    return (f"{shot['motion_prompt']} {lines} Sound: {shot.get('sfx') or 'natural room tone'}. "
-            f"No music. Keep the face, body and clothes exactly as in the first frame. "
-            f"Photorealistic, handheld documentary feel, {vl.get('film', '')}, vertical 9:16.").strip()
+    # rețeta de realism (Dennis, 02:00): o mișcare simplă și reală, viteză normală, cameră de cinema, look-ul primului cadru
+    return (f"A real moment from a music video, filmed on a cinema camera with a 50mm lens, handheld with a very slight "
+            f"natural sway. {shot['motion_prompt']} {lines} Everything moves at normal real-life speed like ordinary "
+            f"footage, no slow motion, no dramatic camera move. Light and colors stay exactly as in the first frame. "
+            f"Keep the face, hair, facial hair, body and clothes exactly as in the first frame. Natural skin, no "
+            f"retouching. Sound: {shot.get('sfx') or 'natural room tone'}. No music. Vertical 9:16.").strip()
 
 
 def el(method: str, path: str, body=None):
