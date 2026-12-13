@@ -1709,6 +1709,17 @@ def talk_render(script_id: str):
         raise
 
 
+TALK_PROMPT = ("Reference images: the first one is the shot itself, the exact frame this video opens on. The others are photos "
+               "of the same man: take his face only from these photos and from the first image; ignore their clothes, light "
+               "and backgrounds. One continuous shot, no cuts, that opens on exactly the composition of the first reference "
+               "image. He speaks the words of the reference audio track straight to the camera, lips in sync with it from "
+               "the first word to the last, relaxed and natural: small mouth movements, relaxed jaw, he never "
+               "over-articulates. Restrained body language: small nods, eyebrows lifting on the key words, one hand rising "
+               "once in a loose gesture and resting again. Locked camera at eye level, no zoom, normal real-life speed. He "
+               "looks exactly like the reference images for the whole shot, with real unretouched skin; no smoothing, no "
+               "beautifying, no deformation, no drift. The reference audio is the only voice; no music, no other voices.")
+
+
 def handle_talk_jobs(log: list):
     """talk.generate: o replică spusă de artist, cu vocea lui și buzele sincronizate.
     1) vocea: ElevenLabs v4 (Dennis, 02:26: v3 sună urât pe clona lui Selly) pe clona artistului (avatars.voice_id), cu tag-urile de ton date de regie;
@@ -1735,29 +1746,91 @@ def handle_talk_jobs(log: list):
                 upload(f"{base}/line.mp3", r.content, "audio/mpeg")
                 out["audio"] = f"{base}/line.mp3"
                 out["audio_s"] = round(len(r.content) * 8 / 192000, 2)  # mp3 CBR 192k: durata replicii
-            if not out.get("generation_id"):
+            # Rețeta din docs/20 (13 dec, 10:05): Seedance 2.5 cu cadrul, planșele și vocea ca referințe, apoi Sync Lipsync 3
+            # pe pista exactă. TALK_ENGINE=omnihuman revine la varianta veche; orice refuz al API-ului cade tot pe ea.
+            if not out.get("generation_id") and os.environ.get("TALK_ENGINE", "seedance") == "seedance":
+                try:
+                    d = max(4, min(30, int(out["audio_s"]) + 2))
+                    refs = [inp["image"]] + identity_refs(inp["avatar_id"], 3, ["sheet_detail", "sheet_face", "sheet_general"])
+                    audio = requests.get(public_url(out["audio"]), timeout=60).content
+                    body = {"model_id": "bytedance-seedance-v2.5", "prompt": TALK_PROMPT, "duration_secs": d,
+                            "resolution": inp.get("talk_resolution", "720p"), "aspect_ratio": "9:16", "generate_audio": True,
+                            "reference_images": [img_ref(r) for r in refs],
+                            "reference_audios": [{"type": "inline_base64", "mime_type": "audio/mpeg",
+                                                  "content_base64": base64.b64encode(audio).decode()}]}
+                    code, res = el("POST", "/flows/video", body)
+                    if code >= 300 or not res.get("id"):
+                        raise RuntimeError(f"{code} {json.dumps(res)[:600]}")
+                    out.update({"generation_id": "el:" + res["id"], "model": "bytedance-seedance-v2.5", "stage": "video",
+                                "duration_s": d, "submitted_at": time.time()})
+                except Exception as e:
+                    out["seedance_error"] = str(e)[:600]
+                    log.append(f"replica {inp.get('shot_index')}: Seedance cu referințe refuzat, trec pe OmniHuman ({str(e)[:120]})")
+            if (out.get("generation_id") or "").startswith("el:"):
+                code, res = el("GET", f"/flows/video/{out['generation_id'][3:]}")
+                if res.get("status") == "failed":
+                    if out.get("stage") != "sync":
+                        raise RuntimeError(f"{res.get('failure_reason')}: {res.get('error_message')}")
+                    res = {"status": "completed", "content_url": public_url(out["raw"])}  # lipsync picat: rămâne video-ul Seedance
+                    out["sync_error"] = "lipsync eșuat"
+                if res.get("status") != "completed":
+                    db("PATCH", "jobs", {"id": f"eq.{job['id']}"},
+                       {"status": "queued", "worker_id": None, "output": out,
+                        "run_after": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + 20))},
+                       prefer="return=minimal")
+                    continue
+                video = requests.get(res["content_url"], timeout=300).content
+                if out.get("stage") == "video":  # pasul 2: buzele pe pista exactă a vocii
+                    upload(f"{base}/raw.mp4", video, "video/mp4")
+                    out["raw"] = f"{base}/raw.mp4"
+                    try:
+                        audio = requests.get(public_url(out["audio"]), timeout=60).content
+                        code, r2 = el("POST", "/flows/video", {
+                            "model_id": "sync-lipsync-v3", "sync_mode": "cut_off",
+                            "video": {"type": "inline_base64", "mime_type": "video/mp4",
+                                      "content_base64": base64.b64encode(video).decode()},
+                            "audio": {"type": "inline_base64", "mime_type": "audio/mpeg",
+                                      "content_base64": base64.b64encode(audio).decode()}})
+                        if code >= 300 or not r2.get("id"):
+                            raise RuntimeError(f"{code} {json.dumps(r2)[:600]}")
+                        out.update({"generation_id": "el:" + r2["id"], "stage": "sync"})
+                        db("PATCH", "jobs", {"id": f"eq.{job['id']}"},
+                           {"status": "queued", "worker_id": None, "output": out,
+                            "run_after": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + 20))},
+                           prefer="return=minimal")
+                        continue
+                    except Exception as e:  # fără lipsync rămâne video-ul Seedance, cu vorbirea lui
+                        out["sync_error"] = str(e)[:600]
+                res = {"status": "completed", "content_url": None, "credits": None, "_video": video}
+            elif not out.get("generation_id"):
                 tid = kie("POST", "/jobs/createTask", {"model": "omnihuman-1-5", "input": {
                     "image_url": public_url(inp["image"]), "audio_url": public_url(out["audio"]),
                     "prompt": (inp.get("prompt") or "Natural, real person talking, subtle head movement, normal speed.")[:300],
                     "output_resolution": int(inp.get("resolution", 1080))}})["taskId"]  # 1080: gura rămâne clară
                 out.update({"generation_id": "kie:" + tid, "model": "kie-omnihuman-1.5", "submitted_at": time.time()})
-            res = kie_poll(out["generation_id"][4:])
-            if res["status"] == "failed":
-                raise RuntimeError(f"{res.get('failure_reason')}: {res.get('error_message')}")
-            if res["status"] != "completed":
-                db("PATCH", "jobs", {"id": f"eq.{job['id']}"},
-                   {"status": "queued", "worker_id": None, "output": out,
-                    "run_after": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + 20))},
-                   prefer="return=minimal")
-                continue
+            if out["generation_id"].startswith("kie:"):
+                res = kie_poll(out["generation_id"][4:])
+                if res["status"] == "failed":
+                    raise RuntimeError(f"{res.get('failure_reason')}: {res.get('error_message')}")
+                if res["status"] != "completed":
+                    db("PATCH", "jobs", {"id": f"eq.{job['id']}"},
+                       {"status": "queued", "worker_id": None, "output": out,
+                        "run_after": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + 20))},
+                       prefer="return=minimal")
+                    continue
             path = f"{base}/video.mp4"
-            upload(path, requests.get(res["content_url"], timeout=300).content, "video/mp4")
-            cost = round(float(res.get("credits") or 0) * 0.005, 4)
-            rpc("finish_job", {"p_id": job["id"], "p_output": {**out, "path": path, "cost_source": "kie_credits"},
+            upload(path, res.get("_video") or requests.get(res["content_url"], timeout=300).content, "video/mp4")
+            if out["generation_id"].startswith("el:"):  # estimare din creditele măsurate (docs/20): Seedance cu referințe + lipsync
+                per_s = 1.24 if inp.get("talk_resolution") == "1080p" else 0.55
+                cost = round(float(out.get("duration_s") or 0) * (per_s + (0.15 if out.get("stage") == "sync" else 0)), 2)
+            else:
+                cost = round(float(res.get("credits") or 0) * 0.005, 4)
+            rpc("finish_job", {"p_id": job["id"], "p_output": {**out, "path": path,
+                                                                "cost_source": "estimare" if out["generation_id"].startswith("el:") else "kie_credits"},
                                "p_error": None, "p_cost_usd": cost})
             if job.get("script_id"):  # cadrul vorbit intră în montaj ca orice cadru video
                 db("POST", "assets", body={"script_id": job["script_id"], "shot_index": inp["shot_index"], "kind": "video",
-                                          "url": path, "meta": {"model": "kie-omnihuman-1.5", "talk": True,
+                                          "url": path, "meta": {"model": out.get("model") or "kie-omnihuman-1.5", "talk": True,
                                                                 "generation_id": out["generation_id"]}},
                    prefer="return=minimal")
                 # montajul taie cadrul la duration_s din storyboard: cadrul vorbit ține cât replica, ca să nu se piardă cuvinte
@@ -1767,7 +1840,7 @@ def handle_talk_jobs(log: list):
                     if sh.get("index") == inp["shot_index"] and out.get("audio_s"):
                         sh["duration_s"] = round(out["audio_s"] + 0.5, 2)
                         db("PATCH", "scripts", {"id": f"eq.{job['script_id']}"}, {"storyboard": sb}, prefer="return=minimal")
-            log.append(f"replica {inp.get('shot_index')} vorbită (OmniHuman, {cost} $)")
+            log.append(f"replica {inp.get('shot_index')} vorbită ({out.get('model')}, {cost} $)")
         except Exception as e:
             db("PATCH", "jobs", {"id": f"eq.{job['id']}"}, {"status": "failed", "error": str(e)[:3000],
                                                            "output": out or None}, prefer="return=minimal")
