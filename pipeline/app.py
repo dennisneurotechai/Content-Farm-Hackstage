@@ -602,6 +602,7 @@ def handle_keyframed_scripts(log: list):
             if speaker and f.get("start"):
                 # replica artistului: vocea lui (v4) + OmniHuman pe cadrul-cheie, nu vocea inventată de modelul video
                 talks.append({"type": "talk.generate", "provider": "kie", "script_id": script["id"], "avatar_id": speaker,
+                              "max_attempts": 200,  # fiecare verificare la Kie consumă o încercare
                               "input": {"shot_index": s["index"], "avatar_id": speaker, "image": f["start"],
                                         "line": " ".join(d["line"] for d in s["dialogue"] if d.get("avatar_id") == speaker),
                                         "prompt": "Real person talking naturally to the camera, subtle head movement, "
