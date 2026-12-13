@@ -2,8 +2,9 @@
 <!--
   Prezentarea Content Farm, echipa Neurotech AI, HackStage 2026 (12 slide-uri; refăcută pe 13 dec: linkuri spre site, aplicație și GitHub,
   cu coduri QR, subsol unitar, etichete în limbajul vizual v2, rolurile echipei ca pe pagina de prezentare).
-  Sursa PDF-ului (docs/prezentare/content-farm-neurotech-ai.pdf, copiat în rădăcina repo-ului (Prezentare-Content-Farm.pdf, pentru GitHub) și în web/public/neurotech-ai.pdf, adică hackstage.neurotechagency.net/neurotech-ai.pdf), randat cu Chromium headless
-  (`browse pdf --prefer-css-page-size --print-background`). Stilul urmează docs/design/design-system.md („Pentru slide-uri”).
+  Sursa PDF-ului (docs/prezentare/content-farm-neurotech-ai.pdf, copiat în rădăcina repo-ului (Prezentare-Content-Farm.pdf, pentru GitHub) și în web/public/neurotech-ai.pdf, adică hackstage.neurotechagency.net/neurotech-ai.pdf).
+  PDF-ul e făcut din imagini, câte una pe slide, ca să arate la fel în orice cititor: din worker/, `node ../docs/prezentare/verifica.mjs`
+  (așezarea), `node ../docs/prezentare/pdf.mjs` (imaginile), `python3 ../docs/prezentare/pdf.py` (PDF-ul și copiile). Stilul urmează docs/design/design-system.md („Pentru slide-uri”).
   Reguli de conținut (cerute de Cristian): limbaj simplu, fără termeni inventați, fără bani, fără cifre de cod sau de joburi.
   img/: cadre din clipurile făcute de sistem, capturi din aplicația live decupate fără sume, pozele de la eveniment
   (inainte-*.jpg, decupate pe artist, sala estompată, fără metadate), avatarele făcute de sistem (avatar-*.jpg) și codurile QR
@@ -192,12 +193,12 @@
 <section class="slide white">
   <div class="eyebrow">Avatarul · de unde am pornit</div>
   <h2 style="max-width:1500px;">Am pornit de la câteva poze făcute cu telefonul, aici, la HackStage.</h2>
-  <p class="lead">Selly și Dizo, artiști din rețeaua Global Records, au acceptat să fie fotografiați din față și din profil.</p>
+  <p class="lead" style="max-width:1680px;">Selly și Dizo, artiști din rețeaua Global Records, au acceptat să fie fotografiați din față și din profil.</p>
   <div class="grid" style="grid-template-columns:repeat(4,1fr); gap:24px; margin-top:auto; margin-bottom:64px;">
-    <figure style="margin:0;"><img src="img/inainte-selly-fata.jpg" class="shot" style="width:100%; aspect-ratio:4/5;"><figcaption style="font-size:22px; color:var(--muted); margin-top:16px;"><b style="color:var(--navy);">Selly</b>, din față</figcaption></figure>
-    <figure style="margin:0;"><img src="img/inainte-selly-profil.jpg" class="shot" style="width:100%; aspect-ratio:4/5;"><figcaption style="font-size:22px; color:var(--muted); margin-top:16px;"><b style="color:var(--navy);">Selly</b>, din profil</figcaption></figure>
-    <figure style="margin:0;"><img src="img/inainte-dizo-fata.jpg" class="shot" style="width:100%; aspect-ratio:4/5;"><figcaption style="font-size:22px; color:var(--muted); margin-top:16px;"><b style="color:var(--navy);">Dizo</b>, din față</figcaption></figure>
-    <figure style="margin:0;"><img src="img/inainte-dizo-profil.jpg" class="shot" style="width:100%; aspect-ratio:4/5;"><figcaption style="font-size:22px; color:var(--muted); margin-top:16px;"><b style="color:var(--navy);">Dizo</b>, din profil</figcaption></figure>
+    <figure style="margin:0;"><img src="img/inainte-selly-fata.jpg" class="shot" style="width:100%; aspect-ratio:1/1;"><figcaption style="font-size:22px; color:var(--muted); margin-top:16px;"><b style="color:var(--navy);">Selly</b>, din față</figcaption></figure>
+    <figure style="margin:0;"><img src="img/inainte-selly-profil.jpg" class="shot" style="width:100%; aspect-ratio:1/1;"><figcaption style="font-size:22px; color:var(--muted); margin-top:16px;"><b style="color:var(--navy);">Selly</b>, din profil</figcaption></figure>
+    <figure style="margin:0;"><img src="img/inainte-dizo-fata.jpg" class="shot" style="width:100%; aspect-ratio:1/1;"><figcaption style="font-size:22px; color:var(--muted); margin-top:16px;"><b style="color:var(--navy);">Dizo</b>, din față</figcaption></figure>
+    <figure style="margin:0;"><img src="img/inainte-dizo-profil.jpg" class="shot" style="width:100%; aspect-ratio:1/1;"><figcaption style="font-size:22px; color:var(--muted); margin-top:16px;"><b style="color:var(--navy);">Dizo</b>, din profil</figcaption></figure>
   </div>
   <div class="foot"><span class="brand"><svg class="mark"><use href="#cf"/></svg>Content Farm</span><span class="site">hackstage.neurotechagency.net</span><span>4 / 12</span></div>
 </section>
@@ -207,16 +208,16 @@
   <div class="eyebrow">Avatarul · ce a făcut sistemul</div>
   <h2 style="max-width:1500px;">Din aceste poze, sistemul a construit avatarul fiecărui artist.</h2>
   <p class="lead" style="max-width:1600px;">Avatarul e referința pentru fiecare cadru în care apare artistul, ca să arate la fel în tot clipul.</p>
-  <div style="display:grid; grid-template-columns:210px 56px 1fr 56px 148px; row-gap:20px; align-items:center; margin-top:auto; margin-bottom:96px;">
+  <div style="display:grid; grid-template-columns:210px 56px 1fr 56px 148px; row-gap:18px; align-items:center; margin-top:auto; margin-bottom:76px;">
     <p style="font-size:20px; color:var(--hint); font-weight:600;">Poza de la eveniment</p><span></span><p style="font-size:20px; color:var(--hint); font-weight:600;">Avatarul: fața din patru unghiuri, cu aceeași lumină</p><span></span><p style="font-size:20px; color:var(--hint); font-weight:600;">În clip</p>
-    <img src="img/inainte-selly-fata.jpg" class="shot" style="width:210px; height:262px;">
+    <img src="img/inainte-selly-fata.jpg" class="shot" style="width:210px; height:226px;">
     <span style="font-size:44px; color:var(--royal); text-align:center;">→</span>
-    <img src="img/avatar-selly.jpg" class="shot" style="width:100%; height:262px; object-position:center 30%;">
+    <img src="img/avatar-selly.jpg" class="shot" style="width:100%; height:226px; object-position:center 30%;">
     <span style="font-size:44px; color:var(--royal); text-align:center;">→</span>
-    <img src="img/hero1.jpg" class="shot" style="width:148px; height:262px;">
-    <img src="img/inainte-dizo-fata.jpg" class="shot" style="width:210px; height:262px;">
+    <img src="img/hero1.jpg" class="shot" style="width:148px; height:226px;">
+    <img src="img/inainte-dizo-fata.jpg" class="shot" style="width:210px; height:226px;">
     <span style="font-size:44px; color:var(--royal); text-align:center;">→</span>
-    <img src="img/avatar-dizo.jpg" class="shot" style="width:100%; height:262px; object-position:center 30%;">
+    <img src="img/avatar-dizo.jpg" class="shot" style="width:100%; height:226px; object-position:center 30%;">
     <span></span><span></span>
   </div>
   <div class="foot"><span class="brand"><svg class="mark"><use href="#cf"/></svg>Content Farm</span><span class="site">hackstage.neurotechagency.net</span><span>5 / 12</span></div>
@@ -257,7 +258,7 @@
   <div class="eyebrow">Omul decide</div>
   <h2>Clipul nu pleacă nicăieri fără aprobarea unui om.</h2>
   <div style="display:flex; gap:64px; margin-top:auto; margin-bottom:76px; align-items:flex-start;">
-    <img src="img/clip-video.jpg" class="shot" style="width:380px; height:674px; flex:none;">
+    <img src="img/clip-video.jpg" class="shot" style="width:360px; height:638px; flex:none;">
     <div style="flex:1; display:flex; flex-direction:column; gap:40px;">
       <img src="img/clip-control.jpg" class="shot" style="width:860px;">
       <div style="display:flex; flex-direction:column; gap:26px;">
