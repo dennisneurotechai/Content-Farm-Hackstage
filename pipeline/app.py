@@ -1007,6 +1007,30 @@ def step(log: list):
 
 
 @app.function(image=image, secrets=secrets, timeout=120)
+def el_check():
+    """Verifică cheile ElevenLabs fără să genereze nimic: contul, creditele și vocea lui Selly (fără valori de chei)."""
+    import requests
+    for k in ("ELEVENLABS_API_KEY", "ELEVENLABS_VIDEO_API_KEY"):
+        v = os.environ.get(k)
+        if not v:
+            print(k, "lipsește")
+            continue
+        h = {"xi-api-key": v.strip()}
+        print(k, f"{len(v)} caractere, spații la capete: {v != v.strip()}")
+        r = requests.get(f"{EL_API}/user/subscription", headers=h, timeout=30)
+        if r.status_code < 300:
+            d = r.json()
+            print("  cont:", d.get("tier"), "| credite folosite", d.get("character_count"), "din", d.get("character_limit"))
+        else:
+            print("  abonament:", r.status_code, r.text[:200])
+    for a in db("GET", "avatars", {"select": "name,voice_id", "voice_id": "not.is.null"}):
+        r = requests.get(f"{EL_API}/voices/{a['voice_id']}", headers={"xi-api-key": os.environ["ELEVENLABS_API_KEY"]}, timeout=30)
+        print(f"vocea lui {a['name']} ({a['voice_id']}):", "există pe contul din ELEVENLABS_API_KEY" if r.status_code < 300
+              else f"{r.status_code} {r.text[:150]}")
+    print("KIE_API_KEY:", "setată" if os.environ.get("KIE_API_KEY") else "lipsește")
+
+
+@app.function(image=image, secrets=secrets, timeout=120)
 def hf_check():
     """Verifică cheia Higgsfield fără să genereze nimic: formatul variabilelor (fără valori) și un apel la /requests."""
     for k in ("HF_API_KEY", "HF_API_KEY_ID", "HF_API_KEY_SECRET"):
