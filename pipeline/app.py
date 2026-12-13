@@ -256,6 +256,7 @@ MODUL VOICEOVER (obligatoriu pentru acest clip; are prioritate peste regulile de
 - Maximum două locuri în tot clipul, iar ținuta se schimbă doar dacă se schimbă locul și povestea o cere.
 - `on_screen_text` doar pe ultimul cadru (CTA scurt); subtitrările vocii le pune montajul.
 - CONTINUITATEA (13 dec, 06:30): în `locations` scrii cele cel mult două locuri, fiecare o singură dată, în engleză (spațiul, obiectele mari, culorile, lumina, ora), iar fiecare cadru primește `location_id`. Ținuta artistului stă doar în `characters[].look`: piesă cu piesă, cu culoare, material și detalii (guler, fermoar, lanț, ceas, inele), fără variante. Sistemul le lipește singur în fiecare cadru, deci în `image_prompt` NU mai descrii hainele și nici decorul, doar acțiunea, încadrarea și lumina cadrului.
+- ȚINUTA ARTISTULUI (07:15): dacă în distribuție are `tinuta_fixa`, în `characters[].look` o copiezi exact, cuvânt cu cuvânt, fără nimic adăugat (fără rucsac, lanțuri, ceasuri sau haine în plus). E stilul lui real și sistemul o impune oricum.
 - ÎNCADRAREA ARTISTULUI (06:50): în cadrele în care i se vede fața, el e în plan mediu (MS) sau prim-plan (MCU), cu fața spre cameră sau la trei sferturi, ochii deschiși, expresie firească; niciodată din profil, cu capul dat pe spate sau cu fața mică în cadru. Cadrele largi îl arată din spate.
 - În `image_prompt` NU scrii: granulație, ISO, motion blur, focus moale, pori, transpirație, culori de film (color negative, lifted blacks, desaturated), HDR, vignetă. Doar încadrarea, acțiunea și lumina (sursă, direcție, oră).
 - Mâinile: cel mult o mână în cadru, nemișcată, care ține obiectul mare și întreg; fără degete care manevrează obiecte mici, fără mâini împreunate, fără gesturi spre cameră. În `image_prompt` nu ceri pori, transpirație sau textură de piele."""
@@ -352,12 +353,14 @@ def handle_new_briefs(quality: str, auto: bool, log: list):
             cast_in = brief.get("cast") or []
             ids = [c["avatar_id"] for c in cast_in if c.get("avatar_id")]
             avatars = {a["id"]: a for a in db("GET", "avatars", {
-                "id": f"in.({','.join(ids)})", "select": "id,name,description,personality,sheet_url"})} if ids else {}
+                "id": f"in.({','.join(ids)})", "select": "id,name,description,personality,sheet_url,wardrobe"})} if ids else {}
             cast = [{"avatar_id": c["avatar_id"], "name": avatars.get(c["avatar_id"], {}).get("name"),
                      "descriere_fizica": avatars.get(c["avatar_id"], {}).get("description"),
                      "personalitate": avatars.get(c["avatar_id"], {}).get("personality"),
                      "rol": c.get("role"), "role_reference_intern": c.get("role_reference"),
-                     "prezenta": c.get("presence")} for c in cast_in if c.get("avatar_id")]
+                     "prezenta": c.get("presence"),
+                     # ținuta fixă a artistului (stilul lui real); regizorul n-o inventează (Dennis, 07:15)
+                     "tinuta_fixa": avatars.get(c["avatar_id"], {}).get("wardrobe")} for c in cast_in if c.get("avatar_id")]
             sb, cost, usage = claude_storyboard(brief, cast, list_music())
             cast_by_id = {c["avatar_id"]: c for c in cast}
             by_name = {(c.get("name") or "").strip().lower(): c["avatar_id"] for c in cast}
@@ -365,6 +368,8 @@ def handle_new_briefs(quality: str, auto: bool, log: list):
                 aid = ch["id"] if ch.get("id") in cast_by_id else by_name.get((ch.get("name") or "").strip().lower())
                 if aid:
                     ch["avatar_id"] = aid  # artist real: identitatea vine din poza lui, nu din descriere
+                    if cast_by_id[aid].get("tinuta_fixa") and not brief.get("costume"):
+                        ch["look"] = cast_by_id[aid]["tinuta_fixa"]  # aceeași ținută în tot clipul, cea a avatarului
             for i, shot in enumerate(sb["shots"], 1):
                 shot["index"] = i
                 shot["avatar_ids"] = [a for a in real_ids(shot.get("avatar_ids")) if a in cast_by_id]
@@ -777,7 +782,7 @@ def qc_keyframes(script: dict, jobs: list, log: list) -> bool:
     done = [j for j in jobs if j["type"] == "keyframe.pro" and j["status"] == "done" and (j.get("output") or {}).get("path")]
     mj = next((j for j in done if j["input"].get("shot_index") == sb.get("master_shot")), None)
     master_path = mj["output"]["path"] if mj else None
-    todo = [j for j in done if "qc" not in j["output"]]
+    todo = [j for j in done if "qc" not in j["output"] and not j["input"].get("anchor_of")]  # ancora o judecă omul
     busy = False
     for j in todo[:3]:
         inp, n = j["input"], int(j["input"].get("qc_try") or 0)
@@ -932,12 +937,12 @@ def anchor_row(script: dict, sb: dict) -> dict | None:
     loc = next((l["description"] for l in sb.get("locations") or [] if l.get("id") == first.get("location_id")), "")
     refs.append(LOOK_REF)
     prompt = (f"Images 1-{len(refs) - 1} show the same real man, PERSON A: copy his face, head shape, hairline, haircut, "
-              f"eyebrows, eyes, nose, mouth, facial hair, ears, skin tone, age and build exactly. Ignore the clothes and "
-              f"backgrounds of these images. Image {len(refs)} is only a reference for the photographic look. New photo: "
-              f"medium close-up portrait of PERSON A, head and shoulders, facing the camera straight on, relaxed neutral "
-              f"expression, eyes open looking into the lens, face in sharp focus and well lit. He wears: {look} "
-              f"Background, out of focus: {loc or 'the place of the first scene'}. Soft daylight on his face."
-              + ANCHOR_TAIL)
+              f"eyebrows, eyes, nose, mouth, facial hair, ears, skin tone, age and build exactly. Image {len(refs)} is "
+              f"only a reference for the photographic look. New photo: tight head-and-shoulders portrait of PERSON A, "
+              f"framed from the top of the head to the upper chest, his face filling a large part of the frame, facing "
+              f"the camera straight on, relaxed neutral expression, eyes open looking into the lens, face in sharp focus "
+              f"and evenly lit by soft daylight. He wears (only the upper part is visible): {look} "
+              f"Plain, softly lit neutral background, slightly out of focus." + ANCHOR_TAIL)
     return {"type": "keyframe.pro", "provider": "elevenlabs", "model": "gemini-3-pro-image", "max_attempts": 200,
             "input": {"prompt": prompt, "refs": refs, "aspect_ratio": "9:16", "resolution": "2K", "identity": True,
                       "shot_index": 0, "role": "start", "anchor_of": a,
