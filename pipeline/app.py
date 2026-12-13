@@ -492,7 +492,9 @@ def handle_character_scripts(log: list):
             per = max(3, 10 // max(1, len(people) + len(fictional)))
             refs, parts = [], []
             for a in people:
-                r = identity_refs(a, per) or ([avs[a]["sheet_url"]] if avs.get(a, {}).get("sheet_url") else [])
+                # doar planșele avatarului (testul ed/AV): pozele de telefon amestecate cu planșele trag fața în altă parte
+                r = (identity_refs(a, per, ["sheet_detail", "sheet_face", "sheet_general"]) or identity_refs(a, per)
+                     or ([avs[a]["sheet_url"]] if avs.get(a, {}).get("sheet_url") else []))
                 if r:
                     parts.append(f"images {len(refs) + 1}-{len(refs) + len(r)} all show {labels[a]}, one real man")
                     refs += r
@@ -503,7 +505,7 @@ def handle_character_scripts(log: list):
                 refs.append(url)
                 parts.append(f"image {len(refs)} is the exact {name}: reproduce it exactly, same shape, colors, logo "
                              f"and text, never redesign it")
-            refs = refs[:9]
+            refs = refs[:7]  # Nano Banana pe Kie primește cel mult 8 imagini: a 8-a e referința de look, altfel se pierdea
             look = sb.get("look_ref") or LOOK_REF
             if look and refs:
                 refs.append(look)
