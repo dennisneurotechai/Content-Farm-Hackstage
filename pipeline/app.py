@@ -1268,7 +1268,7 @@ def handle_avatar_pro_jobs(log: list):
             if not out.get("generation_id"):
                 if use_kie:
                     # modelul de imagine: nano-banana-pro implicit; IMG_MODEL sau input.img_model = nano-banana-3 (test A/B, 07:30)
-                    m = inp.get("img_model") or os.environ.get("IMG_MODEL", "nano-banana-pro")
+                    m = inp.get("img_model") or os.environ.get("IMG_MODEL", "nano-banana-3")  # testul A/B 07:45: NB3 ține fața și corpul mai bine
                     body = {"prompt": inp["prompt"],
                             "image_input": [public_url(p) for p in inp.get("refs", [])[:(14 if m == "nano-banana-3" else 8)]],
                             "aspect_ratio": inp.get("aspect_ratio", "9:16"), "resolution": inp.get("resolution", "2K")}
