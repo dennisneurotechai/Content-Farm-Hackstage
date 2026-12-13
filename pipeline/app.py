@@ -904,7 +904,12 @@ def release_from_master(script: dict, jobs: list, log: list):
 
 # ───────────── Rețeta cadrelor-cheie (06:50, testată: ancora + birou + plajă, același om și aceleași haine) ─────────────
 ANCHOR_TAIL = (" Shot on a cinema camera, 50mm lens, face in sharp focus, natural colors, natural skin exactly like a real "
-               "photo, no retouching, no HDR, no grain.")
+               "photo, no retouching, no HDR, no grain. Light only from real sources in the scene, mostly one window from "
+               "the side: uneven, one side of the face clearly darker, deep natural shadows, nothing evenly lit. "
+               "A real lived-in place with small imperfections, not a clean render.")
+# finisaj foto pe video, după generare (nu atinge identitatea): moliciune de obiectiv, culori reale, granulație
+REAL_FINISH = ("gblur=sigma=0.45,eq=contrast=1.04:saturation=0.88,"
+               "colorbalance=rs=0.015:bs=-0.02:rh=0.02:bh=-0.025,noise=c0s=8:c1s=3:c2s=3:allf=t+u,vignette=angle=PI/6")
 # ce strică fața când apare în promptul regizorului: granulație, blur, focus moale, pori, culori de film, ochi închiși
 BAD = re.compile(r"[^.]*\b(grain|ISO \d+|motion blur|soft focus|focus a touch soft|pores|sweat|color negative|"
                  r"lifted blacks|desaturated|film stock|chromatic|vignett\w*|halation|HDR)\b[^.]*\.?", re.I)
@@ -1515,7 +1520,7 @@ def vo_render(script_id: str):
         ass_path = os.path.join(tmp, "subs.ass")
         open(ass_path, "w").write("\n".join(ass))
         fc.append("".join(f"[v{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0[vc]")
-        fc.append(f"[vc]ass={ass_path},format=yuv420p[vout]")
+        fc.append(f"[vc]{REAL_FINISH},ass={ass_path},format=yuv420p[vout]")
         k = n
         inp += ["-i", vo_path]
         fc.append(f"[{k}:a]aresample=48000,aformat=channel_layouts=stereo,highpass=f=80,"
@@ -1646,7 +1651,7 @@ def talk_render(script_id: str):
         ass.append(f"Dialogue: 0,{ts(0)},{ts(total)},Label,,0,0,0,,Conținut generat cu AI")
         ass_path = os.path.join(tmp, "subs.ass")
         open(ass_path, "w").write("\n".join(ass))
-        fc.append(f"[vc]ass={ass_path},format=yuv420p[vout]")
+        fc.append(f"[vc]{REAL_FINISH},ass={ass_path},format=yuv420p[vout]")
         music = (sb.get("music") or {}).get("asset") or next(iter(list_music()), None)
         if music:
             mf = os.path.join(tmp, "music" + os.path.splitext(music)[1])
