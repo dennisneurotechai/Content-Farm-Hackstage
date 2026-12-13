@@ -13,6 +13,7 @@ import Modal from '../components/Modal'
 import Icon from '../components/Icon'
 import PageHeader from '../components/PageHeader'
 import '../styles/clipuri.css'
+import { posterOf } from '../components/Media'
 
 // O variantă a clipului, cu lista de piste (timeline) a montajului.
 type Sibling = ClipRow & { timeline: unknown }
@@ -142,7 +143,7 @@ export default function Clip() {
         {/* Stânga: player-ul vertical și, sub el, filele variantelor ca un singur .seg. */}
         <div className="clip-stage">
           <div className="player">
-            {url ? <video src={url} controls playsInline preload="metadata" onLoadedMetadata={(e) => setVideoDur(Number.isFinite(e.currentTarget.duration) ? Math.round(e.currentTarget.duration) : null)} /> : (
+            {url ? <video src={url} poster={posterOf(url) || undefined} controls playsInline preload="metadata" onLoadedMetadata={(e) => setVideoDur(Number.isFinite(e.currentTarget.duration) ? Math.round(e.currentTarget.duration) : null)} /> : (
               <div className="clip-player-empty"><span className="moment-ph-ic"><Icon name="clip" size={24} /></span>Se montează</div>
             )}
             {tag && <span className="glass-tag">{tag}</span>}

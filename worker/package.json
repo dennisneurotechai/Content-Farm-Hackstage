@@ -12,7 +12,8 @@
     "test": "vitest run",
     "smoke:montage": "node --env-file=.env --import tsx scripts/smoke-montage.ts",
     "probe:tiktok": "node --env-file=.env --import tsx scripts/probe-tiktok.ts",
-    "measure": "node --env-file=.env --import tsx scripts/measure-clip.ts"
+    "measure": "node --env-file=.env --import tsx scripts/measure-clip.ts",
+    "postere": "node --env-file=.env --import tsx scripts/postere.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.20.0",

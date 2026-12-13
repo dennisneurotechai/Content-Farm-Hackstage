@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as R
 import { Link, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { briefStage, initialsOf, isVerified, mediaUrl, when, type Brief, type Tone } from '../lib/data'
-import { Img } from '../components/Media'
+import { Img, POSTER_AT_S, VideoCover } from '../components/Media'
 import VerifiedBadge from '../components/VerifiedBadge'
 import Icon from '../components/Icon'
 import { useSticky } from '../lib/cache'
@@ -139,7 +139,7 @@ function usePreview() {
     const v = ref.current
     if (!v) return
     v.pause()
-    v.currentTime = 0.5                                             // înapoi la cadrul de copertă (#t=0.5)
+    v.currentTime = POSTER_AT_S                                     // înapoi la cadrul de copertă
     if (playing === v) playing = null
   }
   useEffect(() => () => window.clearTimeout(timer.current), [])
@@ -150,7 +150,7 @@ function usePreview() {
       timer.current = window.setTimeout(() => {
         const v = ref.current
         if (!v) return
-        if (playing && playing !== v) { playing.pause(); playing.currentTime = 0.5 }   // un singur video odată
+        if (playing && playing !== v) { playing.pause(); playing.currentTime = POSTER_AT_S }   // un singur video odată
         playing = v
         v.muted = true
         v.play().catch(() => {})                                    // browserul poate refuza; coperta rămâne
@@ -160,13 +160,13 @@ function usePreview() {
   }
 }
 
-// Coperta: video (cu cadrul de la 0,5 s), imagine sau placeholder cu titlul pe fundalul de brand.
+// Coperta: video (posterul WebP, clipul abia la hover), imagine sau placeholder cu titlul pe fundalul de brand.
 function CoverMedia({ cover, title, videoRef, big }: { cover: Cover; title: string; videoRef: RefObject<HTMLVideoElement | null>; big?: boolean }) {
   if (cover.kind === 'video') return (
     <>
       {/* Pe cardul mare clipul vertical stă întreg (cu eticheta AI vizibilă), peste cadrul-cheie estompat ca fundal */}
       {big && cover.poster && <img className="bf-cv-bg" src={cover.poster} alt="" aria-hidden="true" loading="lazy" decoding="async" />}
-      <video ref={videoRef} src={`${cover.url}#t=0.5`} preload="metadata" muted playsInline loop aria-hidden="true" />
+      <VideoCover src={cover.url} videoRef={videoRef} loop />
       <span className="bf-cv-play" aria-hidden="true"><Icon name="play" size={big ? 18 : 14} /></span>
     </>
   )

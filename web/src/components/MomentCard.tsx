@@ -8,6 +8,7 @@ import { Link } from 'react-router-dom'
 import Icon from './Icon'
 import { CLIP_STATUS, aiTag, mediaUrl, variantName, type Clip, type StoryMeta } from '../lib/data'
 import '../styles/clipuri.css'
+import { POSTER_AT_S, VideoCover } from './Media'
 
 export type CardClip = Pick<Clip, 'id' | 'variant' | 'video_url' | 'status' | 'ai_label'>
 
@@ -16,7 +17,6 @@ const ORDER = ['A', 'B', 'C']
 // Întârzierea până pornește previzualizarea la hover (un mouse care doar trece peste card nu pornește nimic).
 const HOVER_DELAY_MS = 200
 // Secunda din clip folosită ca afiș (primul cadru util, după eventualul negru de început).
-const POSTER_AT_S = 0.5
 // Câte carduri intră în cascadă la apariție (restul apar direct).
 const CASCADE_MAX = 12
 
@@ -81,11 +81,11 @@ export default function MomentCard({ sb, clips, expected, index }: { sb: StoryMe
   // Întârzierea de intrare (30 ms pe poziție) doar pentru primele 12 carduri; restul apar fără cascadă.
   const enterStyle = index != null && index < CASCADE_MAX ? ({ '--i': index } as CSSProperties) : undefined
 
-  // Fața cardului: primul cadru (video cu preload="metadata", deci fără descărcarea întregului fișier), gradientul și textele.
+  // Fața cardului: posterul WebP (VideoCover; clipul se încarcă doar la previzualizare), gradientul și textele.
   const face = (
     <>
       {src ? (
-        <video ref={videoRef} className="mc-video" src={`${src}#t=${POSTER_AT_S}`} preload="metadata" muted playsInline loop disablePictureInPicture aria-hidden="true" tabIndex={-1} />
+        <VideoCover src={src} videoRef={videoRef} className="mc-video" loop />
       ) : (
         // Fără video încă: montajul lucrează; iconița pulsează discret.
         <span className="mc-working" aria-hidden="true"><span className="mc-working-ic"><Icon name="clip" size={20} /></span></span>

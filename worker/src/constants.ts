@@ -54,3 +54,10 @@ export const TRENDS = {
 } as const;
 /** Clasificarea radarului (personaj / format / trend) cu Claude pe primele classifyTop clipuri: doar text și cifre. */
 export const TREND_CLAUDE = { model: 'claude-opus-5-5', effort: 'low', maxTokens: 16000, classifyTop: 40, usdPerMTokIn: 4, usdPerMTokOut: 20 } as const;
+
+/**
+ * Posterul fiecărui clip (13 dec, viteza paginilor): o imagine WebP mică lângă MP4, același drum cu `_poster.webp` în loc de `.mp4`
+ * (ex. clips/<id>/A.mp4 → clips/<id>/A_poster.webp). Interfața (web/src/components/Media.tsx, posterOf) o arată în liste
+ * în loc să încarce clipul. atS: cadrul de copertă (același ca #t=0.5 din web); width: lățimea în pixeli; quality: WebP 0–100.
+ */
+export const POSTER = { atS: 0.5, width: 480, quality: 70, suffix: '_poster.webp', contentType: 'image/webp' } as const;

@@ -15,6 +15,7 @@ import FilterBar from '../components/FilterBar'
 import PageHeader from '../components/PageHeader'
 import Toolbar from '../components/Toolbar'
 import '../styles/clipuri.css'
+import { VideoCover } from '../components/Media'
 
 type Filter = 'all' | 'clipping' | 'ai'
 // Un moment (sau un clip generat) = un scenariu, cu variantele lui.
@@ -158,7 +159,7 @@ export default function Clipuri() {
                 {/* Antetul emisiunii: cadrul 16:9, titlul, cifrele, starea și acțiunea secundară „Deschide emisiunea”. */}
                 <header className="clip-ep">
                   <span className="clip-ep-cover" aria-hidden="true">
-                    {coverSrc ? <video src={`${coverSrc}#t=0.5`} preload="metadata" muted playsInline tabIndex={-1} /> : <Icon name="play" size={18} />}
+                    {coverSrc ? <VideoCover src={coverSrc} /> : <Icon name="play" size={18} />}
                   </span>
                   <div className="clip-ep-info">
                     <h2 className="clip-ep-title">{p.title}</h2>

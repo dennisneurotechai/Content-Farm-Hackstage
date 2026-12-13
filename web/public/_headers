@@ -1,0 +1,6 @@
+# Antetele Cloudflare Pages (13 dec, viteza): fișierele din /assets au hash în nume, deci nu se schimbă niciodată;
+# browserul le ține un an și nu mai întreabă serverul. index.html rămâne fără cache (implicit), ca o versiune nouă să apară imediat.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/prezentare/assets/*
+  Cache-Control: public, max-age=86400

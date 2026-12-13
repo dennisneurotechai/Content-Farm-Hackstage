@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, Link, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBoundary, useScrolled } from './Safe'
 import Logo from './Logo'
@@ -20,11 +20,11 @@ const NAV: NavItem[] = [
   { to: '/avatare', label: 'Avatare', icon: 'user' },
   { to: '/cifre', label: 'Cifre', icon: 'bars' },
 ]
-// Butonul „+ Creează”: cele trei feluri de a porni producția, într-un singur loc (înlocuiesc intrările Clipping și Scurtmetraj din meniu).
+// Butonul „+ Creează”: felurile de a porni producția, într-un singur loc. Scurtmetrajul scos din meniu (Cristian, 13 dec);
+// pagina /scurtmetraj rămâne, doar că nu mai e oferită de aici.
 const CREATE: { to: string; label: string; hint: string }[] = [
   { to: '/briefuri/nou', label: 'Clip dintr-o idee', hint: 'Scrii ideea, sistemul face clipul' },
   { to: '/clipping', label: 'Clipuri dintr-o emisiune', hint: 'Un link sau un fișier, momentele bune tăiate vertical' },
-  { to: '/scurtmetraj', label: 'Scurtmetraj', hint: 'O poveste mai lungă, împărțită în scene' },
   { to: '/avatare/nou', label: 'Avatar nou', hint: 'Un artist sau un personaj, din poze, cu planșele lui' },
 ]
 // Numele paginii-părinte, pentru legătura „‹ Înapoi” de deasupra titlului (paginile de detaliu)
@@ -150,8 +150,8 @@ export default function Shell() {
       <main className="page" ref={mainRef}>
         {parent && <button type="button" className="crumb" onClick={goBack}><Icon name="back" size={16} />{PARENT_LABEL[parent] ?? (parent.startsWith('/briefuri/') ? 'Brief-ul' : 'Înapoi')}</button>}
         {/* Apariția paginii noi: doar conținutul, din CSS (.route-in), fără ViewTransition: pe telefon aceea stingea și
-            barele fixe și se bloca uneori („ViewTransition timed out”, QA mobil 13 dec) */}
-        <div className="route-in" key={loc.pathname}><ErrorBoundary><Outlet /></ErrorBoundary></div>
+            barele fixe și se bloca uneori („ViewTransition timed out”, QA mobil 13 dec). Suspense: paginile din lazyPage, de obicei deja descărcate */}
+        <div className="route-in" key={loc.pathname}><ErrorBoundary><Suspense fallback={null}><Outlet /></Suspense></ErrorBoundary></div>
       </main>
 
       <div className="toasts" aria-live="polite">

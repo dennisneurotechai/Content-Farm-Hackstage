@@ -18,7 +18,8 @@ import { analyzeMusic, type MusicInfo } from '../../../montage/src/music.ts';
 import { render } from '../../../montage/src/render.ts';
 import { MAX_UPLOAD_BYTES } from '../../../montage/src/constants.ts';
 import { applyOverrides, parseOverrides } from '../../../montage/src/variants.ts';
-import { DEFAULT_VARIANT } from '../constants.js';
+import { DEFAULT_VARIANT, POSTER } from '../constants.js';
+import { makePoster, posterPath } from '../poster.js';
 import type { AssetRow, MontageStore } from '../montage-store.js';
 import type { Handler } from '../types.js';
 
@@ -128,6 +129,9 @@ export function montageRender(store: MontageStore, tmpRoot: string, opts: Render
       const path = `clips/${clipId}/${variant}.mp4`;
       await store.upload(path, out, 'video/mp4');
       await store.updateClip(clipId, { video_url: path, timeline, ai_label: !sb.source_footage });   // CC4: filmarea reală nu e „generată”
+      // Posterul (WebP mic) lângă MP4, pentru listele din web/: o eroare aici nu strică clipul, doar intră în note
+      try { const pf = join(dir, 'poster.webp'); await makePoster(out, pf); await store.upload(posterPath(path), pf, POSTER.contentType); }
+      catch (e) { notes.push(`poster: ${(e as Error).message.slice(0, 200)}`); }
       const items = (k: string) => timeline.tracks.find((t) => t.kind === k)?.items ?? [];
       return {
         output: { clip_id: clipId, variant, video_url: path, duration_s: timeline.duration_s, size_bytes: size,
