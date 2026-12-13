@@ -101,6 +101,16 @@ export default function Storyboard() {
     else load()
   }
 
+  // Cadrele cu oameni reali așteaptă aprobarea omului înainte de animare (status 'hold' + cadrele-cheie gata).
+  async function approveKeyframes() {
+    if (!supabase || !script) return
+    const { error } = await supabase.from('scripts')
+      .update({ status: 'keyframes', storyboard: { ...script.storyboard, keyframes_approved: true } })
+      .eq('id', script.id).eq('status', 'hold')
+    if (error) setErr('Cadrele-cheie nu s-au aprobat: ' + error.message)
+    else load()
+  }
+
   if (script === undefined) return <div className="card"><div className="skeleton bf-skel-lg" /></div>
 
   const sb = script?.storyboard
@@ -117,12 +127,13 @@ export default function Storyboard() {
   const vDone = progress.filter((p) => p.video_status === 'done').length
   const anyFail = (k: 'keyframe_status' | 'video_status') => progress.some((p) => p[k] === 'failed')
   const montageJobs = jobs.filter((j) => j.type.startsWith('montage.') || j.type === 'sfx.generate')
-  const s1: StepState = st === 'draft' ? 'active' : st === 'hold' || st === 'failed' ? 'fail' : script ? 'done' : 'todo'
+  const kfWait = st === 'hold' && shots.length > 0 && kfDone === shots.length   // cadrele-cheie gata, așteaptă omul
+  const s1: StepState = st === 'draft' ? 'active' : (st === 'hold' && !kfWait) || st === 'failed' ? 'fail' : script ? 'done' : 'todo'
   const s2: StepState = !shots.length || st === 'draft' ? 'todo' : kfDone === shots.length ? 'done' : anyFail('keyframe_status') ? 'fail' : kfDone || st === 'keyframes' ? 'active' : 'todo'
   const s3: StepState = !shots.length || st === 'draft' ? 'todo' : vDone === shots.length ? 'done' : anyFail('video_status') ? 'fail' : vDone || st === 'videos' ? 'active' : 'todo'
   const s4: StepState = clips.some((c) => c.video_url) ? 'done' : montageJobs.some((j) => j.status === 'failed') ? 'fail' : montageJobs.length || st === 'montage' ? 'active' : 'todo'
   const s5: StepState = posts.some((p) => p.status === 'published') ? 'done' : posts.some((p) => p.status === 'failed') ? 'fail' : posts.length || clips.some((c) => c.status === 'approved') ? 'active' : 'todo'
-  const stagePill = stage && <span className={`pill pill-${st === 'hold' ? 'amber' : stage[1]}`}>{st === 'hold' ? 'Oprit de om' : stage[0]}</span>
+  const stagePill = stage && <span className={`pill pill-${st === 'hold' ? 'amber' : stage[1]}`}>{kfWait ? 'Cadre-cheie de aprobat' : st === 'hold' ? 'Oprit de om' : stage[0]}</span>
 
   return (
     <>
@@ -182,18 +193,24 @@ export default function Storyboard() {
         <section className="card bf-flow">
           <ol className="story">
             <Step n={1} title={`Storyboard · ${shots.length} cadre`} state={s1} cost={sum(jobs, (j) => j.type === 'script.write')}>
-              {st === 'hold' && <div className="alert bf-hold">Oprit de om înainte de producție.</div>}
+              {st === 'hold' && !kfWait && <div className="alert bf-hold">Oprit de om înainte de producție.</div>}
               {st === 'draft' && <p className="muted small">Verifică cadrele de mai jos, apoi „Aprobă”; producția pornește singură.</p>}
             </Step>
-            <Step n={2} title={`Cadre-cheie · ${kfDone} din ${shots.length}`} state={s2} cost={sum(jobs, (j) => ['keyframe', 'image.t2i', 'image.edit'].includes(j.type))}>
+            <Step n={2} title={`Cadre-cheie · ${kfDone} din ${shots.length}`} state={s2} cost={sum(jobs, (j) => ['keyframe', 'keyframe.pro', 'image.t2i', 'image.edit'].includes(j.type))}>
               {kfDone > 0 && <div className="bf-thumbs">{progress.filter((p) => p.keyframe_url).map((p) => (
                 <a key={p.shot_index} href={p.keyframe_url!} target="_blank" rel="noreferrer" className="bf-thumb" aria-label={`Cadrul-cheie ${p.shot_index}, deschide imaginea`}>
                   <Img src={p.keyframe_url!} alt={`Cadrul ${p.shot_index}`} />
                   <span className="bf-tag">{p.shot_index}</span>
                 </a>
               ))}</div>}
+              {kfWait && (
+                <div className="bf-kf-approve">
+                  <p className="muted small">Verifică fața și obiectele în fiecare cadru. După aprobare pornesc animarea, replicile și montajul.</p>
+                  <button type="button" className="btn btn-primary" onClick={approveKeyframes}><Icon name="check" size={16} />Aprobă cadrele-cheie</button>
+                </div>
+              )}
             </Step>
-            <Step n={3} title={`Video pe cadru · ${vDone} din ${shots.length}`} state={s3} cost={sum(jobs, (j) => j.type === 'video.generate')}>
+            <Step n={3} title={`Video pe cadru · ${vDone} din ${shots.length}`} state={s3} cost={sum(jobs, (j) => j.type === 'video.generate' || j.type === 'talk.generate')}>
               {vDone > 0 && <div className="bf-thumbs">{progress.filter((p) => p.video_url).map((p) => (
                 <a key={p.shot_index} href={p.video_url!} target="_blank" rel="noreferrer" className="bf-thumb" aria-label={`Video, cadrul ${p.shot_index}, deschide clipul`}>
                   {p.keyframe_url ? <Img src={p.keyframe_url} alt={`Video, cadrul ${p.shot_index}`} /> : <LazyVideo src={`${p.video_url}#t=0.5`} />}

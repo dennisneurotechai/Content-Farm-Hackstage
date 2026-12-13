@@ -316,3 +316,7 @@ a.bf-card:active { transform: scale(0.985); transition-duration: var(--dur-press
 .bf-prop-check { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 999px; background: var(--royal); color: #fff; display: flex; align-items: center; justify-content: center; }
 .bf-prop-name { font-size: 13px; }
 .bf-prop-add .bf-prop-img { border: 1px dashed var(--line-2); box-shadow: none; background: transparent; }
+
+/* Aprobarea cadrelor-cheie (cadre cu oameni reali): textul și butonul sub miniaturi */
+.bf-kf-approve { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+.bf-kf-approve p { margin: 0; flex: 1 1 240px; }
