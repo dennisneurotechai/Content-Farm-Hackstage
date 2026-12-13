@@ -3,9 +3,11 @@ import Logo from '../components/Logo'
 import { supabase } from '../lib/supabase'
 import '../styles/sistem.css'
 import Icon from '../components/Icon'
+import { JURY, loginEmail } from '../lib/login'
 
 // Ecranul de intrare (ruta /login, grupul „Sistem”): un card centrat cu logoul, titlul, Email + Parola și mesajul de eroare.
 // Intrarea e cu parolă (signInWithPassword) sau cu link pe email (signInWithOtp, fără conturi noi). Înscrierile publice sunt oprite.
+// Se poate intra și cu un nume de utilizator (lib/login.ts); sub formular stă contul juriului, cu buton de completare.
 // Etichetele „Email”, „Parola” și butonul „Intră” le folosesc testele automate (worker/tmp/shot.mjs): nu se redenumesc.
 
 type Msg = { kind: 'error' | 'ok'; text: string } | null
@@ -22,7 +24,7 @@ export default function Login() {
     if (!supabase) return
     setBusy(true)
     setMsg(null)
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+    const { error } = await supabase.auth.signInWithPassword({ email: loginEmail(email), password })
     setBusy(false)
     if (error) setMsg({ kind: 'error', text: /invalid/i.test(error.message) ? 'Emailul sau parola nu se potrivesc.' : 'Nu am putut intra. Încearcă din nou.' })
   }
@@ -37,7 +39,7 @@ export default function Login() {
     setBusy(true)
     setMsg(null)
     const { error } = await supabase.auth.signInWithOtp({
-      email: email.trim(),
+      email: loginEmail(email),
       options: { shouldCreateUser: false, emailRedirectTo: window.location.origin },
     })
     setBusy(false)
@@ -51,7 +53,7 @@ export default function Login() {
           <header className="sys-login-head">
             <Logo size={56} label="Content Farm" />
             <h1 id="login-title">Intră în Content Farm</h1>
-            <p>Doar pentru echipă. Conturile le face administratorul.</p>
+            <p>Pentru echipă și pentru juriul HackStage.</p>
           </header>
 
           {!supabase ? (
@@ -62,8 +64,8 @@ export default function Login() {
           ) : (
             <form className="sys-login-form" onSubmit={withPassword}>
               <div className="sys-field">
-                <label className="label" htmlFor="email">Email</label>
-                <input id="email" className="input" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nume@echipa.test" />
+                <label className="label" htmlFor="email">Email sau utilizator</label>
+                <input id="email" className="input" type="text" inputMode="email" autoCapitalize="none" autoCorrect="off" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nume@echipa.test" />
               </div>
               <div className="sys-field">
                 <label className="label" htmlFor="pass">Parola</label>
@@ -76,6 +78,17 @@ export default function Login() {
                 <button type="button" className="btn btn-secondary" disabled={busy} onClick={withLink}><Icon name="mail" size={16} />Trimite-mi un link pe email</button>
               </div>
             </form>
+          )}
+          {/* Contul juriului: datele la vedere și un buton care le pune în formular */}
+          {supabase && (
+            <aside className="sys-jury" aria-label="Contul pentru juriu">
+              <div className="sys-jury-head"><span className="sys-jury-ico"><Icon name="user" size={18} /></span><b>Ești din juriul HackStage?</b></div>
+              <dl className="sys-jury-rows">
+                <div><dt>Utilizator</dt><dd><code>{JURY.user}</code></dd></div>
+                <div><dt>Parola</dt><dd><code>{JURY.password}</code></dd></div>
+              </dl>
+              <button type="button" className="btn btn-secondary" onClick={() => { setEmail(JURY.user); setPassword(JURY.password); setMsg(null) }}><Icon name="check" size={16} />Completează datele</button>
+            </aside>
           )}
         </section>
         <p className="sys-login-foot">Înscrierile publice sunt oprite. Datele din aplicație sunt fictive.</p>

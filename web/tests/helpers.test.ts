@@ -58,3 +58,13 @@ describe('variantName', () => {
     expect(variantName('B')).toBe('Varianta B')
   })
 })
+
+// Intrarea cu nume de utilizator: numele scurt primește domeniul conturilor, emailul rămâne cum e
+import { JURY, LOGIN_DOMAIN, loginEmail } from '../src/lib/login'
+describe('loginEmail', () => {
+  it('numele de utilizator devine email pe domeniul conturilor scurte', () => {
+    expect(loginEmail(' HackStage ')).toBe(`hackstage@${LOGIN_DOMAIN}`)
+    expect(loginEmail(JURY.user)).toBe(`${JURY.user}@${LOGIN_DOMAIN}`)
+  })
+  it('un email rămâne neschimbat', () => { expect(loginEmail('Ana@echipa.test')).toBe('ana@echipa.test') })
+})

@@ -1,6 +1,6 @@
 // Recuzita (/recuzita, fila de lângă Avatare; docs/17-reteta-standard.md, secțiunea Recuzita): biblioteca obiectelor recurente
 // din clipuri (biletul Beach, Please!, un logo, un obiect de scenă). Sus, formularul de adăugare: poza (urcată în media/props/),
-// numele, o descriere scurtă și alte nume; dedesubt, grila obiectelor, fiecare cu „Scoate”. Citește și scrie tabela props.
+// numele, alte nume și o descriere scurtă, fiecare câmp cu iconița lui; dedesubt, grila obiectelor, fiecare cu „Scoate”. Citește și scrie tabela props.
 // Poza e referința exactă pe care o primesc cadrele-cheie și video-ul; regizorul alege obiectele vizibile în fiecare cadru.
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import AvatarTabs from '../components/AvatarTabs'
@@ -73,29 +73,36 @@ export default function Recuzita() {
 
   return (
     <>
-      <PageHeader title="Recuzită" subtitle="Obiectele care apar des în clipuri, cu poza lor ca referință exactă pentru cadre și video." tabs={<AvatarTabs />} />
+      <PageHeader title="Recuzită" subtitle="Obiectele care apar des în clipuri, cu poza lor ca referință exactă pentru cadre și video." tabs={<AvatarTabs />}
+        meta={props ? <span>{props.length} {props.length === 1 ? 'obiect' : 'obiecte'}</span> : undefined} />
 
-      {/* Adăugarea: poza în stânga, câmpurile în dreapta */}
+      {/* Adăugarea: poza în stânga; în dreapta numele și alte nume pe un rând, descrierea dedesubt */}
       <form className="card rz-form" onSubmit={add}>
         <button type="button" className="rz-drop" onClick={() => input.current?.click()} aria-label={file ? 'Schimbă poza' : 'Alege poza'}>
           {preview ? <img src={preview} alt="" /> : <><Icon name="image" size={26} /><span>Poza obiectului</span><small>pe fundal simplu, bine luminat</small></>}
         </button>
         <input ref={input} type="file" accept="image/*" hidden onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
         <div className="rz-fields">
-          <div>
-            <label className="label" htmlFor="rz-name">Numele</label>
-            <input id="rz-name" className="input" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="Biletul Beach, Please!" />
+          <h2 className="rz-title"><Icon name="plus" size={18} />Obiect nou</h2>
+          <div className="rz-row">
+            <div>
+              <label className="label rz-label" htmlFor="rz-name"><Icon name="ticket" size={16} />Numele</label>
+              <input id="rz-name" className="input" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="Biletul Beach, Please!" />
+            </div>
+            <div>
+              <label className="label rz-label" htmlFor="rz-al"><Icon name="list" size={16} />Alte nume <span className="rz-opt">(opțional, cu virgulă)</span></label>
+              <input id="rz-al" className="input" value={aliases} onChange={(e) => setAliases(e.target.value)} placeholder="bilet, biletul de festival" />
+            </div>
           </div>
           <div>
-            <label className="label" htmlFor="rz-desc">Descrierea, pe scurt</label>
+            <label className="label rz-label" htmlFor="rz-desc"><Icon name="doc" size={16} />Descrierea, pe scurt</label>
             <input id="rz-desc" className="input" value={desc} maxLength={240} onChange={(e) => setDesc(e.target.value)} placeholder="Bilet fizic, carton lucios, logo-ul festivalului și data vizibile" />
           </div>
-          <div>
-            <label className="label" htmlFor="rz-al">Alte nume <span className="clipping-opt">(opțional, cu virgulă)</span></label>
-            <input id="rz-al" className="input" value={aliases} onChange={(e) => setAliases(e.target.value)} placeholder="bilet, biletul de festival" />
-          </div>
           {msg && <div className={`alert ${msg.kind === 'error' ? 'alert-error' : 'alert-ok'}`} role="status">{msg.text}</div>}
-          <div><button type="submit" className="btn btn-primary" disabled={!ready}><Icon name="plus" size={16} />{busy ? 'Se urcă…' : 'Adaugă în recuzită'}</button></div>
+          <div className="rz-actions">
+            <button type="submit" className="btn btn-primary" disabled={!ready}><Icon name="upload" size={16} />{busy ? 'Se urcă…' : 'Adaugă în recuzită'}</button>
+            <span className="rz-hint"><Icon name="sparkle" size={16} />Poza devine referința exactă pentru cadre și video.</span>
+          </div>
         </div>
       </form>
 
@@ -114,7 +121,7 @@ export default function Recuzita() {
               <div className="rz-body">
                 <b>{p.name}</b>
                 {p.description && <p>{p.description}</p>}
-                {(p.aliases ?? []).length > 0 && <div className="rz-alias">{p.aliases!.map((a) => <span key={a} className="pill pill-gray">{a}</span>)}</div>}
+                {(p.aliases ?? []).length > 0 && <div className="rz-alias"><Icon name="list" size={14} />{p.aliases!.map((a) => <span key={a} className="pill pill-gray">{a}</span>)}</div>}
               </div>
               <button type="button" className="btn btn-secondary btn-sm rz-del" onClick={() => setDel(p)}><Icon name="close" size={16} />Scoate</button>
             </article>

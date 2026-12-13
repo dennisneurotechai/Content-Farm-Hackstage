@@ -126,27 +126,37 @@
 /* Scheletul fișei, cât se încarcă avatarul. */
 .av-skeleton-fisa { height: 260px; }
 
-/* Recuzita (Recuzita.tsx, 13 dec): formularul cu poza în stânga, apoi grila obiectelor */
-.rz-form { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 20px; margin-bottom: 24px; align-items: start; }
-.rz-drop { aspect-ratio: 1; width: 100%; border: 1px dashed var(--line-2); border-radius: var(--r-ctl); background: var(--bg); color: var(--muted);
+/* Recuzita (Recuzita.tsx, 13 dec): formularul pe toată lățimea (poza în stânga, câmpurile cu iconițe în dreapta), apoi grila */
+.rz-form { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; margin-bottom: 24px; align-items: stretch; }
+.rz-drop { min-height: 220px; width: 100%; border: 1px dashed var(--line-2); border-radius: var(--r-ctl); background: var(--bg); color: var(--muted);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer; font: inherit; overflow: hidden; padding: 0; }
 .rz-drop img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
 .rz-drop span { font-weight: 600; color: var(--royal); }
 .rz-drop small { font-size: 12px; }
-.rz-fields { display: flex; flex-direction: column; gap: 14px; }
+.rz-fields { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.rz-title { display: flex; align-items: center; gap: 8px; }
+.rz-title svg { color: var(--royal); }
+.rz-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.rz-label { display: flex; align-items: center; gap: 8px; }
+.rz-label svg { flex: none; color: var(--royal); }
+.rz-opt { font-weight: 400; color: var(--muted); }
+.rz-actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: auto; }
+.rz-hint { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
 .rz-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
-.rz-card { display: flex; flex-direction: column; gap: 10px; }
-.rz-img { aspect-ratio: 1; border-radius: var(--r-ctl); overflow: hidden; background: #fff; box-shadow: inset 0 0 0 1px var(--line-2); }
+.rz-card { display: flex; flex-direction: column; gap: 12px; }
+.rz-img { aspect-ratio: 4 / 3; border-radius: var(--r-ctl); overflow: hidden; background: #fff; box-shadow: inset 0 0 0 1px var(--line-2); }
 .rz-img img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .rz-body { display: flex; flex-direction: column; gap: 4px; flex: 1; }
 .rz-body p { font-size: 13px; color: var(--muted); }
-.rz-alias { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.rz-alias { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 4px; color: var(--hint); }
 .rz-del { align-self: flex-start; }
 .rz-skel { aspect-ratio: 3 / 4; border-radius: var(--r-card); }
 @media (max-width: 1100px) { .rz-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 720px) {
-  .rz-form { grid-template-columns: minmax(0, 1fr); }
-  .rz-drop { max-width: 200px; }
+  .rz-form { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .rz-drop { min-height: 150px; }
+  .rz-row { grid-template-columns: minmax(0, 1fr); }
+  .rz-actions .btn { width: 100%; justify-content: center; }
   .rz-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 }
 

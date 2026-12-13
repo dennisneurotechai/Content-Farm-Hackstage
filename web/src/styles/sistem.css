@@ -133,3 +133,14 @@
   .sys-cost-value { font-size: 34px; }
   .sys-login-card { padding: 28px 20px 24px; }
 }
+
+/* Contul juriului, sub formularul de intrare (Login.tsx): titlul cu iconiță, cele două date pe rânduri, butonul de completare */
+.sys-jury { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 14px; background: rgba(46, 68, 206, 0.06); }
+.sys-jury-head { display: flex; align-items: center; gap: 10px; font-size: 15px; }
+.sys-jury-ico { flex: none; width: 32px; height: 32px; border-radius: 9px; background: rgba(46, 68, 206, 0.1); color: var(--royal); display: flex; align-items: center; justify-content: center; }
+.sys-jury-rows { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.sys-jury-rows > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; }
+.sys-jury-rows dt { color: var(--muted); }
+.sys-jury-rows dd { margin: 0; }
+.sys-jury code { font-size: 14px; font-weight: 600; color: var(--text); background: var(--surface); padding: 3px 10px; border-radius: 8px; }
+.sys-jury .btn { width: 100%; justify-content: center; }
