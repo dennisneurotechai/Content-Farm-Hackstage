@@ -20,6 +20,7 @@ MAX_CLIPURI = 12                                     # câte clipuri analizăm (
 YTDLP = AICI.parent / "tmp" / "voce" / ".venv" / "bin" / "yt-dlp"
 PAS_S = 1.0                                          # un cadru pe secundă pentru Claude
 EFORT = "high"                                       # sinteza și descrierile de mișcare cer atenție
+MAX_DESC, MAX_SINTEZA = 8000, 16000                  # tokenii de ieșire (cu gândirea inclusă; la 6000 sinteza ieșea tăiată)
 
 DESCRIERE = """Primești câte un cadru pe secundă dintr-un clip TikTok vertical dintr-un trend de dans pe o piesă.
 Descrie DOAR ce se vede. Răspunde cu un singur obiect JSON, fără text în jur:
@@ -99,7 +100,7 @@ def main() -> None:
                 content += [{"type": "text", "text": f"s{int(t)}"}, {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": b}}]
             t += PAS_S
         content.append({"type": "text", "text": DESCRIERE})
-        r = cli.messages.create(model=MODEL, max_tokens=4000, output_config={"effort": EFORT}, messages=[{"role": "user", "content": content}])
+        r = cli.messages.create(model=MODEL, max_tokens=MAX_DESC, output_config={"effort": EFORT}, messages=[{"role": "user", "content": content}])
         txt = "".join(x.text for x in r.content if x.type == "text")
         cost += (r.usage.input_tokens * USD_IN + r.usage.output_tokens * USD_OUT) / 1e6
         try:
@@ -110,9 +111,11 @@ def main() -> None:
         print(f"{c['id']} @{c['autor']}: descris")
 
     # 3. Sinteza: coregrafia comună și regulile trendului
-    r = cli.messages.create(model=MODEL, max_tokens=6000, output_config={"effort": EFORT},
+    r = cli.messages.create(model=MODEL, max_tokens=MAX_SINTEZA, output_config={"effort": EFORT},
                             messages=[{"role": "user", "content": SINTEZA + "\n\n" + json.dumps(list(desc.values()), ensure_ascii=False)}])
     sinteza = "".join(x.text for x in r.content if x.type == "text").strip()
+    if r.stop_reason == "max_tokens":
+        sinteza += "\n\n_(sinteza a atins limita de tokeni și e incompletă)_"
     cost += (r.usage.input_tokens * USD_IN + r.usage.output_tokens * USD_OUT) / 1e6
     scrie(d / "trend.json", {"clipuri": list(desc.values()), "sinteza": sinteza})
     rows = "\n".join(f"| @{v['autor']} | {v['durata_reala']} s | {v.get('vizualizari') or '–'} | {v['descriere'].get('oameni')} | {v['descriere'].get('incadrare')} | {v['descriere'].get('loc')} |"
