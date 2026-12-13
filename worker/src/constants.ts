@@ -53,7 +53,7 @@ export const TRENDS = {
   coverBackfill: 60, coverTimeoutMs: 30_000,   // copertele lipsă completate la fiecare scanare (cel mult atâtea), cu yt-dlp pe clipul TikTok
 } as const;
 /** Clasificarea radarului (personaj / format / trend) cu Claude pe primele classifyTop clipuri: doar text și cifre. */
-export const TREND_CLAUDE = { model: 'claude-opus-5-5', effort: 'low', maxTokens: 16000, classifyTop: 40, usdPerMTokIn: 4, usdPerMTokOut: 20 } as const;
+export const TREND_CLAUDE = { model: 'claude-opus-5-5', effort: 'low', maxTokens: 32000, classifyTop: 40, usdPerMTokIn: 4, usdPerMTokOut: 20 } as const;
 
 /**
  * Posterul fiecărui clip (13 dec, viteza paginilor): o imagine WebP mică lângă MP4, același drum cu `_poster.webp` în loc de `.mp4`
@@ -67,6 +67,6 @@ export const POSTER = { atS: 0.5, width: 480, quality: 70, suffix: '_poster.webp
  * transformă brief-ul omului în JSON-ul de regie. Efort high: e decizia creativă de bază a clipului; prețul Opus 5.5 ca mai sus.
  * DIRECTION: unde se salvează în media (briefs/<id>/regie.json) și versiunea formatului (cheile explicate în docs/18-regizor.md).
  */
-export const DIRECT_CLAUDE = { model: 'claude-opus-5-5', effort: 'high', maxTokens: 16000, usdPerMTokIn: 4, usdPerMTokOut: 20 } as const;
+export const DIRECT_CLAUDE = { model: 'claude-opus-5-5', effort: 'high', maxTokens: 32000, usdPerMTokIn: 4, usdPerMTokOut: 20 } as const;
 // version 2 (13 dec): editing.style_dose / styles_applied / style_reason și references_use (stilurile de editare, referințele)
 export const DIRECTION = { dir: 'briefs', file: 'regie.json', version: 2, maxRefImages: 6, maxPropImages: 6, contentType: 'application/json; charset=utf-8' } as const;

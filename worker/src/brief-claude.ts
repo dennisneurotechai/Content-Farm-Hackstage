@@ -125,11 +125,12 @@ export function claudeDirector(apiKey: string): Director {
   const client = new Anthropic({ apiKey });
   return async (brief) => {
     const { content } = directorRequest(brief)
-    const res = await client.messages.create({
+    // Streaming: cu manualul de stil, recuzita și gândirea, ieșirea poate fi lungă; finalMessage() adună tot răspunsul
+    const res = await client.messages.stream({
       model: DIRECT_CLAUDE.model, max_tokens: DIRECT_CLAUDE.maxTokens, system: SYSTEM,
       output_config: { effort: DIRECT_CLAUDE.effort },
       messages: [{ role: 'user', content }],
-    });
+    }).finalMessage();
     if (res.stop_reason === 'refusal') throw new Error('Claude a refuzat brief-ul');
     if (res.stop_reason === 'max_tokens') throw new Error('planul de regie a depășit limita de tokeni');
     const text = res.content.find((b) => b.type === 'text');
