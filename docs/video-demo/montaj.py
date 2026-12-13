@@ -3,7 +3,7 @@ clipul-vedetă cu sunetul lui, un fragment de clipping, telefonul, finalul. Fiec
 apoi totul se lipește și sunetul se normalizează la -14 LUFS.
 
 Rulat din worker/ cu `python3 ../docs/video-demo/montaj.py`, după voce.mjs și inregistreaza.mjs.
-Intrări în worker/tmp/video: <scenă>.webm, <scenă>.mp3, start.json, durate.json, hero.mp4, clip-headline.mp4,
+Intrări în worker/tmp/video: <scenă>.webm, <scenă>.mp3, start.json, durate.json, durate-inregistrare.json (opțional), hero.mp4, clip-headline.mp4,
 clip-vertical.mp4, coperta.png, final.png. Ieșire: worker/tmp/video/content-farm-demo.mp4.
 """
 import json, subprocess, pathlib
@@ -14,8 +14,14 @@ W, H, FPS = 1920, 1080, 30
 PAD = 2.5                                                        # ecran în plus după narațiune (ca la înregistrare)
 LEAD = 0.6                                                       # narațiunea pornește la 0,6 s după tăietură
 NAVY = '0x070B1E'
+# Vocea narațiunii e clona unui artist real: se anunță pe ecran, în fiecare scenă cu narațiune (regula de etichetare AI)
+VOCE_AI = r'Narațiune\: vocea lui Selly, clonată cu AI, cu acordul lui'
 start = json.loads((D / 'start.json').read_text())
 durate = json.loads((D / 'durate.json').read_text())
+# Duratele narațiunii cu care s-au înregistrat ecranele (inregistreaza.mjs). Dacă vocea nouă e mai scurtă sau mai lungă,
+# ecranul se accelerează sau se încetinește proporțional, ca toate acțiunile să rămână și să cadă pe aceleași cuvinte.
+INREG = D / 'durate-inregistrare.json'
+inreg = json.loads(INREG.read_text()) if INREG.exists() else durate
 
 def run(args):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', *args], check=True)
@@ -30,17 +36,23 @@ def chip(text):
     return (f"drawtext=fontfile='{FONT}':text='{t}':fontsize=30:fontcolor=white:box=1:boxcolor={NAVY}@0.88:"
             f"boxborderw=20:x=56:y=h-112")
 
+def nota_voce(y='44'):
+    """Nota despre vocea clonată, sus în dreapta: text mic, alb, pe pastilă navy."""
+    return (f"drawtext=fontfile='{FONT}':text='{VOCE_AI}':fontsize=22:fontcolor=white:box=1:boxcolor={NAVY}@0.82:"
+            f"boxborderw=14:x=w-tw-48:y={y}")
+
 def fade(dur):
     return f'fade=t=in:st=0:d=0.3:color={NAVY},fade=t=out:st={dur - 0.3:.2f}:d=0.3:color={NAVY}'
 
 def ecran(id, eticheta, out, mobil=False):
     """O scenă înregistrată: tăiată de la start, scalată la 1080p, cu narațiunea scenei."""
     dur = durate[id] + PAD
+    ritm = f"setpts={dur / (inreg.get(id, durate[id]) + PAD):.4f}*PTS,"   # 1 = neschimbat; sub 1 = mai repede
     if mobil:  # telefonul pe fundal navy, la înălțimea cadrului
-        vf = (f"[0:v]scale=-2:1000:flags=lanczos,setsar=1[p];color={NAVY}:s={W}x{H}:r={FPS}[bg];"
-              f"[bg][p]overlay=(W-w)/2:(H-h)/2:shortest=1,tpad=stop_mode=clone:stop_duration=6,{chip(eticheta)},{fade(dur)}[v]")
+        vf = (f"[0:v]{ritm}scale=-2:1000:flags=lanczos,setsar=1[p];color={NAVY}:s={W}x{H}:r={FPS}[bg];"
+              f"[bg][p]overlay=(W-w)/2:(H-h)/2:shortest=1,tpad=stop_mode=clone:stop_duration=6,{chip(eticheta)},{nota_voce()},{fade(dur)}[v]")
     else:
-        vf = f"[0:v]scale={W}:{H}:flags=lanczos,setsar=1,fps={FPS},tpad=stop_mode=clone:stop_duration=6,{chip(eticheta)},{fade(dur)}[v]"
+        vf = f"[0:v]{ritm}scale={W}:{H}:flags=lanczos,setsar=1,fps={FPS},tpad=stop_mode=clone:stop_duration=6,{chip(eticheta)},{nota_voce('h-104')},{fade(dur)}[v]"
     af = f"[1:a]adelay={int(LEAD * 1000)}|{int(LEAD * 1000)},apad,afade=t=out:st={dur - 0.3:.2f}:d=0.3[a]"
     run(['-ss', f'{start[id]:.2f}', '-i', str(D / f'{id}.webm'), '-i', str(D / f'{id}.mp3'),
          '-filter_complex', f'{vf};{af}', '-map', '[v]', '-map', '[a]', '-t', f'{dur:.2f}', *ENC, str(out)])
@@ -52,7 +64,8 @@ def card(png, out, dur, narr=None):
     if narr: ins += ['-i', str(D / narr)]
     else: ins += ['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo']
     af = f"[1:a]adelay={int(LEAD * 1000)}|{int(LEAD * 1000)},apad[a]" if narr else '[1:a]anull[a]'
-    run([*ins, '-filter_complex', f"[0:v]scale={W}:{H},setsar=1,{fade(dur)}[v];{af}",
+    nota = f",{nota_voce('h-104')}" if narr else ''
+    run([*ins, '-filter_complex', f"[0:v]scale={W}:{H},setsar=1{nota},{fade(dur)}[v];{af}",
          '-map', '[v]', '-map', '[a]', '-t', f'{dur:.2f}', *ENC, str(out)])
     return out
 

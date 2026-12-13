@@ -1,5 +1,6 @@
 {
-  "_rol": "Textul narațiunii video-ului demo (3 min), pe scene, în ordinea montajului. Citit de docs/video-demo/voce.mjs (TTS) și de montaj.sh. Vocea e sintetică (ElevenLabs Voice Design), nu a unei persoane reale.",
+  "_rol": "Textul narațiunii video-ului demo (3 min), pe scene, în ordinea montajului. Citit de docs/video-demo/voce.mjs (TTS) și de montaj.py. Vocea e clona lui Selly (ElevenLabs), folosită cu acordul lui și anunțată pe ecran; „pronuntie” spune cum se rostesc numele (Selly se pronunță Șeli).",
+  "pronuntie": { "Selly": "Șeli" },
   "scene": [
     { "id": "s1-brief", "text": "Content Farm duce o idee până la clipul gata de postat. Totul pornește de la un brief scris liber: ideea, scopul, piesă sau bilete, și cine joacă. Avatarele artiștilor intră în distribuție doar cu acordul lor." },
     { "id": "s2-avatar", "text": "Fiecare avatar are planșele lui, făcute de sistem din câteva poze: corpul întreg și fața din mai multe unghiuri. Așa, artistul rămâne el însuși în fiecare cadru." },
