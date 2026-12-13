@@ -1267,11 +1267,15 @@ def handle_avatar_pro_jobs(log: list):
             use_kie = job["type"] == "keyframe.pro" and os.environ.get("KIE_API_KEY") and inp.get("img_provider") != "elevenlabs"
             if not out.get("generation_id"):
                 if use_kie:
-                    tid = kie("POST", "/jobs/createTask", {"model": "nano-banana-pro", "input": {
-                        "prompt": inp["prompt"], "image_input": [public_url(p) for p in inp.get("refs", [])[:8]],
-                        "aspect_ratio": inp.get("aspect_ratio", "9:16"), "resolution": inp.get("resolution", "2K"),
-                        "output_format": "png"}})["taskId"]
-                    out = {"generation_id": "kie:" + tid, "submitted_at": time.time(), "model": "kie-nano-banana-pro"}
+                    # modelul de imagine: nano-banana-pro implicit; IMG_MODEL sau input.img_model = nano-banana-3 (test A/B, 07:30)
+                    m = inp.get("img_model") or os.environ.get("IMG_MODEL", "nano-banana-pro")
+                    body = {"prompt": inp["prompt"],
+                            "image_input": [public_url(p) for p in inp.get("refs", [])[:(14 if m == "nano-banana-3" else 8)]],
+                            "aspect_ratio": inp.get("aspect_ratio", "9:16"), "resolution": inp.get("resolution", "2K")}
+                    if m == "nano-banana-pro":
+                        body["output_format"] = "png"
+                    tid = kie("POST", "/jobs/createTask", {"model": m, "input": body})["taskId"]
+                    out = {"generation_id": "kie:" + tid, "submitted_at": time.time(), "model": "kie-" + m}
                 else:
                     body = {"model_id": "gemini-3-pro-image", "prompt": inp["prompt"],
                             "aspect_ratio": inp.get("aspect_ratio", "3:4"), "resolution": inp.get("resolution", "2K"),
