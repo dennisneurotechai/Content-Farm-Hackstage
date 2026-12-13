@@ -935,14 +935,19 @@ def anchor_row(script: dict, sb: dict) -> dict | None:
     look = next((c.get("look") for c in sb.get("characters") or [] if c.get("avatar_id") == a or c.get("id") == a), "")
     first = next((s_ for s_ in shots if a in (s_.get("avatar_ids") or [])), shots[0])
     loc = next((l["description"] for l in sb.get("locations") or [] if l.get("id") == first.get("location_id")), "")
+    av = (db("GET", "avatars", {"id": f"eq.{a}", "select": "face_note,wardrobe"}) or [{}])[0]
+    upper = (av.get("wardrobe") or look or "").split(",")[0]  # în portret se vede doar partea de sus; fără ceas, fără adjective
+    beard = f" ({av['face_note']})" if av.get("face_note") else ""
     refs.append(LOOK_REF)
+    # promptul ancorei v3 (07:35), verificat: același om ca planșa și aceeași haină
     prompt = (f"Images 1-{len(refs) - 1} show the same real man, PERSON A: copy his face, head shape, hairline, haircut, "
-              f"eyebrows, eyes, nose, mouth, facial hair, ears, skin tone, age and build exactly. Image {len(refs)} is "
-              f"only a reference for the photographic look. New photo: tight head-and-shoulders portrait of PERSON A, "
-              f"framed from the top of the head to the upper chest, his face filling a large part of the frame, facing "
-              f"the camera straight on, relaxed neutral expression, eyes open looking into the lens, face in sharp focus "
-              f"and evenly lit by soft daylight. He wears (only the upper part is visible): {look} "
-              f"Plain, softly lit neutral background, slightly out of focus." + ANCHOR_TAIL)
+              f"eyebrows, eyes, nose, mouth, facial hair{beard}, ears, skin tone, age and build exactly. Ignore the "
+              f"backgrounds of images 1-{len(refs) - 1}. Image {len(refs)} is only a reference for the photographic look. "
+              f"New photo: medium close-up portrait of PERSON A, head and shoulders, facing the camera straight on, "
+              f"relaxed neutral expression, eyes open looking into the lens, face in sharp focus and well lit. "
+              f"He wears {upper}. Plain, softly lit neutral background, out of focus. Soft daylight. Shot on a cinema "
+              f"camera, 50mm lens at f/2.8, natural colors, natural skin exactly like a real photo, no retouching, "
+              f"no HDR, no grain.")
     return {"type": "keyframe.pro", "provider": "elevenlabs", "model": "gemini-3-pro-image", "max_attempts": 200,
             "input": {"prompt": prompt, "refs": refs, "aspect_ratio": "9:16", "resolution": "2K", "identity": True,
                       "shot_index": 0, "role": "start", "anchor_of": a,
@@ -961,7 +966,9 @@ def from_anchor(sb: dict, r: dict, apath: str) -> dict:
     refs = [apath]
     if people:
         face = identity_refs(people[0], 2, ["sheet_detail", "sheet_face"])
-        head = (f"Image 1 is PERSON A in this video: copy his face, hair, facial hair and his exact clothes from it. "
+        fn = (db("GET", "avatars", {"id": f"eq.{people[0]}", "select": "face_note"}) or [{}])[0].get("face_note")
+        head = (f"Image 1 is PERSON A in this video: copy his face, hair, facial hair{f' ({fn})' if fn else ''} and his "
+                f"exact clothes from it. "
                 + (f"Images 2-{1 + len(face)} show the same man's real face: keep the face identical to them; ignore "
                    f"their backgrounds and clothes. " if face else ""))
         refs += face
