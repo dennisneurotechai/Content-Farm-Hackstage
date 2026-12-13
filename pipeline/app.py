@@ -1348,6 +1348,10 @@ def handle_video_scripts(log: list):
             continue
         if not take("scripts", script["id"], "videos", "montage"):
             continue
+        if (script.get("storyboard") or {}).get("mode") == "talk":
+            talk_render.spawn(script["id"])  # cadrele vorbite (OmniHuman) cu vocea lor, montate pe Modal
+            log.append(f"script {script['id'][:8]}: montajul cadrelor vorbite pornit (Modal)")
+            continue
         if (script.get("storyboard") or {}).get("mode") == "voiceover":
             vo_render.spawn(script["id"])  # montajul pe vocea artistului, aici pe Modal
             log.append(f"script {script['id'][:8]}: montajul cu voiceover pornit (Modal)")
@@ -1555,6 +1559,130 @@ def vo_render(script_id: str):
     except Exception as e:
         db("PATCH", "scripts", {"id": f"eq.{script_id}"}, {"status": "failed"}, prefer="return=minimal")
         db("POST", "jobs", body={"type": "montage.vo", "status": "failed", "provider": "modal", "script_id": script_id,
+                                "input": {"script_id": script_id}, "error": str(e)[:2000]}, prefer="return=minimal")
+        raise
+
+
+@app.function(image=vo_image, secrets=secrets, timeout=900)
+def talk_render(script_id: str):
+    """Clipul în care artistul vorbește în cadru (Dennis, 08:29): cadrele OmniHuman, fiecare cu vocea lui, puse cap la cap;
+    subtitrări din textul replicilor, aliniate pe vocea reală (alinierea forțată ElevenLabs); muzica sub voce; eticheta AI;
+    CTA pe ultimul cadru, ținut pe loc 2 s. Rezultatul intră în `clips` (varianta A)."""
+    import requests, subprocess, tempfile
+    sc = db("GET", "scripts", {"id": f"eq.{script_id}", "select": "id,storyboard"})[0]
+    sb, shots = sc["storyboard"], sc["storyboard"]["shots"]
+    tmp = tempfile.mkdtemp()
+    try:
+        talks = {}
+        for j in sorted(script_jobs(script_id, ["talk.generate"]), key=lambda j: j.get("finished_at") or ""):
+            if j["status"] == "done" and (j.get("output") or {}).get("path"):
+                talks[j["input"]["shot_index"]] = j["output"]["path"]
+        files, durs, lines = [], [], []
+        for s_ in shots:
+            src = talks.get(s_["index"])
+            if not src:
+                raise RuntimeError(f"lipsește cadrul vorbit {s_['index']}")
+            f = os.path.join(tmp, f"t{s_['index']}.mp4")
+            open(f, "wb").write(requests.get(public_url(src), timeout=300).content)
+            files.append(f)
+            durs.append(float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of",
+                                              "csv=p=0", f], capture_output=True, text=True).stdout or 0))
+            lines.append(" ".join(d["line"] for d in s_.get("dialogue") or []))
+        HOLD = 2.2  # ultimul cadru ținut pe loc sub CTA
+        inp, fc = [], []
+        for i, f in enumerate(files):
+            inp += ["-i", f]
+            pad = f",tpad=stop_mode=clone:stop_duration={HOLD}" if i == len(files) - 1 else ""
+            fc.append(f"[{i}:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30,setsar=1{pad}[v{i}]")
+            fc.append(f"[{i}:a]aresample=48000,aformat=channel_layouts=stereo,"
+                      f"apad=whole_dur={durs[i] + (HOLD if i == len(files) - 1 else 0):.3f}[a{i}]")
+        n = len(files)
+        fc.append("".join(f"[v{i}][a{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=1[vc][va]")
+        total = sum(durs) + HOLD
+        # vocea întreagă, pentru timpii cuvintelor
+        joined = os.path.join(tmp, "voice.wav")
+        r = subprocess.run(["ffmpeg", "-y", "-v", "error"] + inp + ["-filter_complex", ";".join(fc + ["[vc]nullsink"]), "-map", "[va]",
+                            "-ac", "1", "-ar", "16000", joined], capture_output=True, text=True)
+        if r.returncode:
+            raise RuntimeError("ffmpeg voce: " + r.stderr[-500:])
+        clean = re.sub(r"\s{2,}", " ", TAG.sub("", " ".join(lines))).strip()
+        words = []
+        fa = requests.post(f"{EL_API}/forced-alignment", headers={"xi-api-key": os.environ["ELEVENLABS_API_KEY"]},
+                           files={"file": ("voice.wav", open(joined, "rb").read(), "audio/wav")}, data={"text": clean},
+                           timeout=240)
+        if fa.status_code < 300:
+            words = [w for w in fa.json().get("words", []) if w.get("text", "").strip()]
+        if not words:  # rezervă: cuvintele împărțite egal pe durata fiecărui cadru
+            t0 = 0.0
+            for d, ln in zip(durs, lines):
+                ws = TAG.sub("", ln).split()
+                for k, w_ in enumerate(ws):
+                    words.append({"text": w_, "start": t0 + d * k / max(1, len(ws)), "end": t0 + d * (k + 1) / max(1, len(ws))})
+                t0 += d
+        def ts(x):
+            return f"{int(x // 3600)}:{int(x % 3600 // 60):02d}:{x % 60:05.2f}"
+        ass = ["[Script Info]", "PlayResX: 1080", "PlayResY: 1920", "WrapStyle: 2", "", "[V4+ Styles]",
+               "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
+               "Style: Sub,Roboto,84,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,6,0,2,90,90,560,1",
+               "Style: Cta,Roboto,80,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,6,0,8,90,90,300,1",
+               "Style: Label,Roboto,30,&H33FFFFFF,&H33FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,1,0,9,40,40,120,1",
+               "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"]
+        chunks, cur = [], []
+        for w_ in words:
+            cur.append(w_)
+            if len(cur) >= 3 or len(" ".join(x["text"] for x in cur)) >= 16 or re.search(r"[.,!?…]$", w_["text"]):
+                chunks.append(cur); cur = []
+        if cur:
+            chunks.append(cur)
+        for ci, ch in enumerate(chunks):
+            a = ch[0]["start"]
+            b = min(chunks[ci + 1][0]["start"] if ci + 1 < len(chunks) else ch[-1]["end"] + 0.3, ch[-1]["end"] + 0.35)
+            ass.append(f"Dialogue: 0,{ts(a)},{ts(b)},Sub,,0,0,0,,{' '.join(x['text'] for x in ch)}")
+        cta = clean_text((sb.get("cta") or {}).get("text"))
+        if cta:
+            ass.append(f"Dialogue: 0,{ts(total - HOLD)},{ts(total)},Cta,,0,0,0,,{cta}")
+        ass.append(f"Dialogue: 0,{ts(0)},{ts(total)},Label,,0,0,0,,Conținut generat cu AI")
+        ass_path = os.path.join(tmp, "subs.ass")
+        open(ass_path, "w").write("\n".join(ass))
+        fc.append(f"[vc]ass={ass_path},format=yuv420p[vout]")
+        music = (sb.get("music") or {}).get("asset") or next(iter(list_music()), None)
+        if music:
+            mf = os.path.join(tmp, "music" + os.path.splitext(music)[1])
+            open(mf, "wb").write(requests.get(public_url(music), timeout=300).content)
+            inp += ["-t", f"{total + 0.5:.3f}", "-i", mf]
+            fc.append(f"[{n}:a]aresample=48000,aformat=channel_layouts=stereo,volume=-8dB,afade=t=in:d=0.8,"
+                      f"afade=t=out:st={total - 1.5:.3f}:d=1.5[mus]")
+            fc.append("[va]asplit=2[vo1][vo2]")
+            fc.append("[mus][vo2]sidechaincompress=threshold=0.025:ratio=10:attack=10:release=350[duck]")
+            fc.append("[vo1][duck]amix=inputs=2:normalize=0:duration=first,loudnorm=I=-14:TP=-1.5:LRA=11[aout]")
+        else:
+            fc.append("[va]loudnorm=I=-14:TP=-1.5:LRA=11[aout]")
+        out = os.path.join(tmp, "out.mp4")
+        r = subprocess.run(["ffmpeg", "-y", "-v", "error"] + inp + ["-filter_complex", ";".join(fc), "-map", "[vout]",
+                            "-map", "[aout]", "-t", f"{total:.3f}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
+                            "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out], capture_output=True, text=True)
+        if r.returncode:
+            raise RuntimeError("ffmpeg: " + r.stderr[-800:])
+        clip = (db("GET", "clips", {"script_id": f"eq.{script_id}", "variant": "eq.A", "select": "id"}) or [None])[0]
+        if not clip:
+            clip = db("POST", "clips", body={"script_id": script_id, "variant": "A", "status": "draft", "ai_label": True})[0]
+        path = f"clips/{clip['id']}/A.mp4"
+        upload(path, open(out, "rb").read(), "video/mp4")
+        poster = os.path.join(tmp, "p.webp")
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", "0.5", "-i", out, "-frames:v", "1", "-vf", "scale=480:-2",
+                        "-c:v", "libwebp", "-quality", "70", poster], capture_output=True)
+        if os.path.exists(poster):
+            upload(f"clips/{clip['id']}/A_poster.webp", open(poster, "rb").read(), "image/webp")
+        db("PATCH", "clips", {"id": f"eq.{clip['id']}"}, {"video_url": path, "status": "draft", "ai_label": True},
+           prefer="return=minimal")
+        db("POST", "jobs", body={"type": "montage.talk", "status": "done", "provider": "modal", "script_id": script_id,
+                                "clip_id": clip["id"], "cost_usd": 0, "input": {"script_id": script_id},
+                                "output": {"path": path, "duration_s": round(total, 2), "words": len(words)}},
+           prefer="return=minimal")
+        print("clip gata", path, round(total, 2))
+    except Exception as e:
+        db("PATCH", "scripts", {"id": f"eq.{script_id}"}, {"status": "failed"}, prefer="return=minimal")
+        db("POST", "jobs", body={"type": "montage.talk", "status": "failed", "provider": "modal", "script_id": script_id,
                                 "input": {"script_id": script_id}, "error": str(e)[:2000]}, prefer="return=minimal")
         raise
 
