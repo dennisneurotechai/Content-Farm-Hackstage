@@ -15,6 +15,7 @@ import { lazyPage, prefetchPages } from './lib/lazyPage'
 const BriefNou = lazyPage(() => import('./pages/BriefNou'))
 const Storyboard = lazyPage(() => import('./pages/Storyboard'))
 const Clip = lazyPage(() => import('./pages/Clip'))
+const Emisiune = lazyPage(() => import('./pages/Emisiune'))
 const AvatarNou = lazyPage(() => import('./pages/AvatarNou'))
 const AvatarFisa = lazyPage(() => import('./pages/AvatarFisa'))
 const Cifre = lazyPage(() => import('./pages/Cifre'))
@@ -44,6 +45,7 @@ export default function App() {
         <Route path="/briefuri/:id" element={<Storyboard />} />
         <Route path="/briefuri/:id/detalii" element={<BriefDetalii />} />
         <Route path="/clipuri" element={<Clipuri />} />
+        <Route path="/clipuri/emisiune/:id" element={<Emisiune />} />
         <Route path="/clipuri/:id" element={<Clip />} />
         <Route path="/avatare" element={<Avatare />} />
         <Route path="/avatare/nou" element={<AvatarNou />} />

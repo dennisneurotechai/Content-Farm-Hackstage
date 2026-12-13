@@ -1,20 +1,18 @@
 // Clipuri dintr-o emisiune (ruta /clipping, docs/design/ecrane/Clipping.dc.html, K1 al lui Cristian; șablonul din docs/17-interfata.md):
 // formularul (coloana principală) pune un job `clip.extract` ({ url } sau { file } urcat în media/uploads, plus rights obligatoriu);
 // „Ce face sistemul” stă în coloana laterală de 320 px. Dedesubt: emisiunile procesate (un select când sunt mai multe),
-// progresul celei alese și momentele ei; fiecare moment devine un script `kind: clipping` cu variantele lui.
-// Citește jobs (clip.extract), scripts și clips, live prin Realtime. Scrie: storage media/uploads și jobs. Stilurile: styles/clipuri.css.
+// progresul celei alese și momentele ei (EpisodeView); fiecare moment devine un script `kind: clipping` cu variantele lui.
+// Citește jobs (clip.extract), live prin Realtime; momentele și clipurile le citește EpisodeView. Scrie: storage media/uploads și jobs. Stilurile: styles/clipuri.css.
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { JOB_STATUS, money, when, type Job, type StoryMeta } from '../lib/data'
+import { JOB_STATUS, when } from '../lib/data'
 import Icon from '../components/Icon'
-import MomentCard, { type CardClip } from '../components/MomentCard'
+import EpisodeView, { type ExtractJob } from '../components/EpisodeView'
+import { episodeLabel } from '../lib/episode'
 import PageHeader from '../components/PageHeader'
 import '../styles/clipuri.css'
 
-type ExtractJob = Job & { output: { duration_s?: number; moments?: { script_id: string; title: string }[] } | null }
-type Moment = { id: string; storyboard: StoryMeta | null }
-type ClipLite = CardClip & { script_id: string }
 
 // Fișierul urcat direct: cel mult 50 MB; peste, se folosește un link.
 const MAX = 50 * 1024 * 1024
@@ -34,8 +32,6 @@ export default function Clipping() {
   const [params] = useSearchParams()
   const [open, setOpen] = useState<string | null>(params.get('ep'))
   const [preset, setPreset] = useState<'headline' | 'vertical'>('headline')
-  const [moments, setMoments] = useState<Moment[]>([])
-  const [clips, setClips] = useState<ClipLite[]>([])
   const fileRef = useRef<HTMLInputElement>(null)
 
   // Încarcă ultimele 20 de emisiuni (joburi clip.extract); fără alegere, se deschide cea mai nouă.
@@ -47,17 +43,6 @@ export default function Clipping() {
     setOpen((o) => o ?? list[0]?.id ?? null)
   }, [])
 
-  // Încarcă momentele unei emisiuni (scripts cu source.job_id) și variantele lor (clips).
-  const loadMoments = useCallback(async (jobId: string) => {
-    if (!supabase) return
-    const s = await supabase.from('scripts').select('id, storyboard').eq('storyboard->source->>job_id', jobId).order('created_at')
-    const ms = (s.data as Moment[]) ?? []
-    setMoments(ms)
-    if (ms.length) {
-      const c = await supabase.from('clips').select('id, script_id, variant, video_url, status, ai_label').in('script_id', ms.map((m) => m.id)).order('variant')
-      setClips((c.data as ClipLite[]) ?? [])
-    } else setClips([])
-  }, [])
 
   useEffect(() => {
     const sb = supabase
@@ -65,12 +50,9 @@ export default function Clipping() {
     load()
     const ch = sb.channel('clipping')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'jobs' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'clips' }, () => { if (open) loadMoments(open) })
       .subscribe()
     return () => { sb.removeChannel(ch) }
-  }, [load, loadMoments, open])
-
-  useEffect(() => { if (open) loadMoments(open) }, [open, loadMoments, jobs])
+  }, [load])
 
   const ready = (!!url.trim() !== !!file) && rights.trim().length > 2 && !busy
 
@@ -102,7 +84,7 @@ export default function Clipping() {
 
   // Emisiunea aleasă; dacă ?ep= nu e printre cele încărcate, cade pe cea mai nouă (selectul arată mereu ce se vede).
   const current = jobs?.find((j) => j.id === open) ?? jobs?.[0]
-  const label = (j: ExtractJob) => (j.input?.title as string) || (j.input?.url as string) || (j.input?.file as string)?.split('/').pop() || 'Emisiune'
+  const label = episodeLabel
 
   return (
     <>
@@ -166,44 +148,7 @@ export default function Clipping() {
             )}
           </div>
 
-          {current && (() => {
-            const running = current.status === 'queued' || current.status === 'running'
-            const expected = moments.reduce((t, m) => t + Math.max(clips.filter((c) => c.script_id === m.id && c.status !== 'replaced').length, m.storyboard?.preset === 'headline' ? 1 : 3), 0)
-            const ready = clips.filter((c) => c.video_url && c.status !== 'replaced').length
-            const steps: [string, boolean][] = [
-              ['Transcriere', moments.length > 0 || current.status === 'done'],
-              ['Momente alese', moments.length > 0],
-              [`Montaj ${expected ? `${ready}/${expected}` : ''}`.trim(), expected > 0 && ready >= expected],
-            ]
-            const meta = [current.output?.duration_s ? `${Math.round(current.output.duration_s / 60)} min` : null, moments.length ? `${moments.length} ${moments.length === 1 ? 'moment' : 'momente'}` : null, current.cost_usd ? `cost ${money(current.cost_usd)}` : null, when(current.created_at)].filter(Boolean).join(' · ')
-            return (
-              <section className="card tight ep-head">
-                <div className="clipping-ep-top">
-                  <div>
-                    <h2 className="one-line">{label(current)}</h2>
-                    <div className="clipping-ep-meta one-line">{meta}</div>
-                  </div>
-                  {(() => {
-                    const [t, tone] = running ? ['Se taie', 'blue'] : current.status === 'done' && expected > 0 && ready < expected ? ['Se montează', 'blue'] : JOB_STATUS[current.status]
-                    return <span className={`pill pill-${tone}`}>{t}</span>
-                  })()}
-                </div>
-                {current.status === 'failed' && current.error ? <div className="alert alert-error">{current.error}</div> : (
-                  <div className="ep-steps">
-                    {steps.map(([t, ok], i) => {
-                      const active = !ok && (i === 0 || steps[i - 1][1])
-                      return <span key={t} className={ok ? 'ok' : active ? 'now' : ''}>{ok ? <Icon name="check" size={13} /> : <b>{i + 1}</b>}{t}</span>
-                    })}
-                  </div>
-                )}
-              </section>
-            )
-          })()}
-
-          <div className="moments">
-            {moments.length === 0 && current && (current.status === 'queued' || current.status === 'running') && [0, 1].map((i) => <div key={i} className="skeleton shimmer clip-skel" />)}
-            {moments.map((m) => <MomentCard key={m.id} sb={m.storyboard} clips={clips.filter((c) => c.script_id === m.id)} expected={m.storyboard?.preset === 'headline' ? ['A'] : ['A', 'B', 'C']} />)}
-          </div>
+          {current && <EpisodeView key={current.id} jobId={current.id} />}
         </section>
       )}
       {jobs && jobs.length === 0 && (

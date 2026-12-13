@@ -16,6 +16,11 @@ export const goalLabel = (b: { goal: Goal; goal_note?: string | null }) => b.goa
 export const LANGUAGES: [string, string][] = [['ro', 'Română'], ['en', 'Engleză']]
 export const languageLabel = (code: string) => LANGUAGES.find(([c]) => c === code)?.[1] ?? code
 
+/** Un moment (un script cu variantele lui) e „de aprobat” doar cât n-are nicio variantă aprobată și are măcar una montată
+ *  care așteaptă (13 dec: după ce aprobi o variantă, celelalte nu mai cer decizie). Singura definiție, pentru Clipuri și Clipping. */
+export const needsApproval = (clips: { status: string; video_url: string | null }[]) =>
+  !clips.some((c) => c.status === 'approved') && clips.some((c) => c.status === 'draft' && !!c.video_url)
+
 export type Brief = {
   id: string
   subject: string

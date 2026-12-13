@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { isClipping, mediaUrl, type Clip, type Job, type StoryMeta } from '../lib/data'
+import { isClipping, mediaUrl, needsApproval, type Clip, type Job, type StoryMeta } from '../lib/data'
 import MomentCard from '../components/MomentCard'
 import Icon from '../components/Icon'
 import { STORY_COLS, storyOf, useSticky } from '../lib/cache'
@@ -98,7 +98,7 @@ export default function Clipuri() {
 
   // Banda „De aprobat acum”: primele 4 momente (cele mai recente) cu o variantă montată care așteaptă decizia; doar fără căutare.
   const pending = [...showClipping.flatMap((p) => p.hits), ...showGenerated]
-    .filter((m) => m.clips.some((c) => c.status === 'draft' && c.video_url))
+    .filter((m) => needsApproval(m.clips))
     .sort((a, b) => b.at.localeCompare(a.at))
   const pendingTop = q ? [] : pending.slice(0, PENDING)
   const firstPending = pendingTop[0]?.clips.find((c) => c.status === 'draft' && c.video_url)
@@ -145,8 +145,8 @@ export default function Clipuri() {
           {showClipping.map((p) => {
             // Rezumatul emisiunii: variante, de aprobat, aprobate, cadrul de copertă și starea (eticheta).
             const variants = p.moments.reduce((t, m) => t + m.clips.length, 0)
-            const toApprove = p.moments.reduce((t, m) => t + m.clips.filter((c) => c.status === 'draft' && c.video_url).length, 0)
-            const approved = p.moments.reduce((t, m) => t + m.clips.filter((c) => c.status === 'approved').length, 0)
+            const toApprove = p.moments.filter((m) => needsApproval(m.clips)).length   // momente fără variantă aprobată
+            const approved = p.moments.filter((m) => m.clips.some((c) => c.status === 'approved')).length   // momente cu varianta aleasă
             // Emisiunea n-are copertă proprie (jobul nu o scrie): folosim cadrul primului moment cu video.
             const cover = p.moments.flatMap((m) => m.clips).find((c) => c.video_url)
             const coverSrc = cover ? mediaUrl(cover.video_url) : null
@@ -168,7 +168,7 @@ export default function Clipuri() {
                       <span className={`pill pill-${tone}`}>{st}</span>
                     </div>
                   </div>
-                  <Link to={`/clipping?ep=${p.id}`} className="btn btn-secondary clip-ep-open">Deschide emisiunea</Link>
+                  <Link to={`/clipuri/emisiune/${p.id}`} className="btn btn-secondary clip-ep-open">Deschide emisiunea</Link>
                 </header>
                 <div className="mc-grid">
                   {shown.map((m, i) => <MomentCard key={m.id} sb={m.sb} clips={m.clips} index={i} />)}
