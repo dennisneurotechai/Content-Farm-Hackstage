@@ -590,10 +590,20 @@ def handle_keyframed_scripts(log: list):
         frames = {}
         for j in jobs:
             frames.setdefault(j["input"]["shot_index"], {})[j["input"].get("role", "start")] = j["output"]["path"]
-        rows = []
+        rows, talks = [], []
         for s in script["storyboard"]["shots"]:
             f = frames.get(s["index"], {})
             people = list(dict.fromkeys(real_ids(s.get("avatar_ids"))))
+            speaker = next((d["avatar_id"] for d in s.get("dialogue") or [] if d.get("avatar_id") in people
+                            and has_voice(d["avatar_id"])), None)
+            if speaker and f.get("start"):
+                # replica artistului: vocea lui (v4) + OmniHuman pe cadrul-cheie, nu vocea inventată de modelul video
+                talks.append({"type": "talk.generate", "provider": "kie", "script_id": script["id"], "avatar_id": speaker,
+                              "input": {"shot_index": s["index"], "avatar_id": speaker, "image": f["start"],
+                                        "line": " ".join(d["line"] for d in s["dialogue"] if d.get("avatar_id") == speaker),
+                                        "prompt": "Real person talking naturally to the camera, subtle head movement, "
+                                                  "normal speed, cinema camera look. " + (s.get("action") or "")}})
+                continue
             refs, who = [], []
             for a in people:  # pozele reale ale fiecărei persoane: modelul îi știe fața din toate unghiurile
                 r = identity_refs(a, max(3, 8 // max(1, len(people))), ["source_photo", "sheet_detail"])
@@ -613,8 +623,15 @@ def handle_keyframed_scripts(log: list):
                          "max_attempts": 200, "input": {"shot_index": s["index"], "start": f.get("start"),
                                                         "end": f.get("end"), "route": s["route"],
                                                         "refs": refs[:9], "prompt": prompt}})
-        db("POST", "jobs", body=rows, prefer="return=minimal")
-        log.append(f"script {script['id'][:8]}: {len(rows)} cadre trimise la animat")
+        if rows:
+            db("POST", "jobs", body=rows, prefer="return=minimal")
+        if talks:
+            db("POST", "jobs", body=talks, prefer="return=minimal")
+        log.append(f"script {script['id'][:8]}: {len(rows)} cadre la animat, {len(talks)} replici vorbite")
+
+
+def has_voice(avatar_id: str) -> bool:
+    return bool((db("GET", "avatars", {"id": f"eq.{avatar_id}", "select": "voice_id"}) or [{}])[0].get("voice_id"))
 
 
 def video_prompt(shot: dict, sb: dict) -> str:
@@ -962,7 +979,7 @@ def handle_avatar_pro_jobs(log: list):
 # ───────────── 4. Montajul ─────────────
 def handle_video_scripts(log: list):
     for script in db("GET", "scripts", {"status": "eq.videos", "limit": "5"}):
-        jobs = script_jobs(script["id"], ["video.generate"])
+        jobs = script_jobs(script["id"], ["video.generate", "talk.generate"])
         if any(j["status"] == "failed" for j in jobs):
             db("PATCH", "scripts", {"id": f"eq.{script['id']}"}, {"status": "failed"}, prefer="return=minimal")
             log.append(f"script {script['id'][:8]}: un cadru video a eșuat")
@@ -1021,6 +1038,11 @@ def handle_talk_jobs(log: list):
             cost = round(float(res.get("credits") or 0) * 0.005, 4)
             rpc("finish_job", {"p_id": job["id"], "p_output": {**out, "path": path, "cost_source": "kie_credits"},
                                "p_error": None, "p_cost_usd": cost})
+            if job.get("script_id"):  # cadrul vorbit intră în montaj ca orice cadru video
+                db("POST", "assets", body={"script_id": job["script_id"], "shot_index": inp["shot_index"], "kind": "video",
+                                          "url": path, "meta": {"model": "kie-omnihuman-1.5", "talk": True,
+                                                                "generation_id": out["generation_id"]}},
+                   prefer="return=minimal")
             log.append(f"replica {inp.get('shot_index')} vorbită (OmniHuman, {cost} $)")
         except Exception as e:
             db("PATCH", "jobs", {"id": f"eq.{job['id']}"}, {"status": "failed", "error": str(e)[:3000],
