@@ -1,9 +1,9 @@
-# Analiza unui trend de dans de pe TikTok (Cristian, 13 dec: „canalizează toate clipurile de 15–25 s cu Caramela să vezi cum
-# au făcut alții, cum e dansul”). Pași: Apify (clockworks~tiktok-scraper) caută clipurile după căutări, se păstrează cele de
+# Analiza unui trend de dans de pe TikTok (Cristian, 13 dec): cum au făcut alții clipurile de
+# 15–25 s pe un sunet, cum e dansul. Pași: Apify (clockworks~tiktok-scraper) caută clipurile după căutări, se păstrează cele de
 # DUR_MIN–DUR_MAX secunde cu sunetul trendului; yt-dlp le descarcă doar local, în worker/tmp/trend/<nume>/ (gitignored, nu se
 # publică); Claude vede un cadru pe secundă din fiecare și descrie dansul, încadrarea, locul; la final, o sinteză: coregrafia
 # comună pe secunde, încadrarea, bucata din piesă. Rezultatul: docs/research/trend-<nume>.md și trend.json în tmp. Costul în jobs.
-# Rulare: tmp/voce/.venv/bin/python stil/trend.py caramela "caramela mira" "#caramela" --url https://www.tiktok.com/@mira/video/...
+# Rulare: tmp/voce/.venv/bin/python stil/trend.py <nume> "<căutare>" "#<hashtag>" [--url https://www.tiktok.com/@cont/video/...]
 import argparse, json, subprocess, sys
 from pathlib import Path
 
