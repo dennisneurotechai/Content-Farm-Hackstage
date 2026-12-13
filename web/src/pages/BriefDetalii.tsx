@@ -3,12 +3,15 @@ import { useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import VerifiedBadge from '../components/VerifiedBadge'
 import AvatarFace from '../components/AvatarFace'
-import { isVerified, when, type Avatar, type Brief, type ScriptFull } from '../lib/data'
+import { goalLabel, isVerified, languageLabel, mediaUrl, when, type Avatar, type Brief, type ScriptFull } from '../lib/data'
 import PageHeader from '../components/PageHeader'
 import '../styles/briefuri.css'
 
 // Pagina /briefuri/:id/detalii, deschisă din pagina brief-ului: ideea întreagă, brief-ul creativ scris de Claude, textul postării
-// ca listă etichetă–valoare, distribuția în coloana laterală (docs/17-interfata.md). Doar citește briefs, scripts, avatars.
+// ca listă etichetă–valoare, distribuția în coloana laterală (docs/17-interfata.md). Doar citește briefs, scripts, avatars
+// și JSON-ul regizorului (briefs.direction_url, scris de jobul brief.direct): titlul, logline-ul și linkul la fișier.
+const DIR_POLL_MS = 8000                                            // cât de des verificăm dacă JSON-ul regizorului e gata
+
 export default function BriefDetalii() {
   const { id } = useParams()
   const [brief, setBrief] = useState<Brief | null>(null)
@@ -16,6 +19,7 @@ export default function BriefDetalii() {
   const [names, setNames] = useState<Record<string, string>>({})
   const [verified, setVerified] = useState<Set<string>>(new Set())   // avatarele cu bifă (isVerified)
   const [faces, setFaces] = useState<Record<string, string | null>>({})   // portretul fiecărui avatar (sheet_url)
+  const [dir, setDir] = useState<{ title?: string; logline?: string } | null>(null)   // rezumatul din JSON-ul regizorului
 
   useEffect(() => {
     if (!supabase || !id) return
@@ -38,13 +42,28 @@ export default function BriefDetalii() {
     })
   }, [id])
 
+  // Cât regizorul încă scrie (direction_url gol), reverificăm la DIR_POLL_MS; când apare, citim titlul și logline-ul din fișier
+  const dirUrl = mediaUrl(brief?.direction_url ?? null)
+  useEffect(() => {
+    if (!supabase || !id || !brief || brief.direction_url) return
+    const t = window.setInterval(async () => {
+      const { data } = await supabase!.from('briefs').select('direction_url').eq('id', id).maybeSingle()
+      if (data?.direction_url) setBrief((b) => (b ? { ...b, direction_url: data.direction_url } : b))
+    }, DIR_POLL_MS)
+    return () => window.clearInterval(t)
+  }, [id, brief])
+  useEffect(() => {
+    if (!dirUrl) return
+    fetch(dirUrl, { cache: 'no-store' }).then((r) => r.json()).then((j) => setDir({ title: j?.direction?.title, logline: j?.direction?.logline })).catch(() => setDir({}))
+  }, [dirUrl])
+
   const sb = script?.storyboard
   const rows: [string, string | null | undefined][] = brief ? [
     ['Ideea', brief.subject],
-    ['Scopul', brief.goal === 'tickets' ? 'Vânzare de bilete' : 'Lansare de piesă'],
+    ['Scopul', goalLabel(brief)],
     ['Tema', brief.theme],
     ['Linkul de bilet', brief.ticket_url],
-    ['Limba', brief.language === 'en' ? 'Engleză' : 'Română'],
+    ['Limba', languageLabel(brief.language)],
     ['Cârligul, primele 2 s', sb?.hook],
     ['Limbajul vizual', sb?.visual_language ? [sb.visual_language.palette, sb.visual_language.light, sb.visual_language.film, sb.visual_language.lenses].filter(Boolean).join(' · ') : null],
     ['Muzica', sb?.music?.asset ? `${sb.music.asset.split('/').pop()}${sb.music.drop_at_shot ? ` · drop pe cadrul ${sb.music.drop_at_shot}` : ''}` : null],
@@ -57,19 +76,38 @@ export default function BriefDetalii() {
       <PageHeader title={sb?.title || 'Detaliile brief-ului'}
         subtitle="Ideea scrisă de om și brief-ul creativ scris de sistem pe baza ei."
         meta={brief && <>
-          <span className="pill pill-gray">{brief.goal === 'tickets' ? 'Vânzare de bilete' : 'Lansare de piesă'}</span>
+          <span className="pill pill-gray">{goalLabel(brief)}</span>
           <span>Creat {when(brief.created_at)}</span>
         </>} />
       {!brief ? <div className="card"><div className="skeleton bf-skel" /></div> : (
         <div className="bf-layout">
-          {/* Coloana principală: lista etichetă–valoare, doar câmpurile completate. */}
-          <section className="card bf-main">
-            <dl className="bf-kv">
-              {rows.filter(([, v]) => v).map(([k, v]) => (
-                <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
-              ))}
-            </dl>
-          </section>
+          <div className="bf-main">
+            {/* Regia: interpretarea brief-ului de către regizor (JSON), cu linkul la fișier */}
+            <section className="card tight bf-direction" aria-labelledby="dir-title">
+              <div className="bf-sec-head">
+                <div><h2 id="dir-title">Regia</h2><p>Brief-ul interpretat de regizor și scenarist, ca JSON.</p></div>
+                {!dirUrl && <span className="pill pill-gray">Se scrie</span>}
+              </div>
+              {dirUrl ? (
+                <>
+                  {dir?.title && <div className="bf-dir-title">{dir.title}</div>}
+                  {dir?.logline && <p className="muted">{dir.logline}</p>}
+                  <div className="bf-dir-actions">
+                    <a className="btn btn-secondary btn-sm" href={dirUrl} target="_blank" rel="noreferrer">Deschide JSON-ul</a>
+                    <a className="btn btn-secondary btn-sm" href={`${dirUrl}?download=regie-${brief.id.slice(0, 8)}.json`}>Descarcă</a>
+                  </div>
+                </>
+              ) : <p className="muted small">Regizorul citește brief-ul; planul apare aici în aproximativ un minut.</p>}
+            </section>
+            {/* Lista etichetă–valoare, doar câmpurile completate. */}
+            <section className="card">
+              <dl className="bf-kv">
+                {rows.filter(([, v]) => v).map(([k, v]) => (
+                  <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+                ))}
+              </dl>
+            </section>
+          </div>
           {/* Coloana laterală: distribuția, cu rolul, cât apare și referința internă. */}
           <aside className="card tight">
             <div className="bf-sec-head"><div><h2>Distribuția</h2></div></div>

@@ -14,6 +14,8 @@ import { supabaseClipStore } from './clip-store.js';
 import { supabaseTrendStore } from './trend-store.js';
 import { claudeTrendClassifier } from './trend-claude.js';
 import { elevenLabsSfx } from './sfx.js';
+import { supabaseBriefStore } from './brief-store.js';
+import { claudeDirector } from './brief-claude.js';
 import { blotatoClient } from '../../publish/src/blotato.ts';
 
 const cfg = loadConfig();
@@ -27,6 +29,7 @@ const handlers = createHandlers({
     ...(cfg.apifyToken && { apify: { token: cfg.apifyToken } }),
     ...(cfg.anthropicApiKey && { classify: claudeTrendClassifier(cfg.anthropicApiKey) }) },
   clipping: cfg.anthropicApiKey ? { clips: supabaseClipStore(db), pick: claudeMomentPicker(cfg.anthropicApiKey) } : undefined,   // clip.extract (K1) doar cu cheia Anthropic
+  direct: cfg.anthropicApiKey ? { store: supabaseBriefStore(db), director: claudeDirector(cfg.anthropicApiKey) } : undefined,   // brief.direct (regizorul)
   tmpDir: cfg.tmpDir,
   render: {                                                         // analizele cadrelor (cache pe disc) și efectele sonore
     cacheDir: cfg.cacheDir,

@@ -15,7 +15,7 @@ image = modal.Image.debian_slim(python_version="3.11").apt_install("ffmpeg").pip
 # fiind a doua în listă, bate cheile ElevenLabs vechi din content-farm-supabase (verificat cu amprenta cheii)
 secrets = [modal.Secret.from_name("content-farm-supabase"), modal.Secret.from_name("content-farm-elevenlabs")]
 
-VOICE_ID = "f29FNBo6MCfouoF0znHD"  # clona lui Selly pe contul ElevenLabs al lui Cristian (13 dec); aceeași ca avatars.voice_id
+VOICE_ID = "H8PN5XwGOJUwfUm4e2it"  # clona 1:1 a lui Selly (aceeași înregistrare ca clona lui Dennis de la 19:53), pe contul lui Cristian; = avatars.voice_id
 API = "https://api.elevenlabs.io/v1"
 
 LINES = ["Viața de zi cu zi... e ca o închisoare.",

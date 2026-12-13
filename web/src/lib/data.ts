@@ -8,14 +8,24 @@ export type Avatar = { id: string; name: string; kind: 'fictional' | 'artist'; c
 /** Bifa „verificat” (VerifiedBadge): artist real cu acord scris. Singurul loc unde se decide. */
 export const isVerified = (a: { kind?: string | null; consent?: unknown } | null | undefined) => !!a && a.kind === 'artist' && !!a.consent
 
+// Scopul brief-ului: valorile din briefs.goal_check, cu eticheta afișată (o singură definiție pentru formular și detalii)
+export type Goal = 'song' | 'tickets' | 'other'
+export const GOALS: [Goal, string][] = [['song', 'Lansare de piesă'], ['tickets', 'Vânzare de bilete'], ['other', 'Altul']]
+export const goalLabel = (b: { goal: Goal; goal_note?: string | null }) => b.goal === 'other' ? (b.goal_note?.trim() || 'Alt scop') : (GOALS.find(([g]) => g === b.goal)?.[1] ?? b.goal)
+// Limbile clipului (briefs.language), cu steagul desenat în components/Flag.tsx
+export const LANGUAGES: [string, string][] = [['ro', 'Română'], ['en', 'Engleză']]
+export const languageLabel = (code: string) => LANGUAGES.find(([c]) => c === code)?.[1] ?? code
+
 export type Brief = {
   id: string
   subject: string
-  goal: 'song' | 'tickets'
+  goal: Goal
+  goal_note: string | null        // scopul scris de om când goal = 'other' (migrarea brief_regizor)
   ticket_url: string | null
   language: string
   cast: CastItem[]
-  theme: string | null
+  theme: string | null            // doar rândurile vechi; formularul nu mai cere tema (13 dec)
+  direction_url: string | null    // JSON-ul regizorului în media (briefs/<id>/regie.json); null = se scrie
   status: string
   created_at: string
   updated_at: string

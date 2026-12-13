@@ -237,7 +237,7 @@ STORYBOARD_TOOL = {
 def claude_storyboard(brief: dict, cast: list[dict], music: list[str]) -> dict:
     import requests
     user = {
-        "brief": {k: brief.get(k) for k in ["subject", "goal", "theme", "language", "ticket_url"]},
+        "brief": {k: brief.get(k) for k in ["subject", "goal", "goal_note", "theme", "language", "ticket_url"]},  # goal_note: scopul scris la goal = "other" (13 dec)
         "distributie": cast,
         "muzica_disponibila": music,
         "limite": {"cadre": "4–8", "durata_totala_s": "20–35", "durata_cadru_s": "2–8"},

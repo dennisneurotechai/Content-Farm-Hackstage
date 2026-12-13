@@ -5,6 +5,7 @@
 // Editările prin text (edit.apply) intră cu store-ul lor; Claude e opțional (fără cheie merg doar regulile).
 // Trendurile (trends.scan) intră mereu: doar metadate publice TikTok, fără cheie, cost zero.
 // Clipping-ul din emisiuni (clip.extract, K1) intră doar cu cheia Anthropic (Claude alege momentele).
+// Regizorul brief-ului (brief.direct) intră doar cu cheia Anthropic: fără ea, brief-urile noi rămân fără JSON de regie.
 // Efectele sonore (sfx.generate) intră doar cu cheia ElevenLabs; montajul le folosește oricum pe cele existente.
 import type { Handler } from '../types.js';
 import type { MontageStore } from '../montage-store.js';
@@ -21,9 +22,10 @@ import type { TrendScanDeps } from './trends-scan.js';
 import type { ClipStore } from '../clip-store.js';
 import type { MomentPicker } from '../clip-claude.js';
 import { metricsCollect, publishPost, type PublishDeps } from './publish.js';
+import { briefDirect, type DirectDeps } from './brief-direct.js';
 
 export interface HandlerDeps { montage: MontageStore; tmpDir: string; publish?: PublishDeps; edits?: EditStore; claude?: EditInterpreter; render?: RenderOptions;
-  clipping?: { clips: ClipStore; pick: MomentPicker }; trends?: TrendScanDeps }
+  clipping?: { clips: ClipStore; pick: MomentPicker }; trends?: TrendScanDeps; direct?: DirectDeps }
 
 export function createHandlers(deps: HandlerDeps): Record<string, Handler> {
   return {
@@ -34,6 +36,7 @@ export function createHandlers(deps: HandlerDeps): Record<string, Handler> {
     ...(deps.render?.sfx && { 'sfx.generate': sfxGenerate(deps.montage, deps.render.sfx, deps.tmpDir) }),
     ...(deps.trends && { 'trends.scan': trendsScan(deps.trends) }),
     ...(deps.clipping && { 'clip.extract': clipExtract({ ...deps.clipping, montage: deps.montage, tmpDir: deps.tmpDir }) }),
+    ...(deps.direct && { 'brief.direct': briefDirect(deps.direct) }),
     ...(deps.publish && { 'publish.post': publishPost(deps.publish), 'metrics.collect': metricsCollect(deps.publish) }),
   };
 }

@@ -61,3 +61,11 @@ export const TREND_CLAUDE = { model: 'claude-opus-5-5', effort: 'low', maxTokens
  * în loc să încarce clipul. atS: cadrul de copertă (același ca #t=0.5 din web); width: lățimea în pixeli; quality: WebP 0–100.
  */
 export const POSTER = { atS: 0.5, width: 480, quality: 70, suffix: '_poster.webp', contentType: 'image/webp' } as const;
+
+/**
+ * Regizorul brief-ului (brief.direct, 13 dec): Claude, în rolul unui regizor și scenarist cu experiență foarte mare,
+ * transformă brief-ul omului în JSON-ul de regie. Efort high: e decizia creativă de bază a clipului; prețul Opus 5.5 ca mai sus.
+ * DIRECTION: unde se salvează în media (briefs/<id>/regie.json) și versiunea formatului (cheile explicate în docs/18-regizor.md).
+ */
+export const DIRECT_CLAUDE = { model: 'claude-opus-5-5', effort: 'high', maxTokens: 16000, usdPerMTokIn: 4, usdPerMTokOut: 20 } as const;
+export const DIRECTION = { dir: 'briefs', file: 'regie.json', version: 1, contentType: 'application/json; charset=utf-8' } as const;

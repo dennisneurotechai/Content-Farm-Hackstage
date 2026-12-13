@@ -5,24 +5,26 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import VerifiedBadge from '../components/VerifiedBadge'
 import AvatarFace from '../components/AvatarFace'
-import { isVerified, type Avatar, type CastItem, type Presence } from '../lib/data'
+import { GOALS, LANGUAGES, isVerified, type Avatar, type CastItem, type Goal, type Presence } from '../lib/data'
+import Flag from '../components/Flag'
 import PageHeader from '../components/PageHeader'
 import '../styles/briefuri.css'
 
 const PRESENCE: [Presence, string][] = [['all', 'În toate cadrele'], ['occasional', 'Ocazional'], ['once', 'O dată']]
 // Pașii din coloana laterală, în ordinea în care se întâmplă după „Pornește”.
-const STEPS = ['Brief-ul creativ, de aprobat', 'Storyboard-ul, aprobat pe cadre', 'Cadrele-cheie și video cu voce', 'Montajul și variantele, în Clipuri']
+const STEPS = ['Regizorul interpretează brief-ul (JSON)', 'Brief-ul creativ, de aprobat', 'Storyboard-ul, aprobat pe cadre', 'Cadrele-cheie și video cu voce', 'Montajul și variantele, în Clipuri']
 
-// Brief nou: ideea scrisă liber, scopul, limba, tema, distribuția; coloana principală + pașii în coloana laterală (docs/17-interfata.md).
-// Scrie un rând în `briefs` cu status 'new'; pipeline-ul lui Dennis îl ia de acolo.
+// Brief nou: ideea scrisă liber, scopul (cu „Altul” scris de om), limba (cu steag), distribuția; coloana principală + pașii în coloana laterală (docs/17-interfata.md).
+// Scrie un rând în `briefs` cu status 'new'; pipeline-ul lui Dennis îl ia de acolo, iar trigger-ul t_brief_direct pune
+// jobul brief.direct: regizorul (Claude) scrie JSON-ul de regie, legat apoi din pagina de detalii.
 export default function BriefNou() {
   const nav = useNavigate()
   const loc = useLocation()
   const [idea, setIdea] = useState(() => (loc.state as { idea?: string } | null)?.idea ?? '')
-  const [goal, setGoal] = useState<'song' | 'tickets'>('song')
+  const [goal, setGoal] = useState<Goal>('song')
   const [ticketUrl, setTicketUrl] = useState('')
+  const [goalNote, setGoalNote] = useState('')                      // scopul scris de om la „Altul”
   const [language, setLanguage] = useState('ro')
-  const [theme, setTheme] = useState('')
   const [cast, setCast] = useState<CastItem[]>([])
   const [avatars, setAvatars] = useState<Avatar[]>([])
   const [picker, setPicker] = useState(false)
@@ -37,8 +39,9 @@ export default function BriefNou() {
   const free = avatars.filter((a) => !cast.some((c) => c.avatar_id === a.id))
   const update = (i: number, patch: Partial<CastItem>) => setCast(cast.map((c, j) => (j === i ? { ...c, ...patch } : c)))
 
-  const ticketOk = goal === 'song' || /^https?:\/\/\S+$/.test(ticketUrl.trim())
-  const canSubmit = idea.trim().length >= 10 && ticketOk && !busy
+  const ticketOk = goal !== 'tickets' || /^https?:\/\/\S+$/.test(ticketUrl.trim())
+  const noteOk = goal !== 'other' || goalNote.trim().length >= 3
+  const canSubmit = idea.trim().length >= 10 && ticketOk && noteOk && !busy
 
   async function submit(e?: FormEvent) {
     e?.preventDefault()
@@ -49,8 +52,8 @@ export default function BriefNou() {
       subject: idea.trim(),
       goal,
       ticket_url: goal === 'tickets' ? ticketUrl.trim() : null,
+      goal_note: goal === 'other' ? goalNote.trim() : null,
       language,
-      theme: theme.trim() || null,
       cast: cast.map((c) => ({ ...c, role: c.role.trim(), role_reference: c.role_reference.trim() })),
     })
     setBusy(false)
@@ -79,13 +82,24 @@ export default function BriefNou() {
             <p className="bf-help">Fără prompturi. Dacă lipsește ceva esențial, sistemul te întreabă.</p>
           </section>
 
-          {/* Scopul, linkul de bilet (doar la vânzare), limba și tema */}
+          {/* Scopul și limba, pe un rând (pe telefon una sub alta); dedesubt, câmpul cerut de scop: linkul de bilet sau scopul scris */}
           <section className="card bf-fields">
-            <div>
-              <div className="label" id="goal-l">Scopul</div>
-              <div className="seg on-white" role="group" aria-labelledby="goal-l">
-                <button type="button" aria-pressed={goal === 'song'} className={goal === 'song' ? 'on' : ''} onClick={() => setGoal('song')}>Lansare de piesă</button>
-                <button type="button" aria-pressed={goal === 'tickets'} className={goal === 'tickets' ? 'on' : ''} onClick={() => setGoal('tickets')}>Vânzare de bilete</button>
+            <div className="bf-row bf-row-goal">
+              <div>
+                <div className="label" id="goal-l">Scopul</div>
+                <div className="seg on-white fill" role="group" aria-labelledby="goal-l">
+                  {GOALS.map(([g, l]) => (
+                    <button key={g} type="button" aria-pressed={goal === g} className={goal === g ? 'on' : ''} onClick={() => setGoal(g)}>{l}</button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <div className="label" id="lang-l">Limba</div>
+                <div className="seg on-white fill" role="group" aria-labelledby="lang-l">
+                  {LANGUAGES.map(([c, l]) => (
+                    <button key={c} type="button" aria-pressed={language === c} className={`bf-lang${language === c ? ' on' : ''}`} onClick={() => setLanguage(c)}><Flag code={c} />{l}</button>
+                  ))}
+                </div>
               </div>
             </div>
             {goal === 'tickets' && (
@@ -94,19 +108,13 @@ export default function BriefNou() {
                 <input id="ticket" className="input" type="url" value={ticketUrl} onChange={(e) => setTicketUrl(e.target.value)} placeholder="https://bilete.exemplu.ro/beach-please" />
               </div>
             )}
-            <div className="bf-row">
-              <div>
-                <label className="label" htmlFor="lang">Limba</label>
-                <select id="lang" className="input bf-select" value={language} onChange={(e) => setLanguage(e.target.value)}>
-                  <option value="ro">Română</option>
-                  <option value="en">Engleză</option>
-                </select>
+            {goal === 'other' && (
+              <div className="fade-in">
+                <label className="label" htmlFor="goal-note">Care e scopul?</label>
+                <input id="goal-note" className="input" value={goalNote} onChange={(e) => setGoalNote(e.target.value)} maxLength={200}
+                  placeholder="Creștem urmăritorii contului înainte de turneu" />
               </div>
-              <div>
-                <label className="label" htmlFor="theme">Tema <span className="bf-opt">(opțional)</span></label>
-                <input id="theme" className="input" value={theme} onChange={(e) => setTheme(e.target.value)} placeholder="evadare din închisoare" />
-              </div>
-            </div>
+            )}
           </section>
 
           {/* Distribuția: avatarele alese, cu rol, referință internă și cât apar */}
@@ -162,7 +170,7 @@ export default function BriefNou() {
 
           {/* Finalul formularului: butonul principal */}
           <div className="bf-submit">
-            <p>{idea.trim().length < 10 ? 'Scrie ideea în cel puțin o propoziție ca să poți porni.' : !ticketOk ? 'Adaugă un link de bilet valid.' : 'Gata de pornit.'}</p>
+            <p>{idea.trim().length < 10 ? 'Scrie ideea în cel puțin o propoziție ca să poți porni.' : !ticketOk ? 'Adaugă un link de bilet valid.' : !noteOk ? 'Scrie pe scurt care e scopul.' : 'Gata de pornit.'}</p>
             {startBtn()}
           </div>
         </div>

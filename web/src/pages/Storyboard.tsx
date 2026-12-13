@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { CUT, KIND, POST_STATUS, briefStage, initialsOf, isVerified, mediaUrl, modelLabel, money, platformLabel, type Brief, type Job, type Post, type Progress, type ScriptFull } from '../lib/data'
+import { CUT, KIND, POST_STATUS, briefStage, goalLabel, initialsOf, isVerified, mediaUrl, modelLabel, money, platformLabel, type Brief, type Job, type Post, type Progress, type ScriptFull } from '../lib/data'
 import VerifiedBadge from '../components/VerifiedBadge'
 import Modal from '../components/Modal'
 import { Img, LazyVideo } from '../components/Media'
@@ -131,7 +131,7 @@ export default function Storyboard() {
         title={sb?.title || brief?.subject || 'Brief'}
         meta={brief && <>
           {stagePill}
-          <span className="pill pill-gray">{brief.goal === 'tickets' ? 'Vânzare de bilete' : 'Lansare de piesă'}</span>
+          <span className="pill pill-gray">{goalLabel(brief)}</span>
           <span className="bf-cost">Cost <b>{money(real)}</b> din {money(est)} estimat</span>
         </>}
         subtitle="Producția clipului, pas cu pas, de la storyboard la publicare."

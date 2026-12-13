@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent, type RefObject } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { briefStage, initialsOf, isVerified, mediaUrl, when, type Brief, type Tone } from '../lib/data'
+import { briefStage, goalLabel, initialsOf, isVerified, mediaUrl, when, type Brief, type Tone } from '../lib/data'
 import { Img, POSTER_AT_S, VideoCover } from '../components/Media'
 import VerifiedBadge from '../components/VerifiedBadge'
 import Icon from '../components/Icon'
@@ -223,7 +223,7 @@ function BriefCard({ r, big, index }: { r: Row; big?: boolean; index: number }) 
   const st = briefStage(r.b, r.s ? { ...r.s, storyboard: null } : undefined, r.clip)
   const title = r.s?.title || r.b.subject
   const idea = r.s?.title ? r.b.subject : r.s?.hook || r.b.theme || ''          // ideea: subiectul, dacă titlul vine din storyboard
-  const goal = r.b.goal === 'tickets' ? 'Vânzare de bilete' : 'Lansare de piesă'
+  const goal = goalLabel(r.b)
   const inner = (
     <>
       <div className="bf-cv">
