@@ -3,7 +3,7 @@
 import { useEffect } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './lib/auth'
-import Shell from './components/Shell'
+import Shell, { HOME } from './components/Shell'
 import { NotifyProvider } from './lib/notify'
 import Login from './pages/Login'
 import Briefuri from './pages/Briefuri'
@@ -40,7 +40,7 @@ export default function App() {
   return (
     <Routes>
       <Route element={<NotifyProvider><Shell /></NotifyProvider>}>
-        <Route index element={<Navigate to="/briefuri" replace />} />
+        <Route index element={<Navigate to={HOME} replace />} />
         <Route path="/briefuri" element={<Briefuri />} />
         <Route path="/briefuri/nou" element={<BriefNou />} />
         <Route path="/briefuri/:id" element={<Storyboard />} />
@@ -60,7 +60,7 @@ export default function App() {
         <Route path="/trenduri" element={<Trenduri />} />
         <Route path="/clipping" element={<Clipping />} />
         <Route path="/scurtmetraj" element={<Scurtmetraj />} />
-        <Route path="*" element={<Navigate to="/briefuri" replace />} />
+        <Route path="*" element={<Navigate to={HOME} replace />} />
       </Route>
     </Routes>
   )

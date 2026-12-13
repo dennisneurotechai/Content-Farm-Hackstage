@@ -14,10 +14,10 @@ import { when } from '../lib/data'
 // `also`: paginile care țin de o intrare (pagina emisiunii ține de Clipuri, scurtmetrajul de Brief-uri, documentarea de Trenduri).
 type NavItem = { to: string; label: string; icon: IconName; also?: string[] }
 const NAV: NavItem[] = [
+  { to: '/avatare', label: 'Avatare', icon: 'user', also: ['/recuzita'] },   // primul: cu avatarul începe totul (Cristian, 13 dec)
   { to: '/briefuri', label: 'Brief-uri', icon: 'doc', also: ['/scurtmetraj'] },
   { to: '/clipuri', label: 'Clipuri', icon: 'clip', also: ['/clipping'] },
   { to: '/trenduri', label: 'Trenduri', icon: 'trend', also: ['/documentare'] },
-  { to: '/avatare', label: 'Avatare', icon: 'user', also: ['/recuzita'] },
   { to: '/cifre', label: 'Cifre', icon: 'bars' },
 ]
 // Butonul „+ Creează”: felurile de a porni producția, într-un singur loc. Scurtmetrajul scos din meniu (Cristian, 13 dec);
@@ -29,6 +29,8 @@ const CREATE: { to: string; label: string; hint: string; icon: IconName }[] = [
   { to: '/avatare/nou', label: 'Avatar nou', hint: 'Un artist sau un personaj, din poze', icon: 'user-plus' },
   { to: '/recuzita', label: 'Obiect de recuzită', hint: 'Poza lui devine referința exactă', icon: 'image' },
 ]
+// Pagina de pornire: prima intrare din meniu (și ținta logoului și a rutelor necunoscute, în App.tsx)
+export const HOME = NAV[0].to
 // Numele paginii-părinte, pentru legătura „‹ Înapoi” de deasupra titlului (paginile de detaliu)
 const PARENT_LABEL: Record<string, string> = { '/briefuri': 'Brief-uri', '/clipuri': 'Clipuri', '/avatare': 'Avatare', '/joburi': 'Joburi', '/trenduri': 'Trenduri' }
 // Intrarea e activă pe pagina ei și pe paginile care țin de ea.
@@ -71,7 +73,7 @@ export default function Shell() {
       <header className={`topbar${scrolled ? ' scrolled' : ''}`} style={open ? { zIndex: 42 } : undefined}>
         {/* Conținutul barei stă în același container ca pagina (1200 px), ca logoul să fie deasupra titlului */}
         <div className="topbar-inner">
-        <Link to="/briefuri" className="brand"><Logo size={28} /><span className="brand-text">Content Farm</span></Link>
+        <Link to={HOME} className="brand"><Logo size={28} /><span className="brand-text">Content Farm</span></Link>
         <nav className="nav" aria-label="Navigare">
           {menu.map((n) => <NavLink key={n.to} to={n.to} className={() => (isOn(n, loc.pathname) ? 'active' : '')}>{n.label}</NavLink>)}
         </nav>
