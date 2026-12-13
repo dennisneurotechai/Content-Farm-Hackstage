@@ -1,14 +1,24 @@
-// Ce are nevoie regizorul (brief.direct) de la Supabase: brief-ul cu distribuția (numele avatarelor) și salvarea JSON-ului
-// de regie în media + briefs.direction_url. Implementarea reală e supabaseBriefStore; testele folosesc una în memorie.
+// Ce are nevoie regizorul (brief.direct) de la Supabase: brief-ul cu distribuția (numele avatarelor), stilurile de editare bifate
+// (edit_patterns), manualul de stil (edit_profiles: Selly, Nibiru, Beach, Please!), referințele urcate (briefs.refs, cu URL public)
+// și salvarea JSON-ului de regie în media + briefs.direction_url. Implementarea reală e supabaseBriefStore; testele folosesc una în memorie.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { DIRECTION, MEDIA_BUCKET } from './constants.js';
 
 /** Un rol din distribuție, cu numele avatarului rezolvat (referința de rol e doar internă, nu apare în clip). */
 export interface CastMember { name: string; kind: string | null; role: string; role_reference: string; presence: string }
+/** Un stil de editare bifat de om (rândul din edit_patterns, fără frecvențe). */
+export interface EditStyle { id: string; family: string; label: string; description: string }
+/** Profilul de editare al unei surse (edit_profiles): manualul de stil pe care regizorul îl dozează. */
+export interface StyleProfile { source: string; label: string; handle: string; reels: number; profile: Record<string, unknown> }
+/** Un material de referință urcat pe brief, cu URL-ul public din bucketul media. */
+export interface BriefRef { name: string; note: string; type: string; url: string }
 /** Brief-ul, așa cum îl primește regizorul. */
 export interface BriefInput {
   id: string; subject: string; goal: 'song' | 'tickets' | 'other'; goal_note: string | null; ticket_url: string | null;
   language: string; format: string; cast: CastMember[];
+  edit_styles: EditStyle[];        // stilurile bifate (gol = regizorul alege singur din manual)
+  style_manual: StyleProfile[];    // profilurile tuturor surselor analizate
+  refs: BriefRef[];                // materialele de referință (imagini, fișiere)
 }
 
 export interface BriefStore {
@@ -24,15 +34,30 @@ export const directionPath = (briefId: string) => `${DIRECTION.dir}/${briefId}/$
 export function supabaseBriefStore(db: SupabaseClient): BriefStore {
   return {
     async getBrief(id) {
-      const { data, error } = await db.from('briefs').select('id, subject, goal, goal_note, ticket_url, language, format, cast').eq('id', id).single();
+      const { data, error } = await db.from('briefs').select('id, subject, goal, goal_note, ticket_url, language, format, cast, edit_styles, refs').eq('id', id).single();
       if (error) throw new Error(`briefs ${id}: ${error.message}`);
       const cast = (data.cast ?? []) as { avatar_id: string; role?: string; role_reference?: string; presence?: string }[];
       const ids = cast.map((c) => c.avatar_id);
       const av = ids.length ? await db.from('avatars').select('id, name, kind').in('id', ids) : { data: [], error: null };
       if (av.error) throw new Error(`avatars: ${av.error.message}`);
       const byId = new Map((av.data ?? []).map((a) => [a.id as string, a as { name: string; kind: string | null }]));
-      return { ...(data as Omit<BriefInput, 'cast'>), cast: cast.map((c) => ({ name: byId.get(c.avatar_id)?.name ?? 'personaj', kind: byId.get(c.avatar_id)?.kind ?? null,
-        role: c.role ?? '', role_reference: c.role_reference ?? '', presence: c.presence ?? 'occasional' })) };
+      // stilurile bifate, în ordinea catalogului, și manualul de stil (toate profilurile)
+      const ids2 = (data.edit_styles ?? []) as string[];
+      const [st, pr] = await Promise.all([
+        ids2.length ? db.from('edit_patterns').select('id, family, label, description').in('id', ids2).order('sort') : Promise.resolve({ data: [], error: null }),
+        db.from('edit_profiles').select('source, label, handle, reels, profile').order('source'),
+      ]);
+      if (st.error) throw new Error(`edit_patterns: ${st.error.message}`);
+      if (pr.error) throw new Error(`edit_profiles: ${pr.error.message}`);
+      // referințele: calea din media devine URL public (bucketul media e public)
+      const refs = ((data.refs ?? []) as { path: string; name?: string; note?: string; type?: string }[]).map((r) => ({
+        name: r.name ?? r.path.split('/').pop() ?? 'referință', note: r.note ?? '', type: r.type ?? '',
+        url: db.storage.from(MEDIA_BUCKET).getPublicUrl(r.path).data.publicUrl }));
+      const { edit_styles: _e, refs: _r, ...rest } = data as Record<string, unknown>;
+      return { ...(rest as Omit<BriefInput, 'cast' | 'edit_styles' | 'style_manual' | 'refs'>),
+        cast: cast.map((c) => ({ name: byId.get(c.avatar_id)?.name ?? 'personaj', kind: byId.get(c.avatar_id)?.kind ?? null,
+          role: c.role ?? '', role_reference: c.role_reference ?? '', presence: c.presence ?? 'occasional' })),
+        edit_styles: (st.data ?? []) as EditStyle[], style_manual: (pr.data ?? []) as StyleProfile[], refs };
     },
     async saveDirection(briefId, json) {
       const path = directionPath(briefId);

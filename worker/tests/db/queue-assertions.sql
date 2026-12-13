@@ -63,9 +63,10 @@ begin
   -- 8. anon nu poate apela funcțiile cozii
   if has_function_privilege('anon', 'claim_job(text, text[])', 'execute') then raise exception 'anon poate apela claim_job'; end if;
 
-  -- 9. RLS pornit pe toate cele 15 tabele (12 din migrarea 1, links și clicks din migrarea 3, settings din migrarea 5)
+  -- 9. RLS pornit pe toate cele 17 tabele (12 din migrarea 1, links și clicks din migrarea 3, settings din migrarea 5,
+  --    edit_patterns și edit_profiles din migrarea stilurilor de editare, 13 dec)
   select count(*) into n from pg_tables where schemaname = 'public' and rowsecurity;
-  if n <> 15 then raise exception 'RLS pornit doar pe % tabele', n; end if;
+  if n <> 17 then raise exception 'RLS pornit doar pe % tabele', n; end if;
 
   -- 10. migrarea 3: codul de link validat, clicurile numărate pe postare
   insert into scripts(storyboard) values ('{}') returning id into j.script_id;

@@ -68,4 +68,5 @@ export const POSTER = { atS: 0.5, width: 480, quality: 70, suffix: '_poster.webp
  * DIRECTION: unde se salvează în media (briefs/<id>/regie.json) și versiunea formatului (cheile explicate în docs/18-regizor.md).
  */
 export const DIRECT_CLAUDE = { model: 'claude-opus-5-5', effort: 'high', maxTokens: 16000, usdPerMTokIn: 4, usdPerMTokOut: 20 } as const;
-export const DIRECTION = { dir: 'briefs', file: 'regie.json', version: 1, contentType: 'application/json; charset=utf-8' } as const;
+// version 2 (13 dec): editing.style_dose / styles_applied / style_reason și references_use (stilurile de editare, referințele)
+export const DIRECTION = { dir: 'briefs', file: 'regie.json', version: 2, maxRefImages: 6, contentType: 'application/json; charset=utf-8' } as const;

@@ -1,9 +1,10 @@
 // Regizorul (brief.direct): Claude în rolul unui regizor și scenarist cu experiență foarte mare, care citește brief-ul omului
 // și îl interpretează într-un plan de regie pentru un clip vertical scurt. Schema e prea mare pentru ieșirea structurată strictă
 // („compiled grammar is too large”), deci o primește în instrucțiuni, iar răspunsul e verificat aici (checkDirection).
-// Folosit de handlers/brief-direct.ts; cheile JSON-ului sunt explicate în docs/18-regizor.md.
+// Primește și stilurile de editare bifate, manualul de stil al surselor (Selly, Nibiru, Beach, Please!) și referințele urcate;
+// imaginile de referință le vede direct (bloc image cu URL). Folosit de handlers/brief-direct.ts; cheile JSON-ului: docs/18-regizor.md.
 import Anthropic from '@anthropic-ai/sdk';
-import { DIRECT_CLAUDE } from './constants.js';
+import { DIRECT_CLAUDE, DIRECTION } from './constants.js';
 import type { BriefInput } from './brief-store.js';
 
 export interface Direction { direction: Record<string, unknown>; cost_usd: number; model: string }
@@ -31,7 +32,11 @@ export const DIRECTION_SCHEMA = obj({
   characters: list(obj({ name: S, role: S, presence: S, performance_direction: S, wardrobe_and_look: S, arc: S })),
   visual_language: obj({ palette: S, lighting: S, camera: S, lenses: S, texture: S, locations: S }),
   sound_design: obj({ music_direction: S, music_drop: S, sfx: list(S), voice_direction: S }),
-  editing: obj({ pace: S, cut_style: S, transitions: S, subtitles: S }),
+  editing: obj({ pace: S, cut_style: S, transitions: S, subtitles: S,
+    style_dose: { type: 'string', enum: ['full', 'light', 'none'] },   // cât din stil aplică: tot, doar subtitrări/culoare/final, deloc
+    styles_applied: list(S),                                           // id-urile din edit_patterns pe care le aplică efectiv
+    style_reason: S }),                                                // de ce a dozat așa, pe povestea asta
+  references_use: list(obj({ name: S, how: S })),                      // unde și cum intră fiecare referință în clip
   call_to_action: obj({ text: S, placement: S, url: { type: ['string', 'null'] } }),
   caption: obj({ text: S, hashtags: list(S) }),
   compliance: list(S),                                                   // regulile respectate (acord, etichetă AI, muzică)
@@ -55,6 +60,21 @@ Reguli de meserie:
   tot conținutul AI se etichetează; muzica, logo-urile și numele doar din materialele oficiale; fără branduri sau opere protejate.
 - Descrierile tale sunt în română. Replicile, textul de pe ecran, îndemnul și descrierea postării sunt în limba clipului.
 - Fii concret și filmabil: obiective, mișcări, lumină, acțiuni. Fără generalități.
+
+Stilul de editare (manual_de_stil + stiluri_bifate):
+- manual_de_stil are profilul de editare măsurat din reel-urile reale ale fiecărei surse: ritmul (cadrul mediu, tăieturi pe beat),
+  trecerile, sunetul și subtitrările, începutul și finalul. Nu schimbă cum se generează cadrele; e manualul tău de montaj.
+- stiluri_bifate sunt patternurile alese de om. Dacă lista e goală, alegi tu din manual, după sursa cea mai apropiată de brief.
+- Dozezi stilul după poveste, ca un editor adevărat:
+  * clip de hype, anunț de festival, vânzare de bilete, lansare cu energie: style_dose "full", aplici stilul întreg (tăieturi pe beat,
+    zoom-uri, efecte, sfx pe tăieturi);
+  * poveste, moment emoțional, confesiune: style_dose "light", păstrezi doar subtitrările, culoarea și finalul; restul e calm;
+  * "none" doar dacă stilul ar strica explicit clipul.
+  Un pattern bifat pe care nu-l aplici (din cauza dozei) nu intră în styles_applied; explici în style_reason.
+- Trecerile din beats[].transition_out folosesc aceleași nume ca în manual (cut sec, zoom-in, whip pan, flash…).
+
+Referințele (referinte): materiale urcate de om, de exemplu un bilet, un afiș, un logo, un loc. Le vezi ca imagini.
+Le folosești concret în clip (un cadru, un insert, textul de pe ecran, finalul) și spui unde în references_use; nu inventa ce nu se vede.
 Răspunde DOAR cu un obiect JSON valid (fără text înainte sau după, fără blocuri de cod), cu exact cheile din schema următoare;
 toate cheile sunt obligatorii, „url” poate fi null:
 ${JSON.stringify(DIRECTION_SCHEMA)}`;
@@ -79,17 +99,28 @@ export function checkDirection(raw: string): Record<string, unknown> {
   return data;
 }
 
+/** Mesajul pentru regizor: imaginile de referință (cu nota lor) și brief-ul ca JSON, cu stilurile și manualul. Pur, testat. */
+export function directorRequest(brief: BriefInput) {
+  const goal = { song: 'lansare de piesă', tickets: 'vânzare de bilete', other: `alt scop: ${brief.goal_note ?? ''}` }[brief.goal];
+  const input = { idee: brief.subject, scop: goal, link_bilet: brief.ticket_url, limba: brief.language,
+    format_naratie: brief.format === 'voiceover' ? 'voce din off' : 'dialog', distributie: brief.cast,
+    stiluri_bifate: brief.edit_styles, manual_de_stil: brief.style_manual,
+    referinte: brief.refs.map((r) => ({ nume: r.name, ce_folosim: r.note, tip: r.type })) };
+  // Imaginile de referință, ca blocuri image cu URL (cel mult DIRECTION.maxRefImages); restul rămân doar în listă
+  const images = brief.refs.filter((r) => r.type.startsWith('image/')).slice(0, DIRECTION.maxRefImages)
+    .flatMap((r) => [{ type: 'text' as const, text: `Referința „${r.name}”: ${r.note || 'fără notă'}` }, { type: 'image' as const, source: { type: 'url' as const, url: r.url } }]);
+  return { input, content: [...images, { type: 'text' as const, text: JSON.stringify(input) }] };
+}
+
 /** Regizorul pe Claude (DIRECT_CLAUDE); costul se calculează din tokeni. */
 export function claudeDirector(apiKey: string): Director {
   const client = new Anthropic({ apiKey });
   return async (brief) => {
-    const goal = { song: 'lansare de piesă', tickets: 'vânzare de bilete', other: `alt scop: ${brief.goal_note ?? ''}` }[brief.goal];
-    const input = { idee: brief.subject, scop: goal, link_bilet: brief.ticket_url, limba: brief.language,
-      format_naratie: brief.format === 'voiceover' ? 'voce din off' : 'dialog', distributie: brief.cast };
+    const { content } = directorRequest(brief)
     const res = await client.messages.create({
       model: DIRECT_CLAUDE.model, max_tokens: DIRECT_CLAUDE.maxTokens, system: SYSTEM,
       output_config: { effort: DIRECT_CLAUDE.effort },
-      messages: [{ role: 'user', content: JSON.stringify(input) }],
+      messages: [{ role: 'user', content }],
     });
     if (res.stop_reason === 'refusal') throw new Error('Claude a refuzat brief-ul');
     if (res.stop_reason === 'max_tokens') throw new Error('planul de regie a depășit limita de tokeni');

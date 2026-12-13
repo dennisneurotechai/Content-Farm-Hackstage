@@ -270,7 +270,8 @@ a.bf-card:active { transform: scale(0.985); transition-duration: var(--dur-press
 /* Brief nou, 13 dec: scopul (3 opțiuni) și limba (2, cu steag) pe un rând, în proporția 3:2, cu butoane de lățimi egale */
 .bf-row.bf-row-goal { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
 .seg.fill { display: flex; width: 100%; }
-.seg.fill > button { flex: 1 1 0; min-width: 0; }
+/* Lățimea după conținut (etichetele au lungimi diferite), iconița și textul centrate cu aer de 14 px pe laturi (13 dec) */
+.seg.fill > button { flex: 1 1 auto; min-width: 0; padding-left: 14px; padding-right: 14px; }
 .bf-lang { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .flag { flex: none; border-radius: 2px; box-shadow: 0 0 0 1px rgba(7, 11, 30, 0.12); }
 @media (max-width: 720px) { .bf-row.bf-row-goal { grid-template-columns: minmax(0, 1fr); } }
@@ -279,4 +280,5 @@ a.bf-card:active { transform: scale(0.985); transition-duration: var(--dur-press
 .bf-direction .bf-dir-title { font-size: 17px; font-weight: 600; }
 .bf-direction .bf-dir-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Telefon: cele trei scopuri nu încap pe un rând de text; fiecare buton își rupe eticheta pe două rânduri, centrat */
-@media (max-width: 720px) { .seg.fill > button { white-space: normal; line-height: 1.25; padding: 8px 6px; font-size: 14px; } }
+/* Pe telefon: iconița deasupra textului, ambele centrate, ca eticheta pe două rânduri să nu împingă iconița la margine */
+@media (max-width: 720px) { .seg.fill > button { flex: 1 1 0; flex-direction: column; gap: 4px; white-space: normal; line-height: 1.2; padding: 8px 6px; font-size: 13px; text-align: center; } }
