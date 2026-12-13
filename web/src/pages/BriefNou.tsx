@@ -1,11 +1,14 @@
 // Pagina /briefuri/nou: formularul „Clip dintr-o idee”, deschis din „+ Creează” sau din paginile care trimit o idee precompletată (state.idea).
-// Citește avatars; scrie un rând nou în briefs. Exportă și NextSteps, coloana laterală folosită și de Scurtmetraj.
+// Citește avatars (și, prin EditStylePicker, edit_patterns / edit_profiles); scrie un rând nou în briefs, cu stilurile de editare
+// bifate (edit_styles) și materialele de referință (refs, urcate de RefUploader în media). Exportă și NextSteps, coloana laterală folosită și de Scurtmetraj.
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import VerifiedBadge from '../components/VerifiedBadge'
 import AvatarFace from '../components/AvatarFace'
-import { GOALS, LANGUAGES, isVerified, type Avatar, type CastItem, type Goal, type Presence } from '../lib/data'
+import { GOALS, LANGUAGES, isVerified, type Avatar, type BriefRef, type CastItem, type Goal, type Presence } from '../lib/data'
+import EditStylePicker from '../components/EditStylePicker'
+import RefUploader from '../components/RefUploader'
 import Flag from '../components/Flag'
 import PageHeader from '../components/PageHeader'
 import '../styles/briefuri.css'
@@ -30,6 +33,8 @@ export default function BriefNou() {
   const [goalNote, setGoalNote] = useState('')                      // scopul scris de om la „Altul”
   const [language, setLanguage] = useState('ro')
   const [cast, setCast] = useState<CastItem[]>([])
+  const [styles, setStyles] = useState<string[]>([])               // stilurile de editare bifate
+  const [refs, setRefs] = useState<BriefRef[]>([])                 // materialele de referință urcate
   const [avatars, setAvatars] = useState<Avatar[]>([])
   const [picker, setPicker] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -59,6 +64,8 @@ export default function BriefNou() {
       goal_note: goal === 'other' ? goalNote.trim() : null,
       language,
       cast: cast.map((c) => ({ ...c, role: c.role.trim(), role_reference: c.role_reference.trim() })),
+      edit_styles: styles,
+      refs: refs.map((r) => ({ ...r, note: r.note.trim() })),
     })
     setBusy(false)
     if (error) setError('Nu s-a salvat: ' + error.message)
@@ -170,6 +177,18 @@ export default function BriefNou() {
               {cast.length === 0 && <p className="muted small">Fără avatare, sistemul inventează personajele din idee.</p>}
             </div>
             <p className="bf-help">Referința de rol nu apare niciodată în clip, în subtitrări sau în descrierea postării.</p>
+          </section>
+
+          {/* Materialele de referință: imagini și PDF-uri de folosit în clip, fiecare cu nota lui */}
+          <section className="card">
+            <div className="bf-sec-head"><div><h2>Materiale de referință</h2><p>Ce trebuie să apară sau să inspire clipul: biletul, afișul, logo-ul, locul.</p></div></div>
+            <RefUploader value={refs} onChange={setRefs} />
+          </section>
+
+          {/* Stilul de editare: patternurile măsurate în reel-urile reale, bifate de om; regizorul le dozează după poveste */}
+          <section className="card">
+            <div className="bf-sec-head"><div><h2>Stilul de editare</h2><p>Învățat din reel-urile Selly, Nibiru și Beach, Please!. Regizorul îl dozează: tot la hype, doar subtitrări, culoare și final la povești.</p></div></div>
+            <EditStylePicker value={styles} onChange={setStyles} />
           </section>
 
           {/* Finalul formularului: butonul principal */}

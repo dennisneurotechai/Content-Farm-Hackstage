@@ -21,6 +21,19 @@ export const languageLabel = (code: string) => LANGUAGES.find(([c]) => c === cod
 export const needsApproval = (clips: { status: string; video_url: string | null }[]) =>
   !clips.some((c) => c.status === 'approved') && clips.some((c) => c.status === 'draft' && !!c.video_url)
 
+/** Un material de referință pe brief: calea în bucketul media, numele fișierului, ce e de folosit din el, tipul MIME. */
+export type BriefRef = { path: string; name: string; note: string; type: string }
+
+/** Un pattern de editare văzut în reel-urile reale (tabela edit_patterns, scrisă de worker/stil/stil.py). */
+export type EditPattern = { id: string; family: EditFamily; label: string; icon: string; description: string; sources: Record<string, number>; sort: number }
+/** Profilul de editare al unei surse (tabela edit_profiles); profile.patterns = cât de des apare fiecare pattern (0..1). */
+export type EditProfile = { source: string; label: string; handle: string; reels: number; profile: { patterns?: Record<string, number>; cut_avg_s?: number } }
+export type EditFamily = 'ritm' | 'treceri' | 'sunet_text' | 'inceput_final'
+/** Familiile, în ordinea din formular, cu titlul lor (cele patru din regula echipei despre stil). */
+export const EDIT_FAMILIES: [EditFamily, string][] = [['ritm', 'Ritmul'], ['treceri', 'Trecerile'], ['sunet_text', 'Sunetul și textul'], ['inceput_final', 'Începutul și finalul']]
+/** Un pattern intră în presetarea unei surse dacă apare în cel puțin atâtea dintre reel-urile ei. */
+export const PRESET_MIN = 0.4
+
 export type Brief = {
   id: string
   subject: string
@@ -31,6 +44,8 @@ export type Brief = {
   cast: CastItem[]
   theme: string | null            // doar rândurile vechi; formularul nu mai cere tema (13 dec)
   direction_url: string | null    // JSON-ul regizorului în media (briefs/<id>/regie.json); null = se scrie
+  edit_styles: string[]           // stilurile de editare bifate (id-uri din edit_patterns); gol = alege regizorul
+  refs: BriefRef[]                // materialele de referință urcate (migrarea referinte_brief)
   status: string
   created_at: string
   updated_at: string

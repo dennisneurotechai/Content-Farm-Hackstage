@@ -282,3 +282,26 @@ a.bf-card:active { transform: scale(0.985); transition-duration: var(--dur-press
 /* Telefon: cele trei scopuri nu încap pe un rând de text; fiecare buton își rupe eticheta pe două rânduri, centrat */
 /* Pe telefon: iconița deasupra textului, ambele centrate, ca eticheta pe două rânduri să nu împingă iconița la margine */
 @media (max-width: 720px) { .seg.fill > button { flex: 1 1 0; flex-direction: column; gap: 4px; white-space: normal; line-height: 1.2; padding: 8px 6px; font-size: 13px; text-align: center; } }
+
+/* Stilul de editare (EditStylePicker, 13 dec): presetările pe sursă, apoi bifele pe cele patru familii */
+.bf-es { display: flex; flex-direction: column; gap: 16px; }
+.bf-es-presets, .bf-es-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bf-es-k { font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+.bf-es-presets .bf-es-k { margin: 0 4px 0 0; }
+.bf-es-fam { display: flex; flex-direction: column; }
+.bf-es-skel { height: 120px; border-radius: var(--r-ctl); }
+.bf-sec-gap { margin-top: 16px; }
+
+/* Materialele de referință (RefUploader și detaliile brief-ului): miniatura, numele, nota; butonul de urcare cu linie punctată */
+.bf-refs { display: flex; flex-direction: column; gap: 10px; }
+.bf-ref { display: flex; gap: 12px; align-items: center; padding: 10px; color: inherit; text-decoration: none; }
+.bf-ref-thumb { flex: none; width: 56px; height: 56px; border-radius: 8px; overflow: hidden; background: var(--surface); display: flex; align-items: center; justify-content: center; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line-2); }
+.bf-ref-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bf-ref-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.bf-ref-body small { color: var(--muted); font-size: 13px; }
+.bf-ref-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 600; }
+.bf-ref-add { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; border: 1px dashed var(--line-2); border-radius: var(--r-ctl);
+  background: transparent; color: var(--royal); text-align: left; cursor: pointer; font: inherit; }
+.bf-ref-add:hover { background: rgba(46, 68, 206, 0.04); }
+.bf-ref-add span { display: flex; flex-direction: column; gap: 2px; }
+.bf-ref-add small { color: var(--muted); font-size: 13px; }

@@ -3,10 +3,10 @@ import { useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import VerifiedBadge from '../components/VerifiedBadge'
 import AvatarFace from '../components/AvatarFace'
-import { goalLabel, isVerified, languageLabel, mediaUrl, when, type Avatar, type Brief, type ScriptFull } from '../lib/data'
+import { goalLabel, isVerified, languageLabel, mediaUrl, when, type Avatar, type Brief, type EditPattern, type ScriptFull } from '../lib/data'
 import PageHeader from '../components/PageHeader'
 import '../styles/briefuri.css'
-import Icon from '../components/Icon'
+import Icon, { type IconName } from '../components/Icon'
 
 // Pagina /briefuri/:id/detalii, deschisă din pagina brief-ului: ideea întreagă, brief-ul creativ scris de Claude, textul postării
 // ca listă etichetă–valoare, distribuția în coloana laterală (docs/17-interfata.md). Doar citește briefs, scripts, avatars
@@ -20,6 +20,7 @@ export default function BriefDetalii() {
   const [names, setNames] = useState<Record<string, string>>({})
   const [verified, setVerified] = useState<Set<string>>(new Set())   // avatarele cu bifă (isVerified)
   const [faces, setFaces] = useState<Record<string, string | null>>({})   // portretul fiecărui avatar (sheet_url)
+  const [styleOf, setStyleOf] = useState<Record<string, EditPattern>>({})   // stilurile bifate: eticheta și iconița din edit_patterns
   const [dir, setDir] = useState<{ title?: string; logline?: string } | null>(null)   // rezumatul din JSON-ul regizorului
 
   useEffect(() => {
@@ -32,6 +33,11 @@ export default function BriefDetalii() {
       const br = b.data as Brief | null
       setBrief(br)
       setScript(((s.data as ScriptFull[]) ?? [])[0] ?? null)
+      const st = br?.edit_styles ?? []
+      if (st.length) {
+        const { data } = await sb.from('edit_patterns').select('*').in('id', st)
+        setStyleOf(Object.fromEntries(((data as EditPattern[]) ?? []).map((p) => [p.id, p])))
+      }
       const ids = (br?.cast ?? []).map((c) => c.avatar_id)
       if (ids.length) {
         const { data } = await sb.from('avatars').select('id, name, kind, consent, sheet_url').in('id', ids)
@@ -100,6 +106,24 @@ export default function BriefDetalii() {
                 </>
               ) : <p className="muted small">Regizorul citește brief-ul; planul apare aici în aproximativ un minut.</p>}
             </section>
+            {/* Stilurile de editare bifate și materialele de referință, dacă există */}
+            {((brief.edit_styles ?? []).length > 0 || (brief.refs ?? []).length > 0) && (
+              <section className="card tight">
+                {(brief.edit_styles ?? []).length > 0 && <>
+                  <div className="bf-sec-head"><div><h2>Stilul de editare</h2></div></div>
+                  <div className="bf-es-chips">{brief.edit_styles.map((id) => <span key={id} className="cat-chip on"><Icon name={(styleOf[id]?.icon ?? 'check') as IconName} size={15} />{styleOf[id]?.label ?? id}</span>)}</div>
+                </>}
+                {(brief.refs ?? []).length > 0 && <>
+                  <div className="bf-sec-head bf-sec-gap"><div><h2>Materiale de referință</h2></div></div>
+                  <div className="bf-refs">{brief.refs.map((r) => (
+                    <a key={r.path} className="soft on-soft bf-ref" href={mediaUrl(r.path) ?? undefined} target="_blank" rel="noreferrer">
+                      <span className="bf-ref-thumb" aria-hidden="true">{r.type.startsWith('image/') ? <img src={mediaUrl(r.path) ?? undefined} alt="" loading="lazy" /> : <Icon name="doc" size={22} />}</span>
+                      <span className="bf-ref-body"><b className="one-line">{r.name}</b><small>{r.note || 'Fără notă'}</small></span>
+                    </a>
+                  ))}</div>
+                </>}
+              </section>
+            )}
             {/* Lista etichetă–valoare, doar câmpurile completate. */}
             <section className="card">
               <dl className="bf-kv">

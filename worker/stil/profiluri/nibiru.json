@@ -1,0 +1,62 @@
+{
+  "source_reels": 10,
+  "handle": "nibiru.universe",
+  "cut_avg_s": 1.18,
+  "cuts_on_beat": 0.47,
+  "first_cut_s": 1.33,
+  "tempo_bpm": 117.45,
+  "transitions": {
+    "hard_cut": 0.68,
+    "flash": 0.13,
+    "zoom_in": 0.06,
+    "whip_pan": 0.06,
+    "glitch": 0.02,
+    "zoom_out": 0.02,
+    "speed_ramp": 0.02
+  },
+  "sfx_on_cuts": 0.68,
+  "captions": {
+    "mode": "fara",
+    "position": "fara",
+    "upper": false,
+    "highlight": false,
+    "color": "fara"
+  },
+  "color": {
+    "contrast": "mare",
+    "saturation": "mare",
+    "temperature": "calda",
+    "grain": false
+  },
+  "hook": "Reelul deschide cu Becky G în rochie albă de corset, filmată de aproape într-un interior întunecat cu candelabru, după care trece la un cadru aerian cu mulțimea de la festival.",
+  "ending": "Clipul se termină în mijlocul dansului, cu primul dansator întors cu spatele și brațul întins, fără text sau logo.",
+  "patterns": {
+    "hard_cut": 0.9,
+    "sfx_on_cuts": 0.8,
+    "text_overlay": 0.7,
+    "fast_cuts": 0.6,
+    "slow_cuts": 0.4,
+    "hook_face": 0.4,
+    "hook_action": 0.4,
+    "flash": 0.4,
+    "cut_on_beat": 0.3,
+    "end_logo": 0.3,
+    "whip_pan": 0.3,
+    "emoji": 0.2,
+    "hook_text": 0.2,
+    "end_cta": 0.2,
+    "zoom_in": 0.2,
+    "captions_phrase": 0.1,
+    "zoom_out": 0.1,
+    "glitch": 0.1,
+    "speed_ramp": 0.1
+  },
+  "notes": [
+    "Titlul roz neon „BECKY G IS COMING TO GALAXIA” apare literă cu literă, ca la mașina de scris, și rămâne în centrul ecranului peste mai multe cadre. Editarea alternează clipuri cu artista și imagini aeriene sau din mulțime de la festival, cu tranziții glitch și punch-in-uri care țin ritmul de teaser.",
+    "Montajul alternează rapid, cam la fiecare 1,5–2 s, cadre apropiate filmate de jos cu cântăreața și cadre aeriene largi cu mulțimea de pe stadion, ca să sublinieze amploarea concertului. Într-un singur loc, aceeași încadrare trece dintr-o imagine supraexpusă, albă, în lumini colorate, ca un flash.",
+    "Editarea pune față în față imaginea caldă și cinematică de videoclip cu filmări întunecate, violet-albastre, din mulțime, pentru a anunța concertul. Titlul alb cu steagul României rămâne fix în banda neagră de sus pe toată durata, iar materialul orizontal e încadrat în letterbox vertical.",
+    "Editarea alternează clipuri din videoclipul artistei cu cadre de mulțime și drone de festival, legate prin light leak-uri galben-portocalii și whip pan-uri. Titlul roz „BECKY G IS COMING TO GALAXIA” rămâne fix în mijlocul ecranului în timp ce imaginile se schimbă dedesubt.",
+    "Editarea inserează un cadru din videoclipul Vevo cu titlul piesei („BECKY G, NATTI NATASHA - SIN PIJAMA”) în partea de jos, însoțit de un zoom pe grup, ca să anunțe provocarea muzicală. Restul se bazează pe tăieturi rapide între unghiuri și distanțe diferite ale aceleiași scene, care păstrează ritmul jocului."
+  ],
+  "learned_at": "2026-12-13T01:53:16Z"
+}

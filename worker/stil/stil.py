@@ -234,7 +234,8 @@ def profil() -> None:
                 if t in TRECERI:
                     tr[t] = tr.get(t, 0) + 1
         tot_tr = sum(tr.values()) or 1
-        avg = lambda xs: round(float(np.mean([x for x in xs if x is not None])), 2) if any(x is not None for x in xs) else None
+        # mediana, nu media: un singur reel lung fără tăieturi (un vlog de 5 minute) nu trebuie să tragă ritmul sursei
+        avg = lambda xs: round(float(np.median([x for x in xs if x is not None])), 2) if any(x is not None for x in xs) else None
         cadru_mediu = avg([mas[k]["cadru_mediu_s"] for k in stems])
         frac = lambda f: round(sum(1 for k in stems if f(k)) / n, 2)
         sub = lambda k: cl[k].get("subtitrari", {})

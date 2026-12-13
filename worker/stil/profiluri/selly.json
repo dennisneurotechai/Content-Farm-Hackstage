@@ -1,0 +1,57 @@
+{
+  "source_reels": 10,
+  "handle": "selly",
+  "cut_avg_s": 6.18,
+  "cuts_on_beat": 0.57,
+  "first_cut_s": 5.98,
+  "tempo_bpm": 123.05,
+  "transitions": {
+    "hard_cut": 0.87,
+    "zoom_in": 0.05,
+    "flash": 0.03,
+    "match_cut": 0.03,
+    "whip_pan": 0.03
+  },
+  "sfx_on_cuts": 0.83,
+  "captions": {
+    "mode": "fara",
+    "position": "fara",
+    "upper": false,
+    "highlight": false,
+    "color": "fara"
+  },
+  "color": {
+    "contrast": "normal",
+    "saturation": "normala",
+    "temperature": "calda",
+    "grain": false
+  },
+  "hook": "Deschide cu un bărbat filmat din spate care merge spre drum, urmat rapid de cadre cu el ținând o geacă și cu o tânără care merge pe marginea șoselei.",
+  "ending": "Vorbitorul gesticulează cu mâna, apoi imaginea se stinge treptat la negru, fără logo sau îndemn vizibil.",
+  "patterns": {
+    "sfx_on_cuts": 0.8,
+    "hard_cut": 0.8,
+    "slow_cuts": 0.7,
+    "cut_on_beat": 0.6,
+    "text_overlay": 0.5,
+    "hook_action": 0.5,
+    "hook_face": 0.4,
+    "emoji": 0.3,
+    "fast_cuts": 0.2,
+    "hook_text": 0.1,
+    "end_logo": 0.1,
+    "end_loop": 0.1,
+    "zoom_in": 0.1,
+    "whip_pan": 0.1,
+    "flash": 0.1,
+    "match_cut": 0.1
+  },
+  "notes": [
+    "Ritmul este foarte alert, cu 38 de tăieturi în aproximativ 30 de secunde, iar spre final montajul trece la o rafală de fotografii cu bliț cu steaguri românești și bulgărești, punctată de un cadru supraexpus, inversat în cyan, folosit ca flash. Clipurile de club alternează cu momente de culise (mașina, holul hotelului), construind o poveste de tip turneu încheiată cu un card de mulțumire.",
+    "Montajul alternează ritmic între cadrele largi cu vizitatorii în halate și prim-planurile laterale ale specialistei, ca într-un dialog, apoi trece la detalii de aproape ale aparatului Anton Paar cu sticla. Imaginea curată, fără subtitrări sau grafică, păstrează aspectul documentar al vizitei în laborator.",
+    "Este un selfie-video filmat într-o singură priză, fără nicio tăietură, subtitrare sau grafică, iar atenția se bazează doar pe expresivitatea și gesturile vorbitorului. Fundalul întunecat și lumina caldă pe față îl scot în evidență pe vorbitor.",
+    "Editarea este minimă, de tip story: tăieturi simple între momentele surprizei, îmbrățișării și selfie-ului de grup, filmate în lumina caldă de apus. Pe tot clipul rămâne fix, în partea de jos a centrului, un singur card alb cu text negru și emoji (inimi, stetoscop) care dedică momentul absolvirii.",
+    "Este un montaj de tip trailer pentru un reality show, cu un ritm foarte alert (79 de tăieturi în circa 113 s) bazat exclusiv pe tăieturi seci între locații, personaje și reacții. Imaginile cinematice în lumină naturală alternează cu secvențe de noapte și cu imagini alb-negru în stil cameră de supraveghere, cu timecode vizibil, ceea ce adaugă tensiune spre final."
+  ],
+  "learned_at": "2026-12-13T01:53:16Z"
+}

@@ -11,7 +11,7 @@ Calea intră în `briefs.direction_url`; pagina `/briefuri/:id/detalii` arată t
 | --- | --- |
 | `version` | Versiunea formatului (`DIRECTION.version`) |
 | `brief_id`, `generated_at`, `model` | Brief-ul, ora generării, modelul Claude |
-| `input` | Datele omului, neschimbate: `idea`, `goal` (`song` / `tickets` / `other`), `goal_note`, `ticket_url`, `language`, `format`, `cast` (nume, rol, referință internă, cât apare) |
+| `input` | Datele omului, neschimbate: `idea`, `goal` (`song` / `tickets` / `other`), `goal_note`, `ticket_url`, `language`, `format`, `cast` (nume, rol, referință internă, cât apare), `edit_styles` (stilurile bifate, cu eticheta), `style_manual` (profilurile Selly / Nibiru / Beach, Please!), `refs` (referințele, cu URL public) |
 | `direction.title`, `direction.logline` | Titlul de lucru și povestea într-o frază |
 | `direction.interpretation` | Ce cere de fapt brief-ul, scopul, publicul, cum măsurăm reușita |
 | `direction.creative_concept` | Premisa, genul, tonul, arcul emoțional, de ce merge |
@@ -21,7 +21,8 @@ Calea intră în `briefs.direction_url`; pagina `/briefuri/:id/detalii` arată t
 | `direction.characters[]` | Fiecare personaj: rol, cât apare, direcția de joc, costum și look, arcul |
 | `direction.visual_language` | Paleta, lumina, camera, obiectivele, textura, locațiile |
 | `direction.sound_design` | Muzica, momentul de drop, efectele, direcția vocii |
-| `direction.editing` | Ritmul, tăieturile, tranzițiile, subtitrările |
+| `direction.editing` | Ritmul, tăieturile, tranzițiile, subtitrările; din versiunea 2: `style_dose` (`full` = stilul întreg, la hype și anunțuri; `light` = doar subtitrări, culoare, final, la povești; `none`), `styles_applied` (id-urile din `edit_patterns` aplicate efectiv), `style_reason` (de ce așa) |
+| `direction.references_use[]` | Din versiunea 2: fiecare referință urcată (`name`) și cum intră în clip (`how`) |
 | `direction.call_to_action` | Textul, unde apare, linkul (`url` poate fi null) |
 | `direction.caption` | Descrierea postării și hashtag-urile |
 | `direction.compliance[]` | Regulile respectate: acord, etichetă AI, muzică și logo-uri doar oficiale |

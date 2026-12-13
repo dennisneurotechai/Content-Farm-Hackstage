@@ -1,0 +1,59 @@
+{
+  "source_reels": 10,
+  "handle": "beachplease",
+  "cut_avg_s": 14.8,
+  "cuts_on_beat": 0.53,
+  "first_cut_s": 7.2,
+  "tempo_bpm": 126.12,
+  "transitions": {
+    "hard_cut": 0.81,
+    "match_cut": 0.05,
+    "zoom_out": 0.05,
+    "whip_pan": 0.03,
+    "glitch": 0.03,
+    "zoom_in": 0.03
+  },
+  "sfx_on_cuts": 0.75,
+  "captions": {
+    "mode": "fara",
+    "position": "fara",
+    "upper": false,
+    "highlight": false,
+    "color": "fara"
+  },
+  "color": {
+    "contrast": "mare",
+    "saturation": "normala",
+    "temperature": "calda",
+    "grain": true
+  },
+  "hook": "Reelul pornește cu un avertisment de epilepsie fotosensibilă, cu „WARNING” roșu pe fundal negru, care apoi se suprapune peste imagini cu artificii și o scenă luminată.",
+  "ending": "Imaginea se stinge treptat într-un ecran complet negru, fără logo sau îndemn.",
+  "patterns": {
+    "text_overlay": 0.8,
+    "slow_cuts": 0.7,
+    "hard_cut": 0.7,
+    "sfx_on_cuts": 0.6,
+    "hook_text": 0.5,
+    "hook_face": 0.5,
+    "cut_on_beat": 0.4,
+    "end_cta": 0.4,
+    "end_logo": 0.3,
+    "zoom_out": 0.2,
+    "fast_cuts": 0.1,
+    "captions_phrase": 0.1,
+    "emoji": 0.1,
+    "zoom_in": 0.1,
+    "whip_pan": 0.1,
+    "glitch": 0.1,
+    "match_cut": 0.1
+  },
+  "notes": [
+    "Editarea alternează filmări de concert în roșu și portocaliu, cu blur de mișcare, cu o secvență de tipografie cinetică alb-negru pe tot ecranul (CARSON, BEACH, PLEASE). Secvența culminează cu titlul fix „KEN CARSON IS COMING TO BEACH, PLEASE!”, care rămâne pe ecran peste tăieturile rapide din mulțime și de pe scenă.",
+    "Editarea combină cadre de concert dominate de verde neon și ceață albă, cu tăieturi rapide grupate în jurul secundei 20, apoi trece la mulțimea care filmează cu telefoanele. Clipul funcționează ca un teaser de anunț de artist, cu logo-ul festivalului fix în colțul din dreapta sus și un badge mov în stânga jos.",
+    "Este un singur plan continuu, cu cadru letterbox pe fundal negru, titlu fix sus și logo-ul festivalului în dreapta sus. Bannerul verde de bilete („SECURE YOUR TICKET FOR BEACH, PLEASE! 2027”, apoi „THE PRICE GOES UP SOON”) transformă momentul emoționant într-un CTA promoțional permanent.",
+    "Formatul de răspuns la comentarii folosește bule de comentariu suprapuse, care schimbă subiectul fiecărui segment, iar editarea alternează între încadrări largi și strânse ale aceluiași cadru. Ecranul este împărțit în două, cu B-roll sus (hărți desenate ale zonei Golden Circle, imagini aeriene cu mulțimea și cu festivalul) și vorbitorul jos.",
+    "Montajul alternează rapid, cam la fiecare 2 secunde, clipuri selfie brute cu mai multe persoane care vorbesc la cameră, iar unele revin de mai multe ori, ca într-un dialog. Totul se încheie cu un cadru fix, mai stabil și mai îngrijit, cu protagonistul așezat la masă."
+  ],
+  "learned_at": "2026-12-13T01:53:16Z"
+}
