@@ -945,7 +945,7 @@ def handle_video_scripts(log: list):
 
 def handle_talk_jobs(log: list):
     """talk.generate: o replică spusă de artist, cu vocea lui și buzele sincronizate.
-    1) vocea: ElevenLabs v3 pe clona artistului (avatars.voice_id), cu tag-urile de ton date de regie;
+    1) vocea: ElevenLabs v4 (Dennis, 02:26: v3 sună urât pe clona lui Selly) pe clona artistului (avatars.voice_id), cu tag-urile de ton date de regie;
     2) imaginea vorbește: OmniHuman 1.5 pe Kie (cadru-cheie + audio), fața și capul urmează vocea reală.
     input: avatar_id, line (textul, poate avea tag-uri v3), image (cadrul-cheie), shot_index, out_dir."""
     import requests
@@ -962,7 +962,7 @@ def handle_talk_jobs(log: list):
                     raise RuntimeError("avatarul nu are voice_id")
                 r = requests.post(f"{EL_API}/text-to-speech/{av['voice_id']}?output_format=mp3_44100_192", timeout=180,
                                   headers={"xi-api-key": os.environ["ELEVENLABS_API_KEY"], "Content-Type": "application/json"},
-                                  json={"text": inp["line"], "model_id": "eleven_v3", "language_code": "ro",
+                                  json={"text": inp["line"], "model_id": inp.get("tts_model", "eleven_v4"), "language_code": "ro",
                                         "voice_settings": {"stability": 0.5, "similarity_boost": 0.9}})
                 if r.status_code >= 300:
                     raise RuntimeError(f"tts {r.status_code}: {r.text[:300]}")
@@ -972,7 +972,7 @@ def handle_talk_jobs(log: list):
                 tid = kie("POST", "/jobs/createTask", {"model": "omnihuman-1-5", "input": {
                     "image_url": public_url(inp["image"]), "audio_url": public_url(out["audio"]),
                     "prompt": (inp.get("prompt") or "Natural, real person talking, subtle head movement, normal speed.")[:300],
-                    "output_resolution": 720}})["taskId"]
+                    "output_resolution": int(inp.get("resolution", 1080))}})["taskId"]  # 1080: gura rămâne clară
                 out.update({"generation_id": "kie:" + tid, "model": "kie-omnihuman-1.5", "submitted_at": time.time()})
             res = kie_poll(out["generation_id"][4:])
             if res["status"] == "failed":
