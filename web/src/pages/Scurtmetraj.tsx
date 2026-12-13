@@ -7,6 +7,7 @@ import { SCRIPT_STEPS, when, type Brief, type Script } from '../lib/data'
 import PageHeader from '../components/PageHeader'
 import { NextSteps } from './BriefNou'
 import '../styles/briefuri.css'
+import Icon from '../components/Icon'
 
 const fmtDur = (sec: number) => { const m = Math.floor(sec / 60), r = sec % 60; return m ? `${m} min${r ? ` ${r} s` : ''}` : `${r} s` }
 const SHORT_PREFIX = 'Scurtmetraj'
@@ -73,7 +74,7 @@ export default function Scurtmetraj() {
             {error && <div className="alert alert-error">{error}</div>}
             <div className="bf-submit">
               <p>{story.trim().length < 20 ? 'Scrie povestea în cel puțin o frază întreagă.' : 'Gata de pornit.'}</p>
-              <button type="submit" className="btn btn-primary" disabled={!canSubmit}>{busy ? 'Se trimite…' : 'Scrie storyboard-ul'}</button>
+              <button type="submit" className="btn btn-primary" disabled={!canSubmit}><Icon name="sparkle" size={16} />{busy ? 'Se trimite…' : 'Scrie storyboard-ul'}</button>
             </div>
           </form>
 
@@ -94,7 +95,7 @@ export default function Scurtmetraj() {
                           <span className="pill pill-gray">{when(f.created_at)}</span>
                         </div>
                       </div>
-                      <Link to={`/briefuri/${f.id}`} className="btn btn-secondary btn-sm hide-mobile">Deschide</Link>
+                      <Link to={`/briefuri/${f.id}`} className="btn btn-secondary btn-sm hide-mobile"><Icon name="eye" size={16} />Deschide</Link>
                     </div>
                     <div className="bf-scenes">
                       {mine.length === 0 && <p className="muted small">Scenariul se scrie; scenele apar aici pe rând.</p>}

@@ -97,7 +97,7 @@ export default function Clipping() {
             <label className="label" htmlFor="yt">Linkul emisiunii</label>
             <div className="clipping-row">
               <input id="yt" className="input" type="url" value={url} disabled={!!file} onChange={(e) => setUrl(e.target.value)} placeholder="https://www.youtube.com/watch?v=…" />
-              <button type="button" className="btn btn-secondary" onClick={() => fileRef.current?.click()}>{file ? 'Alt fișier' : 'Urcă fișier'}</button>
+              <button type="button" className="btn btn-secondary" onClick={() => fileRef.current?.click()}><Icon name="upload" size={16} />{file ? 'Alt fișier' : 'Urcă fișier'}</button>
               <input ref={fileRef} type="file" accept="video/*" hidden onChange={(e) => { setFile(e.target.files?.[0] ?? null); setUrl('') }} />
             </div>
             {file && <p className="clipping-file"><span className="one-line">{file.name} · {(file.size / 1048576).toFixed(1)} MB</span><button type="button" className="pill pill-gray" onClick={() => setFile(null)}>Scoate</button></p>}
@@ -122,7 +122,7 @@ export default function Clipping() {
             <p className="clipping-help">Doar conținut pentru care avem drept. Headline: banda 16:9 cu titlul sus, pentru emisiuni cu doi oameni. Vertical: 9:16 pe vorbitor, în trei variante (Headline, Signature, Clean).</p>
           </div>
           {msg && <div className={`alert ${msg.kind === 'error' ? 'alert-error' : 'alert-ok'}`} role="status">{msg.text}</div>}
-          <button type="submit" className="btn btn-primary" disabled={!ready}>{busy ? 'Se trimite…' : 'Găsește momentele bune'}</button>
+          <button type="submit" className="btn btn-primary" disabled={!ready}><Icon name="scissors" size={16} />{busy ? 'Se trimite…' : 'Găsește momentele bune'}</button>
         </form>
         {/* Coloana laterală: ce face sistemul, pe pași. */}
         <aside className="card tight clipping-side">

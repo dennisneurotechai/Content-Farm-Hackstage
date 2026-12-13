@@ -4,7 +4,8 @@ import { supabase } from '../lib/supabase'
 import PageHeader from '../components/PageHeader'
 import Toolbar from '../components/Toolbar'
 import FilterBar from '../components/FilterBar'
-import Icon from '../components/Icon'
+import Icon, { type IconName } from '../components/Icon'
+import Pager from '../components/Pager'
 import { useSticky } from '../lib/cache'
 import { describeJob, useJobTitles } from '../lib/jobTitles'
 import { JOB_STATUS, duration, modelLabel, money, when, type Job } from '../lib/data'
@@ -19,7 +20,7 @@ type SortKey = 'created_at' | 'cost_usd' | 'status' | 'type'
 type StatusFilter = 'all' | Job['status']
 
 // Opțiunile filtrului de stare, în ordinea în care apar.
-const STATUS_OPTIONS: [StatusFilter, string][] = [['all', 'Toate'], ['running', 'Rulează'], ['queued', 'În coadă'], ['failed', 'Eșuate'], ['done', 'Gata']]
+const STATUS_OPTIONS: [StatusFilter, string, IconName][] = [['all', 'Toate', 'layers'], ['running', 'Rulează', 'activity'], ['queued', 'În coadă', 'clock'], ['failed', 'Eșuate', 'warn'], ['done', 'Gata', 'check']]
 
 // Modelul sau, în lipsa lui, furnizorul care a rulat pasul.
 const engineOf = (j: Job) => (j.model ? modelLabel(j.model) : j.provider ?? '–')
@@ -147,12 +148,10 @@ export default function Joburi() {
             })}
           </div>
 
-          {/* Paginile (existau deja): totalul și Înapoi / Înainte. */}
-          <div className="sys-pager">
-            <span className="sys-pager-info">{total} pași · pagina {page + 1} din {pages}</span>
-            <button type="button" className="btn btn-secondary btn-sm" disabled={page === 0} onClick={() => setPage(page - 1)}>Înapoi</button>
-            <button type="button" className="btn btn-secondary btn-sm" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>Înainte</button>
-          </div>
+          {/* Paginile: componenta comună Pager (paginarea e pe server, pe câte PAGE rânduri). */}
+          {pages > 1 && <div className="sys-pager">
+            <Pager page={page} pages={pages} total={total} unit="pași" onPage={setPage} />
+          </div>}
         </section>
       )}
     </>

@@ -60,7 +60,7 @@ export default function Job() {
         <div className="bubble"><Icon name="warn" size={28} /></div>
         <h2>Pasul nu există</h2>
         <p className="muted">A fost șters sau legătura e greșită.</p>
-        <Link to="/joburi" className="btn btn-secondary">Toate joburile</Link>
+        <Link to="/joburi" className="btn btn-secondary"><Icon name="list" size={16} />Toate joburile</Link>
       </section>
     )
   }
@@ -98,7 +98,7 @@ export default function Job() {
       <PageHeader
         title={d.action}
         meta={<><span className={`pill pill-${t}`}>{l}</span><span>{d.title}</span><span aria-hidden="true">·</span><span>{when(job.created_at)}</span></>}
-        actions={job.status === 'failed' ? <button type="button" className="btn btn-primary" onClick={() => setAsk(true)}>Reîncearcă</button> : undefined}
+        actions={job.status === 'failed' ? <button type="button" className="btn btn-primary" onClick={() => setAsk(true)}><Icon name="retry" size={16} />Reîncearcă</button> : undefined}
       />
       {err && <div className="alert alert-error sys-alert" role="alert">{err}</div>}
 
@@ -126,7 +126,7 @@ export default function Job() {
               <h2 className="sys-card-title">Rezultatul</h2>
               {/\.(png|jpe?g|webp)$/i.test(link) ? <img src={link} alt="Rezultatul pasului" className="sys-media" loading="lazy" />
                 : /\.mp4$/i.test(link) ? <video src={link} controls preload="metadata" className="sys-media" />
-                : <a href={link} className="btn btn-tint" target="_blank" rel="noopener noreferrer">Deschide fișierul</a>}
+                : <a href={link} className="btn btn-tint" target="_blank" rel="noopener noreferrer"><Icon name="external" size={16} />Deschide fișierul</a>}
             </section>
           )}
           <section className="card">
@@ -148,7 +148,7 @@ export default function Job() {
       {ask && (
         <Modal title="Reîncerci pasul?" text={`Se pune înapoi în coadă, cu încercarea ${job.attempts + 1}. ${job.cost_usd || job.provider === 'elevenlabs' ? 'Poate consuma din nou credite.' : ''}`}
           onClose={() => setAsk(false)}
-          actions={<><button type="button" className="btn btn-secondary" onClick={() => setAsk(false)}>Înapoi</button><button type="button" className="btn btn-primary" onClick={retry}>Reîncearcă</button></>} />
+          actions={<><button type="button" className="btn btn-secondary" onClick={() => setAsk(false)}><Icon name="back" size={16} />Înapoi</button><button type="button" className="btn btn-primary" onClick={retry}><Icon name="retry" size={16} />Reîncearcă</button></>} />
       )}
     </>
   )

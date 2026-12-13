@@ -636,3 +636,26 @@ textarea.input { border-radius: var(--r-ctl); }
 @media (max-width: 720px) {
   .topbar .menu { position: fixed; left: 12px; right: 12px !important; top: 64px; width: auto !important; max-height: calc(100dvh - 160px); overflow-y: auto; }
 }
+
+/* Iconografia lângă text (13 dec): filele .seg și rândurile de meniu își aliniază iconița fină cu eticheta */
+.seg button, .seg a { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.seg button svg, .seg a svg, .btn svg, .menu-item svg { flex: none; opacity: 0.85; }
+.menu-item { display: flex; align-items: center; gap: 10px; }
+
+/* Paginarea comună (Pager.tsx, 13 dec): totalul în stânga, numerele paginilor, Înapoi / Înainte; pe telefon doar săgețile și numerele */
+.pager { display: flex; align-items: center; gap: 8px; margin-top: 16px; font-size: 13px; color: var(--muted); }
+.pager-info { flex: 1 1 auto; min-width: 0; }
+.pager-nums { display: inline-flex; gap: 4px; }
+.pager-num { min-width: 34px; height: 34px; padding: 0 8px; border: 0; border-radius: 999px; background: transparent; color: var(--text-2); font: inherit; font-size: 14px; cursor: pointer; }
+.pager-num:hover { background: rgba(7, 11, 30, 0.05); }
+.pager-num.on { background: var(--navy); color: #fff; font-weight: 600; }
+.pager-gap { min-width: 20px; text-align: center; align-self: center; }
+.sys-pager .pager { margin-top: 0; width: 100%; }
+@media (max-width: 720px) {
+  .pager-info { display: none; }
+  .pager { justify-content: center; }
+  .pager-word { display: none; }
+}
+
+/* Insigna „Publicat” de pe carduri (MomentCard): pastila verde cu iconițele rețelelor */
+.mc-published { display: inline-flex; align-items: center; gap: 5px; }

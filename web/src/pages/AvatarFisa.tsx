@@ -76,8 +76,8 @@ function SheetCard({ a, onOpen, onReview }: { a: Asset; onOpen: Open; onReview: 
       </div>
       {a.status === 'pending' && (
         <div className="av-sheet-review">
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => onReview(a, 'rejected')}>Respinge</button>
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => onReview(a, 'approved')}>Aprobă</button>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => onReview(a, 'rejected')}><Icon name="close" size={16} />Respinge</button>
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => onReview(a, 'approved')}><Icon name="check" size={16} />Aprobă</button>
         </div>
       )}
     </article>
@@ -129,7 +129,7 @@ export default function AvatarFisa() {
       <span className="bubble"><Icon name="user" size={30} /></span>
       <h2>Avatarul nu există</h2>
       <p className="muted">Poate a fost șters sau adresa e greșită.</p>
-      <Link to="/avatare" className="btn btn-secondary">Înapoi la avatare</Link>
+      <Link to="/avatare" className="btn btn-secondary"><Icon name="back" size={16} />Înapoi la avatare</Link>
     </section>
   )
 
@@ -211,7 +211,7 @@ export default function AvatarFisa() {
           {avatar.kind === 'artist' && <span className={`pill pill-${blocked ? 'red' : 'green'}`}>{blocked ? 'Fără acord' : 'Cu acord scris'}</span>}
           <span>{sheets.length} {sheets.length === 1 ? 'planșă' : 'planșe'} · {sources.length} {sources.length === 1 ? 'poză' : 'poze'}</span>
         </>}
-        actions={<Link to="/briefuri/nou" className="btn btn-primary">Folosește în brief</Link>}
+        actions={<Link to="/briefuri/nou" className="btn btn-primary"><Icon name="arrow" size={16} />Folosește în brief</Link>}
       />
 
       {/* Filele interne: un singur rând de control sub antet. */}
@@ -269,7 +269,7 @@ export default function AvatarFisa() {
                   <span className="muted small one-line">Următoarea poză · {next.set}</span>
                   <h2 className="av-action-ask">{next.ask}</h2>
                 </div>
-                <button type="button" className="btn btn-primary btn-sm" disabled={busy || blocked} onClick={() => pick(next.label)}>{busy ? 'Se urcă…' : 'Fă poza'}</button>
+                <button type="button" className="btn btn-primary btn-sm" disabled={busy || blocked} onClick={() => pick(next.label)}><Icon name="image" size={16} />{busy ? 'Se urcă…' : 'Fă poza'}</button>
               </section>
             )}
             {sources.length === 0 ? (
@@ -300,7 +300,7 @@ export default function AvatarFisa() {
             <section className="card tight">
               <div className="av-card-head">
                 <h2>Vocea</h2>
-                <button type="button" className="btn btn-primary btn-sm" disabled={busy || blocked} onClick={() => voiceRef.current?.click()}>Urcă o înregistrare</button>
+                <button type="button" className="btn btn-primary btn-sm" disabled={busy || blocked} onClick={() => voiceRef.current?.click()}><Icon name="mic" size={16} />Urcă o înregistrare</button>
               </div>
               <p className="av-card-lead">Înregistrări curate, fără muzică, din care se face clona vocii.</p>
               {voices.map((v, i) => (

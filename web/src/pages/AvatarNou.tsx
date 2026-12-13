@@ -4,6 +4,7 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import Icon from '../components/Icon'
 import PageHeader from '../components/PageHeader'
 import '../styles/avatare.css'
 
@@ -59,7 +60,7 @@ export default function AvatarNou() {
         title="Avatar nou"
         subtitle="Pasul 1 din 5: numele, pentru cine e și, la oameni reali, acordul."
         meta={<span className="show-mobile">Pasul 1 din 5</span>}
-        actions={<button type="submit" className="btn btn-primary" disabled={!ready}>{busy ? 'Se salvează…' : consentOk ? 'Continuă' : 'Completează acordul'}</button>}
+        actions={<button type="submit" className="btn btn-primary" disabled={!ready}><Icon name="arrow" size={16} />{busy ? 'Se salvează…' : consentOk ? 'Continuă' : 'Completează acordul'}</button>}
       />
       {err && <div className="alert alert-error av-alert" role="alert">{err}</div>}
 
@@ -72,8 +73,8 @@ export default function AvatarNou() {
           <div>
             <div className="label" id="kind-label">Pentru cine e</div>
             <div className="seg on-white av-seg-full" role="radiogroup" aria-labelledby="kind-label">
-              <button type="button" role="radio" aria-checked={kind === 'fictional'} className={kind === 'fictional' ? 'on' : ''} onClick={() => setKind('fictional')}>Personaj inventat</button>
-              <button type="button" role="radio" aria-checked={kind === 'artist'} className={kind === 'artist' ? 'on' : ''} onClick={() => setKind('artist')}>Persoană reală</button>
+              <button type="button" role="radio" aria-checked={kind === 'fictional'} className={kind === 'fictional' ? 'on' : ''} onClick={() => setKind('fictional')}><Icon name="sparkle" size={16} />Personaj inventat</button>
+              <button type="button" role="radio" aria-checked={kind === 'artist'} className={kind === 'artist' ? 'on' : ''} onClick={() => setKind('artist')}><Icon name="user" size={16} />Persoană reală</button>
             </div>
           </div>
 

@@ -9,6 +9,10 @@ import { GOALS, LANGUAGES, isVerified, type Avatar, type CastItem, type Goal, ty
 import Flag from '../components/Flag'
 import PageHeader from '../components/PageHeader'
 import '../styles/briefuri.css'
+import Icon, { type IconName } from '../components/Icon'
+
+// Iconița fiecărui scop, lângă eticheta lui din GOALS
+const GOAL_ICON: Record<Goal, IconName> = { song: 'music', tickets: 'ticket', other: 'edit' }
 
 const PRESENCE: [Presence, string][] = [['all', 'În toate cadrele'], ['occasional', 'Ocazional'], ['once', 'O dată']]
 // Pașii din coloana laterală, în ordinea în care se întâmplă după „Pornește”.
@@ -62,7 +66,7 @@ export default function BriefNou() {
   }
 
   const startBtn = (cls = '') => (
-    <button type="submit" className={`btn btn-primary ${cls}`} disabled={!canSubmit}>{busy ? 'Se trimite…' : 'Pornește'}</button>
+    <button type="submit" className={`btn btn-primary ${cls}`} disabled={!canSubmit}><Icon name="play" size={16} />{busy ? 'Se trimite…' : 'Pornește'}</button>
   )
 
   return (
@@ -89,7 +93,7 @@ export default function BriefNou() {
                 <div className="label" id="goal-l">Scopul</div>
                 <div className="seg on-white fill" role="group" aria-labelledby="goal-l">
                   {GOALS.map(([g, l]) => (
-                    <button key={g} type="button" aria-pressed={goal === g} className={goal === g ? 'on' : ''} onClick={() => setGoal(g)}>{l}</button>
+                    <button key={g} type="button" aria-pressed={goal === g} className={goal === g ? 'on' : ''} onClick={() => setGoal(g)}><Icon name={GOAL_ICON[g]} size={16} />{l}</button>
                   ))}
                 </div>
               </div>
@@ -124,7 +128,7 @@ export default function BriefNou() {
                 <h2>Distribuția</h2>
                 <p>Cine apare, ce rol are și cât apare.</p>
               </div>
-              <button type="button" className="btn btn-tint btn-sm" aria-expanded={picker} onClick={() => setPicker(!picker)}>Adaugă avatar</button>
+              <button type="button" className="btn btn-tint btn-sm" aria-expanded={picker} onClick={() => setPicker(!picker)}><Icon name="user-plus" size={16} />Adaugă avatar</button>
             </div>
 
             {picker && (
@@ -136,7 +140,7 @@ export default function BriefNou() {
                   </button>
                 ))}
                 {free.length === 0 && <span className="muted">{avatars.length ? 'Toate avatarele sunt deja în distribuție.' : 'Nu există avatare încă.'}</span>}
-                <Link to="/avatare" className="btn btn-secondary btn-sm">Avatar nou</Link>
+                <Link to="/avatare" className="btn btn-secondary btn-sm"><Icon name="plus" size={16} />Avatar nou</Link>
               </div>
             )}
 
@@ -154,7 +158,7 @@ export default function BriefNou() {
                             <button key={p} type="button" aria-pressed={c.presence === p} className={c.presence === p ? 'on' : ''} onClick={() => update(i, { presence: p })}>{l}</button>
                           ))}
                         </div>
-                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => setCast(cast.filter((_, j) => j !== i))}>Scoate</button>
+                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => setCast(cast.filter((_, j) => j !== i))}><Icon name="close" size={16} />Scoate</button>
                       </div>
                       <input className="input" aria-label="Rolul" value={c.role} onChange={(e) => update(i, { role: e.target.value })} placeholder="Rolul în poveste" />
                       <input className="input" aria-label="Referința de rol" value={c.role_reference} onChange={(e) => update(i, { role_reference: e.target.value })}

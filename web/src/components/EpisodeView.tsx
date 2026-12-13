@@ -7,6 +7,11 @@ import { JOB_STATUS, mediaUrl, money, when, type Job, type StoryMeta } from '../
 import Icon from './Icon'
 import { episodeLabel, youtubeId } from '../lib/episode'
 import MomentCard, { type CardClip } from './MomentCard'
+import Pager, { paged } from './Pager'
+import { loadPublished, type Published } from '../lib/posts'
+
+// Câte momente are o pagină a emisiunii (trei rânduri de câte 4 pe desktop)
+const PAGE = 12
 
 export type ExtractJob = Job & { output: { duration_s?: number; moments?: { script_id: string; title: string }[] } | null }
 type Moment = { id: string; storyboard: StoryMeta | null }
@@ -22,7 +27,7 @@ export function EpisodeSource({ job }: { job: Pick<Job, 'input'> }) {
       <iframe src={`https://www.youtube-nocookie.com/embed/${yt}`} title={episodeLabel(job)} allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen loading="lazy" />
     </div>
   )
-  if (url) return <a className="btn btn-secondary" href={url} target="_blank" rel="noreferrer">Deschide emisiunea la sursă</a>
+  if (url) return <a className="btn btn-secondary" href={url} target="_blank" rel="noreferrer"><Icon name="external" size={16} />Deschide emisiunea la sursă</a>
   return null
 }
 
@@ -30,6 +35,8 @@ export default function EpisodeView({ jobId, onJob }: { jobId: string; onJob?: (
   const [job, setJob] = useState<ExtractJob | null | undefined>(undefined)
   const [moments, setMoments] = useState<Moment[]>([])
   const [clips, setClips] = useState<ClipLite[]>([])
+  const [page, setPage] = useState(0)                         // pagina momentelor
+  const [published, setPublished] = useState<Published>({})   // rețelele pe care a ieșit fiecare clip
 
   // Rândul emisiunii, momentele ei (scripts cu source.job_id) și variantele lor (clips)
   const load = useCallback(async () => {
@@ -46,6 +53,7 @@ export default function EpisodeView({ jobId, onJob }: { jobId: string; onJob?: (
       const c = await supabase.from('clips').select('id, script_id, variant, video_url, status, ai_label').in('script_id', ms.map((m) => m.id)).order('variant')
       setClips((c.data as ClipLite[]) ?? [])
     } else setClips([])
+    setPublished(await loadPublished())
   }, [jobId, onJob])
 
   useEffect(() => {
@@ -63,6 +71,7 @@ export default function EpisodeView({ jobId, onJob }: { jobId: string; onJob?: (
   if (job === null) return <section className="card empty"><h2>Emisiunea nu există</h2></section>
 
   const running = job.status === 'queued' || job.status === 'running'
+  const pg = paged(moments, page, PAGE)   // momentele paginii curente
   const live = clips.filter((c) => c.status !== 'replaced')
   const expected = moments.reduce((t, m) => t + Math.max(live.filter((c) => c.script_id === m.id).length, m.storyboard?.preset === 'headline' ? 1 : 3), 0)
   const ready = live.filter((c) => c.video_url).length
@@ -95,8 +104,9 @@ export default function EpisodeView({ jobId, onJob }: { jobId: string; onJob?: (
       </section>
       <div className="moments">
         {moments.length === 0 && running && [0, 1].map((i) => <div key={i} className="skeleton shimmer clip-skel" />)}
-        {moments.map((m) => <MomentCard key={m.id} sb={m.storyboard} clips={clips.filter((c) => c.script_id === m.id)} expected={m.storyboard?.preset === 'headline' ? ['A'] : ['A', 'B', 'C']} />)}
+        {pg.rows.map((m) => <MomentCard key={m.id} sb={m.storyboard} clips={clips.filter((c) => c.script_id === m.id)} expected={m.storyboard?.preset === 'headline' ? ['A'] : ['A', 'B', 'C']} published={published} />)}
       </div>
+      <Pager page={pg.page} pages={pg.pages} total={moments.length} unit="momente" onPage={setPage} />
     </>
   )
 }

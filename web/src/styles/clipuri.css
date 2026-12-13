@@ -79,7 +79,7 @@ a.mc-media:active { transform: scale(0.98); }   /* feedback la apăsare */
 /* Antetul unei emisiuni: cadrul 16:9, titlul, cifrele cu starea, „Deschide emisiunea” în dreapta. */
 .clip-ep { display: flex; align-items: center; gap: 16px; min-width: 0; padding: 0 4px; }
 .clip-ep-cover { position: relative; flex: 0 0 auto; width: 112px; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; display: flex; align-items: center; justify-content: center; color: rgba(255, 255, 255, 0.7); background: radial-gradient(120% 90% at 30% 20%, #2a3aa8 0%, #141a5c 60%, var(--navy) 100%); box-shadow: 0 0 0 1px rgba(7, 11, 30, 0.06); }
-.clip-ep-cover video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.clip-ep-cover video, .clip-ep-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .clip-ep-info { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .clip-ep-title { margin: 0; font-size: 20px; line-height: 1.25; letter-spacing: -0.02em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .clip-ep-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
@@ -130,8 +130,6 @@ a.mc-media:active { transform: scale(0.98); }   /* feedback la apăsare */
 .clip-player-empty .moment-ph-ic { width: 52px; height: 52px; animation: pulse 1.6s ease-in-out infinite; }
 .clip-stage .player .glass-tag { top: 14px; left: 14px; }
 /* Filele de variantă: un singur .seg, pe toată lățimea player-ului. */
-.seg.clip-variants { display: flex; width: 100%; }
-.seg.clip-variants button { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .clip-panel { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .clip-panel .card h2 { margin-bottom: 12px; }
 .clip-panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
@@ -209,3 +207,20 @@ a.mc-media:active { transform: scale(0.98); }   /* feedback la apăsare */
 /* Pagina emisiunii (Emisiune.tsx, 13 dec): emisiunea însăși, 16:9, lățimea coloanei de conținut, peste momentele ei */
 .ep-source { position: relative; aspect-ratio: 16 / 9; width: 100%; max-width: 960px; margin: 0 0 24px; border-radius: var(--r-card); overflow: hidden; background: #000; box-shadow: var(--shadow); }
 .ep-source video, .ep-source iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+
+/* Variantele clipului (VariantPicker, 13 dec): un rând pe variantă, miniatura 9:16, numele cu starea, textul de început și stilul */
+.variants { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+.variants-head h2 { font-size: 16px; }
+.variants-head p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.variants-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.variant { width: 100%; display: flex; gap: 12px; align-items: flex-start; text-align: left; padding: 8px; border: 0; cursor: pointer;
+  border-radius: var(--r-ctl); background: var(--surface); box-shadow: 0 0 0 1px var(--line-2); color: var(--text); font: inherit; }
+.variant:hover { box-shadow: 0 0 0 1px rgba(7, 11, 30, 0.2); }
+.variant.on { box-shadow: 0 0 0 2px var(--royal); }
+.variant-thumb { flex: none; width: 48px; aspect-ratio: 9 / 16; border-radius: 6px; overflow: hidden; background: var(--navy); }
+.variant-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.variant-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.variant-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.variant-top b { font-size: 14px; }
+.variant-hook { font-size: 13px; color: var(--text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.variant-style { font-size: 12px; color: var(--muted); }

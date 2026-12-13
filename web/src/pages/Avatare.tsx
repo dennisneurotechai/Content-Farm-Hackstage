@@ -53,7 +53,7 @@ export default function Avatare() {
           <span className="bubble"><Icon name="user" size={30} /></span>
           <h2 className="av-empty-title">{avatars.length ? 'Niciun avatar cu numele ăsta' : 'Niciun avatar încă'}</h2>
           <p className="muted">{avatars.length ? 'Încearcă alt nume sau golește căutarea.' : 'Un avatar pornește de la câteva poze și, la artiști, de la acordul scris.'}</p>
-          {avatars.length === 0 && <Link to="/avatare/nou" className="btn btn-primary">Creează primul avatar</Link>}
+          {avatars.length === 0 && <Link to="/avatare/nou" className="btn btn-primary"><Icon name="user-plus" size={16} />Creează primul avatar</Link>}
         </section>
       ) : (
         <div className="av-grid">

@@ -106,7 +106,7 @@ export default function Shell() {
             <div className="menu notes-panel" role="dialog" aria-label="Notificări">
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '4px 8px 10px' }}>
                 <h2 style={{ flexGrow: 1 }}>Notificări</h2>
-                <button type="button" className="btn btn-secondary btn-sm" style={{ padding: '6px 12px', fontSize: 13 }} onClick={markRead}>Marchează citite</button>
+                <button type="button" className="btn btn-secondary btn-sm" style={{ padding: '6px 12px', fontSize: 13 }} onClick={markRead}><Icon name="check-all" size={16} />Marchează citite</button>
               </div>
               {notes.length === 0 && <p className="muted small" style={{ padding: '8px 12px 14px' }}>Nimic nou în ultimele două zile.</p>}
               <div className="notes-list">
@@ -134,11 +134,11 @@ export default function Shell() {
                 <div className="ellipsis" style={{ fontSize: 15, fontWeight: 600 }}>{email}</div>
                 <div className="muted" style={{ fontSize: 12 }}>Echipa Content Farm</div>
               </div>
-              <button type="button" role="menuitem" className="menu-item" onClick={() => go('/setari')}>Setări</button>
-              <button type="button" role="menuitem" className="menu-item" onClick={() => go('/joburi')}>Toate joburile</button>
-              <button type="button" role="menuitem" className="menu-item" onClick={() => go('/documentare')}>Documentare</button>
+              <button type="button" role="menuitem" className="menu-item" onClick={() => go('/setari')}><Icon name="gear" size={16} />Setări</button>
+              <button type="button" role="menuitem" className="menu-item" onClick={() => go('/joburi')}><Icon name="list" size={16} />Toate joburile</button>
+              <button type="button" role="menuitem" className="menu-item" onClick={() => go('/documentare')}><Icon name="search" size={16} />Documentare</button>
               <div style={{ height: 1, background: 'var(--line)', margin: '6px 10px' }} />
-              <button type="button" role="menuitem" className="menu-item" style={{ color: '#b3361f', fontWeight: 600 }} onClick={() => supabase?.auth.signOut()}>Ieși din cont</button>
+              <button type="button" role="menuitem" className="menu-item" style={{ color: '#b3361f', fontWeight: 600 }} onClick={() => supabase?.auth.signOut()}><Icon name="logout" size={16} />Ieși din cont</button>
             </div>
           )}
         </div>

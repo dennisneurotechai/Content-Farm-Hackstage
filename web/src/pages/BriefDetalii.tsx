@@ -6,6 +6,7 @@ import AvatarFace from '../components/AvatarFace'
 import { goalLabel, isVerified, languageLabel, mediaUrl, when, type Avatar, type Brief, type ScriptFull } from '../lib/data'
 import PageHeader from '../components/PageHeader'
 import '../styles/briefuri.css'
+import Icon from '../components/Icon'
 
 // Pagina /briefuri/:id/detalii, deschisă din pagina brief-ului: ideea întreagă, brief-ul creativ scris de Claude, textul postării
 // ca listă etichetă–valoare, distribuția în coloana laterală (docs/17-interfata.md). Doar citește briefs, scripts, avatars
@@ -93,8 +94,8 @@ export default function BriefDetalii() {
                   {dir?.title && <div className="bf-dir-title">{dir.title}</div>}
                   {dir?.logline && <p className="muted">{dir.logline}</p>}
                   <div className="bf-dir-actions">
-                    <a className="btn btn-secondary btn-sm" href={dirUrl} target="_blank" rel="noreferrer">Deschide JSON-ul</a>
-                    <a className="btn btn-secondary btn-sm" href={`${dirUrl}?download=regie-${brief.id.slice(0, 8)}.json`}>Descarcă</a>
+                    <a className="btn btn-secondary btn-sm" href={dirUrl} target="_blank" rel="noreferrer"><Icon name="external" size={16} />Deschide JSON-ul</a>
+                    <a className="btn btn-secondary btn-sm" href={`${dirUrl}?download=regie-${brief.id.slice(0, 8)}.json`}><Icon name="download" size={16} />Descarcă</a>
                   </div>
                 </>
               ) : <p className="muted small">Regizorul citește brief-ul; planul apare aici în aproximativ un minut.</p>}

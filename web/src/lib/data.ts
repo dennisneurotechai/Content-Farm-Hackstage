@@ -60,6 +60,13 @@ export const isClipping = (sb: StoryMeta | null | undefined) => sb?.kind === 'cl
 
 // Variantele de clipping se numesc după preset (docs/14-editing-clipping.md): block = Headline, word = Signature, karaoke = Clean.
 const CLIP_PRESET_NAME: Record<string, string> = { A: 'Headline', B: 'Signature', C: 'Clean', headline: 'Headline', signature: 'Signature', clean: 'Clean', split: 'Split' }
+// Ce înseamnă stilul de subtitrare al unei variante (timeline.overrides.subtitle_style, montage/src/constants.ts), pe înțelesul omului
+export const SUBTITLE_STYLE_LABEL: Record<string, string> = {
+  block: 'Subtitrare pe rânduri întregi',
+  word: 'Subtitrare un cuvânt odată, mare',
+  karaoke: 'Subtitrare karaoke: cuvântul rostit se colorează',
+  headline: 'Titlu fix sus, imaginea 16:9 la mijloc',
+}
 export function variantName(variant: string, sb?: StoryMeta | null): string {
   const key = variant.toLowerCase()
   const m = key.match(/^([a-z]+)-(\d+)$/)

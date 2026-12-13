@@ -136,8 +136,8 @@ export default function Storyboard() {
         </>}
         subtitle="Producția clipului, pas cu pas, de la storyboard la publicare."
         actions={brief && <>
-          <Link to={`/briefuri/${id}/detalii`} className="btn btn-secondary">Detaliile brief-ului</Link>
-          {st === 'draft' && <button type="button" className="btn btn-primary" onClick={() => setConfirm(true)}>Aprobă</button>}
+          <Link to={`/briefuri/${id}/detalii`} className="btn btn-secondary"><Icon name="doc" size={16} />Detaliile brief-ului</Link>
+          {st === 'draft' && <button type="button" className="btn btn-primary" onClick={() => setConfirm(true)}><Icon name="check" size={16} />Aprobă</button>}
         </>} />
       {err && <div className="alert alert-error bf-alert">{err}</div>}
 
@@ -253,7 +253,7 @@ export default function Storyboard() {
       {confirm && (
         <Modal title="Pornești producția?" text={`${shots.length} cadre. Cost video estimat ${money(est)}; costul real se scrie la fiecare pas.`}
           onClose={() => setConfirm(false)}
-          actions={<><button type="button" className="btn btn-secondary" onClick={() => setConfirm(false)}>Înapoi</button><button type="button" className="btn btn-primary" onClick={approve}>Pornește</button></>} />
+          actions={<><button type="button" className="btn btn-secondary" onClick={() => setConfirm(false)}><Icon name="back" size={16} />Înapoi</button><button type="button" className="btn btn-primary" onClick={approve}><Icon name="play" size={16} />Pornește</button></>} />
       )}
     </>
   )

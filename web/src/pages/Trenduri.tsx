@@ -9,7 +9,7 @@ import { useNavigate, NavLink } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { when } from '../lib/data'
 import { useSticky } from '../lib/cache'
-import Icon from '../components/Icon'
+import Icon, { type IconName } from '../components/Icon'
 import PageHeader from '../components/PageHeader'
 import '../styles/trenduri.css'
 
@@ -26,8 +26,8 @@ type Region = 'all' | 'RO' | 'INT'
 // Categoriile radarului: settings.trend_categories (definiția unică, citită și de worker/src/trend-categories.ts); aici doar le bifăm
 type Category = { id: string; label: string; on: boolean; [k: string]: unknown }
 const CAT_KEY = 'trend_categories'
-const KINDS: [Kind, string][] = [['all', 'Toate tipurile'], ['personaj', 'Personaj'], ['format', 'Format'], ['trend', 'Trend'], ['sound', 'Sunete']]
-const REGIONS: [Region, string][] = [['all', 'Peste tot'], ['RO', 'România'], ['INT', 'Internațional']]
+const KINDS: [Kind, string, IconName][] = [['all', 'Toate tipurile', 'layers'], ['personaj', 'Personaj', 'user'], ['format', 'Format', 'clip'], ['trend', 'Trend', 'trend'], ['sound', 'Sunete', 'music']]
+const REGIONS: [Region, string, IconName][] = [['all', 'Peste tot', 'layers'], ['RO', 'România', 'pin'], ['INT', 'Internațional', 'globe']]
 const REGION_LABEL: Record<'RO' | 'INT', string> = { RO: 'România', INT: 'Internațional' }
 const PICKS_MAX = 3            // câte propuneri arătăm lângă cel mai bun trend
 const SKELETONS = 6            // câte carduri goale arătăm cât se încarcă lista
@@ -175,9 +175,9 @@ export default function Trenduri() {
                     {cats.map((c) => <button key={c.id} type="button" role="menuitemcheckbox" aria-checked={c.on} className={`menu-item${c.on ? ' on' : ''}`} onClick={() => toggleCat(c.id)}><span className="tr-check">{c.on && <Icon name="check" size={14} />}</span>{c.label}</button>)}
                   </div>
                   <div className="menu-label">Tipul</div>
-                  {KINDS.map(([k, l]) => <button key={k} type="button" role="menuitemradio" aria-checked={kind === k} className={`menu-item${kind === k ? ' on' : ''}`} onClick={() => setKind(k)}><span className="tr-check">{kind === k && <Icon name="check" size={14} />}</span>{l}{k !== 'all' && <span className="tr-count">{count(k)}</span>}</button>)}
+                  {KINDS.map(([k, l, ic]) => <button key={k} type="button" role="menuitemradio" aria-checked={kind === k} className={`menu-item${kind === k ? ' on' : ''}`} onClick={() => setKind(k)}><span className="tr-check">{kind === k && <Icon name="check" size={14} />}</span><Icon name={ic} size={16} />{l}{k !== 'all' && <span className="tr-count">{count(k)}</span>}</button>)}
                   <div className="menu-label">Regiunea</div>
-                  {REGIONS.map(([r, l]) => <button key={r} type="button" role="menuitemradio" aria-checked={region === r} className={`menu-item${region === r ? ' on' : ''}`} onClick={() => setRegion(r)}><span className="tr-check">{region === r && <Icon name="check" size={14} />}</span>{l}</button>)}
+                  {REGIONS.map(([r, l, ic]) => <button key={r} type="button" role="menuitemradio" aria-checked={region === r} className={`menu-item${region === r ? ' on' : ''}`} onClick={() => setRegion(r)}><span className="tr-check">{region === r && <Icon name="check" size={14} />}</span><Icon name={ic} size={16} />{l}</button>)}
                 </div>
               </>
             )}
@@ -211,7 +211,7 @@ export default function Trenduri() {
                   {s.recipe && <div className="tr-recipe"><span className="tr-label">Rețeta</span><p>{s.recipe}</p></div>}
                   <div className="tr-hero-actions">
                     {vid && <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPlay(vid)}><Icon name="play" size={16} />Vezi clipul</button>}
-                    <button type="button" className="btn btn-primary btn-sm" onClick={() => toBrief(hero)}>Folosește în brief</button>
+                    <button type="button" className="btn btn-primary btn-sm" onClick={() => toBrief(hero)}><Icon name="arrow" size={16} />Folosește în brief</button>
                   </div>
                 </div>
               </section>
@@ -292,7 +292,7 @@ export default function Trenduri() {
                   {/* Rândul de jos, lipit de bază: sursa și acțiunea */}
                   <div className="tr-card-foot">
                     {t.source_url ? <a className="one-line tr-source" href={t.source_url} target="_blank" rel="noreferrer">{sourceLabel(s.source) ? `Găsit prin ${sourceLabel(s.source)}` : 'Vezi sursa'}</a> : <span className="one-line tr-source">{sourceLabel(s.source) ? `Găsit prin ${sourceLabel(s.source)}` : 'Fără sursă'}</span>}
-                    <button type="button" className="btn btn-tint btn-sm" onClick={() => toBrief(t)}>Folosește în brief</button>
+                    <button type="button" className="btn btn-tint btn-sm" onClick={() => toBrief(t)}><Icon name="arrow" size={16} />Folosește în brief</button>
                   </div>
                 </article>
               )
@@ -305,7 +305,7 @@ export default function Trenduri() {
       {play && (
         <div className="lightbox tr-lightbox" role="dialog" aria-label="Clipul TikTok" onClick={() => setPlay(null)}>
           <iframe title="Clipul TikTok" src={`https://www.tiktok.com/player/v1/${play}?autoplay=1&music_info=1&description=1`} className="tiktok-embed" allow="autoplay; encrypted-media; fullscreen" onClick={(e) => e.stopPropagation()} />
-          <a className="btn btn-secondary btn-sm" href={all.find((t) => videoId(t.source_url) === play)?.source_url ?? '#'} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>Deschide pe TikTok</a>
+          <a className="btn btn-secondary btn-sm" href={all.find((t) => videoId(t.source_url) === play)?.source_url ?? '#'} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}><Icon name="external" size={16} />Deschide pe TikTok</a>
         </div>
       )}
     </>

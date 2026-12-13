@@ -8,7 +8,8 @@ import { supabase } from '../lib/supabase'
 import { briefStage, goalLabel, initialsOf, isVerified, mediaUrl, when, type Brief, type Tone } from '../lib/data'
 import { Img, POSTER_AT_S, VideoCover } from '../components/Media'
 import VerifiedBadge from '../components/VerifiedBadge'
-import Icon from '../components/Icon'
+import Icon, { type IconName } from '../components/Icon'
+import Pager, { paged } from '../components/Pager'
 import { useSticky } from '../lib/cache'
 import FilterBar from '../components/FilterBar'
 import PageHeader from '../components/PageHeader'
@@ -41,7 +42,9 @@ const STAGGER_MAX = 12                                                          
 const PREVIEW_DELAY_MS = 200                                                       // întârzierea previzualizării la hover
 const POLL_MS = 5000                                                               // `briefs` nu e în Realtime: reîncărcare la 5 s
 const FACES_MAX = 4                                                                // câte fețe arătăm înainte de „+N”
-const FILTERS: [Filter, string][] = [['all', 'Toate'], ['review', 'De aprobat'], ['work', 'În lucru'], ['failed', 'Eșuate']]
+// Câte brief-uri are o pagină a listei (sub cardul mare)
+const LIST_PAGE = 12
+const FILTERS: [Filter, string, IconName][] = [['all', 'Toate', 'layers'], ['review', 'De aprobat', 'check'], ['work', 'În lucru', 'activity'], ['failed', 'Eșuate', 'warn']]
 
 // Un brief intră într-un filtru după starea lui (briefStage); aceeași regulă pentru listă și pentru numărătoare.
 function inFilter(f: Filter, st: [string, Tone, string]): boolean {
@@ -271,6 +274,7 @@ export default function Briefuri() {
   const [err, setErr] = useState<string | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
   const [q, setQ] = useState('')
+  const [page, setPage] = useState(0)   // pagina listei de brief-uri (căutarea și filtrul o readuc la 0)
 
   useEffect(() => {
     let alive = true
@@ -293,6 +297,7 @@ export default function Briefuri() {
   // Cardul mare: brief-ul care așteaptă un om; altfel cel mai recent (lista vine descrescător după creare).
   const hero = shown.find((x) => REVIEW.has(x.st[0])) ?? shown[0]
   const rest = shown.filter((x) => x !== hero)
+  const restPg = paged(rest, page, LIST_PAGE)   // brief-urile paginii curente din listă
 
   return (
     <>
@@ -303,9 +308,9 @@ export default function Briefuri() {
 
       {/* Un singur rând de control: căutarea în stânga, filtrul de stare în dreapta (pe telefon, meniu compact). */}
       <div className="bf-toolbar">
-        <Toolbar search={q} onSearch={setQ} placeholder="Caută un brief">
-          <FilterBar value={filter} onChange={setFilter}
-            options={FILTERS.map(([f, l]) => [f, f !== 'all' && rows ? `${l} · ${count(f)}` : l] as [Filter, string])} />
+        <Toolbar search={q} onSearch={(v) => { setQ(v); setPage(0) }} placeholder="Caută un brief">
+          <FilterBar value={filter} onChange={(f) => { setFilter(f); setPage(0) }}
+            options={FILTERS.map(([f, l, ic]) => [f, f !== 'all' && rows ? `${l} · ${count(f)}` : l, ic] as [Filter, string, IconName])} />
         </Toolbar>
       </div>
 
@@ -321,7 +326,7 @@ export default function Briefuri() {
           <span className="bubble"><Icon name="doc" size={30} /></span>
           <h2>{rows.length ? 'Niciun brief aici' : 'Niciun brief încă'}</h2>
           <p className="muted">{rows.length ? 'Schimbă filtrul sau caută alt titlu.' : 'Scrie o idee; sistemul o transformă în storyboard, apoi în clip.'}</p>
-          {!rows.length && <Link to="/briefuri/nou" className="btn btn-primary">Scrie primul brief</Link>}
+          {!rows.length && <Link to="/briefuri/nou" className="btn btn-primary"><Icon name="edit" size={16} />Scrie primul brief</Link>}
         </section>
       ) : (
         <>
@@ -333,8 +338,9 @@ export default function Briefuri() {
                 <span className="bf-section-count">{rest.length}</span>
               </div>
               <div className="bf-grid">
-                {rest.map((x, i) => <BriefCard key={x.r.b.id} r={x.r} index={i + 1} />)}
+                {restPg.rows.map((x, i) => <BriefCard key={x.r.b.id} r={x.r} index={i + 1} />)}
               </div>
+              <Pager page={restPg.page} pages={restPg.pages} total={rest.length} unit="brief-uri" onPage={setPage} />
             </section>
           )}
         </>

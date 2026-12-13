@@ -91,7 +91,7 @@ export default function Cifre() {
           <span className="bubble"><Icon name="bars" size={30} /></span>
           <h2 className="tr-empty-title">Nicio postare încă</h2>
           <p className="muted">Cifrele apar aici după ce aprobi un clip și se publică.</p>
-          <Link to="/clipuri" className="btn btn-primary btn-sm">Vezi clipurile</Link>
+          <Link to="/clipuri" className="btn btn-primary btn-sm"><Icon name="clip" size={16} />Vezi clipurile</Link>
         </section>
       ) : (
         <section className="card tr-posts" aria-labelledby="tr-posts-title">

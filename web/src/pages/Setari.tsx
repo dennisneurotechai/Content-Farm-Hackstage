@@ -6,6 +6,7 @@ import { TOASTS } from '../lib/notify'
 import { money, platformLabel, when } from '../lib/data'
 import PageHeader from '../components/PageHeader'
 import '../styles/sistem.css'
+import Icon from '../components/Icon'
 
 // Pagina Setări (ruta /setari, grupul „Sistem”): Contul, Costuri, Echipa, Modele, Publicare, Notificări și Regulile conținutului,
 // fiecare într-un card cu titlu, pe o grilă de două coloane (una pe telefon). Citește costul de azi din `jobs`, plafonul din `settings`
@@ -98,14 +99,14 @@ export default function Setari() {
           <Row label="Email"><span className="sys-row-value">{session?.user.email ?? '–'}</span></Row>
           <Row label="Ultima intrare"><span className="sys-row-value">{session?.user.last_sign_in_at ? when(session.user.last_sign_in_at) : '–'}</span></Row>
           <Row label="Ieșirea" hint="Închide sesiunea pe acest dispozitiv.">
-            <span className="sys-row-end"><button type="button" className="btn btn-secondary btn-sm sys-signout" onClick={() => supabase?.auth.signOut()}>Ieși din cont</button></span>
+            <span className="sys-row-end"><button type="button" className="btn btn-secondary btn-sm sys-signout" onClick={() => supabase?.auth.signOut()}><Icon name="logout" size={16} />Ieși din cont</button></span>
           </Row>
         </Section>
 
         <Section title="Costuri" desc="Costul măsurat al pașilor rulați azi.">
           <div className="sys-cost">
             <span className="sys-cost-value">{money(today)}</span>
-            <Link to="/joburi" className="btn btn-secondary btn-sm">Vezi joburile</Link>
+            <Link to="/joburi" className="btn btn-secondary btn-sm"><Icon name="list" size={16} />Vezi joburile</Link>
           </div>
           {pct != null ? (
             <>

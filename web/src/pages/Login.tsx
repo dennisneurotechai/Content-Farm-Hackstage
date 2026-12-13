@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import Logo from '../components/Logo'
 import { supabase } from '../lib/supabase'
 import '../styles/sistem.css'
+import Icon from '../components/Icon'
 
 // Ecranul de intrare (ruta /login, grupul „Sistem”): un card centrat cu logoul, titlul, Email + Parola și mesajul de eroare.
 // Intrarea e cu parolă (signInWithPassword) sau cu link pe email (signInWithOtp, fără conturi noi). Înscrierile publice sunt oprite.
@@ -71,8 +72,8 @@ export default function Login() {
               {/* Mesajul: anunțat de cititoarele de ecran (role=alert la eroare, status la succes). */}
               {msg && <div className={`alert ${msg.kind === 'error' ? 'alert-error' : 'alert-ok'}`} role={msg.kind === 'error' ? 'alert' : 'status'}>{msg.text}</div>}
               <div className="sys-login-actions">
-                <button type="submit" className="btn btn-primary" disabled={busy || !email || !password}>Intră</button>
-                <button type="button" className="btn btn-secondary" disabled={busy} onClick={withLink}>Trimite-mi un link pe email</button>
+                <button type="submit" className="btn btn-primary" disabled={busy || !email || !password}><Icon name="login" size={16} />Intră</button>
+                <button type="button" className="btn btn-secondary" disabled={busy} onClick={withLink}><Icon name="mail" size={16} />Trimite-mi un link pe email</button>
               </div>
             </form>
           )}

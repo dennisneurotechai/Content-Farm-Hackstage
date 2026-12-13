@@ -7,6 +7,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { episodeThumb } from '../lib/episode'
+import { loadPublished, type Published } from '../lib/posts'
+import Pager, { paged } from '../components/Pager'
 import { isClipping, mediaUrl, needsApproval, type Clip, type Job, type StoryMeta } from '../lib/data'
 import MomentCard from '../components/MomentCard'
 import Icon from '../components/Icon'
@@ -21,10 +24,11 @@ type Filter = 'all' | 'clipping' | 'ai'
 // Un moment (sau un clip generat) = un scenariu, cu variantele lui.
 type Group = { id: string; sb: StoryMeta | null; clips: Clip[]; at: string }
 // O emisiune = jobul clip.extract, cu momentele ei.
-type Project = { id: string; title: string; status: Job['status'] | null; at: string; moments: Group[] }
+type Project = { id: string; title: string; status: Job['status'] | null; at: string; moments: Group[]; thumb: string | null }   // thumb: miniatura 16:9 a emisiunii (YouTube)
 
-// Câte momente arată o emisiune înainte de „Vezi toate” (două rânduri de câte 4 pe desktop).
+// Câte momente are o pagină a unei emisiuni (două rânduri de câte 4 pe desktop) și câte clipuri generate are o pagină
 const PREVIEW = 8
+const GEN_PAGE = 12
 // Câte momente intră în banda „De aprobat acum” (un rând pe desktop).
 const PENDING = 4
 
@@ -39,7 +43,8 @@ export default function Clipuri() {
   const [filter, setFilter] = useState<Filter>('all')
   const [search, setSearch] = useState('')
   const [episodes, setEpisodes] = useSticky<Job[]>('clipuri.episodes', [])   // joburile clip.extract (titlu, stare)
-  const [openAll, setOpenAll] = useState<Record<string, boolean>>({})        // emisiunile desfăcute complet
+  const [pageOf, setPageOf] = useState<Record<string, number>>({})          // pagina fiecărei emisiuni și a „Generate cu AI”
+  const [published, setPublished] = useState<Published>({})               // rețelele pe care a ieșit fiecare clip
 
   useEffect(() => {
     const sb = supabase
@@ -57,6 +62,7 @@ export default function Clipuri() {
       setErr(null)
       setClips(((c.data as unknown as (Clip & { scripts: Parameters<typeof storyOf>[0] & { brief_id?: string } })[]) ?? []).map((x) => ({ ...x, scripts: { brief_id: x.scripts?.brief_id, storyboard: storyOf(x.scripts) } })))
       setEpisodes((e.data as Job[]) ?? [])
+      setPublished(await loadPublished())
     }
     load()
     // Realtime pe jobs (starea emisiunii) și clips (migrarea 1); interogarea la 15 s e plasa de siguranță.
@@ -83,7 +89,7 @@ export default function Clipuri() {
     const jid = g.sb?.source?.job_id ?? 'fara-episod'
     const ep = episodes.find((e) => e.id === jid)
     const title = (ep?.input?.title as string) || (g.sb?.source?.url ?? '') || (ep?.input?.url as string) || 'Emisiune'
-    const p = projects.get(jid) ?? { id: jid, title, status: ep?.status ?? null, at: g.at, moments: [] }
+    const p = projects.get(jid) ?? { id: jid, title, status: ep?.status ?? null, at: g.at, moments: [], thumb: episodeThumb((ep?.input?.url as string) ?? g.sb?.source?.url) }
     p.moments.push(g)
     projects.set(jid, p)
   }
@@ -95,6 +101,7 @@ export default function Clipuri() {
   const showClipping = filter !== 'ai' ? [...projects.values()].map((p) => ({ ...p, hits: p.moments.filter((m) => matches(m, q)) })).filter((p) => p.hits.length > 0) : []
   const showGenerated = filter !== 'clipping' ? generated.filter((g) => matches(g, q)) : []
   const empty = showClipping.length === 0 && showGenerated.length === 0
+  const genPg = paged(showGenerated, pageOf.ai ?? 0, GEN_PAGE)   // pagina curentă din „Generate cu AI”
 
   // Banda „De aprobat acum”: primele 4 momente (cele mai recente) cu o variantă montată care așteaptă decizia; doar fără căutare.
   const pending = [...showClipping.flatMap((p) => p.hits), ...showGenerated]
@@ -107,8 +114,8 @@ export default function Clipuri() {
     <>
       <PageHeader title="Clipuri" subtitle="Momentele tăiate din emisiuni și clipurile generate, gata de aprobat." />
 
-      <Toolbar search={search} onSearch={setSearch} placeholder="Caută un moment">
-        <FilterBar value={filter} onChange={setFilter} options={[['all', 'Toate'], ['clipping', `Din emisiuni · ${projects.size}`], ['ai', `Generate cu AI · ${generated.length}`]]} />
+      <Toolbar search={search} onSearch={(v) => { setSearch(v); setPageOf({}) }} placeholder="Caută un moment">
+        <FilterBar value={filter} onChange={setFilter} options={[['all', 'Toate', 'layers'], ['clipping', `Din emisiuni · ${projects.size}`, 'scissors'], ['ai', `Generate cu AI · ${generated.length}`, 'sparkle']]} />
       </Toolbar>
 
       {err && <div className="alert alert-error clip-alert">Clipurile nu se încarcă: {err}</div>}
@@ -121,7 +128,7 @@ export default function Clipuri() {
           <span className="bubble"><Icon name="clip" size={30} /></span>
           <h2>{clips.length ? 'Niciun clip nu se potrivește' : 'Niciun clip încă'}</h2>
           <p className="muted">{clips.length ? 'Schimbă căutarea sau filtrul.' : 'Pornește din „+ Creează”: un clip dintr-o idee sau clipuri dintr-o emisiune. Apar aici după montaj.'}</p>
-          {!clips.length && <Link to="/briefuri/nou" className="btn btn-primary">Creează un brief</Link>}
+          {!clips.length && <Link to="/briefuri/nou" className="btn btn-primary"><Icon name="plus" size={16} />Creează un brief</Link>}
         </section>
       ) : (
         <div className="clip-lib">
@@ -134,10 +141,10 @@ export default function Clipuri() {
                   <h2 id="clip-pending-title">{pending.length} {pending.length === 1 ? 'moment așteaptă' : 'momente așteaptă'} decizia ta</h2>
                   <p className="clip-pending-sub">Cele mai noi, cu variantele montate. Deschide unul, alege varianta și aprobă.</p>
                 </div>
-                {firstPending && <Link to={`/clipuri/${firstPending.id}`} className="btn btn-primary">Începe cu primul</Link>}
+                {firstPending && <Link to={`/clipuri/${firstPending.id}`} className="btn btn-primary"><Icon name="play" size={16} />Începe cu primul</Link>}
               </div>
               <div className="mc-grid">
-                {pendingTop.map((m, i) => <MomentCard key={m.id} sb={m.sb} clips={m.clips} index={i} />)}
+                {pendingTop.map((m, i) => <MomentCard key={m.id} sb={m.sb} clips={m.clips} index={i} published={published} />)}
               </div>
             </section>
           )}
@@ -147,19 +154,19 @@ export default function Clipuri() {
             const variants = p.moments.reduce((t, m) => t + m.clips.length, 0)
             const toApprove = p.moments.filter((m) => needsApproval(m.clips)).length   // momente fără variantă aprobată
             const approved = p.moments.filter((m) => m.clips.some((c) => c.status === 'approved')).length   // momente cu varianta aleasă
-            // Emisiunea n-are copertă proprie (jobul nu o scrie): folosim cadrul primului moment cu video.
+            // Coperta: miniatura YouTube 16:9 a emisiunii (p.thumb); fără ea, cadrul primului moment cu video.
             const cover = p.moments.flatMap((m) => m.clips).find((c) => c.video_url)
             const coverSrc = cover ? mediaUrl(cover.video_url) : null
             const [st, tone] = p.status === 'running' || p.status === 'queued' ? ['Se taie', 'blue'] : toApprove ? [`${toApprove} de aprobat`, 'amber'] : approved ? [`${approved} aprobate`, 'green'] : ['Gata', 'gray']
-            // Cu căutare activă se văd toate potrivirile; altfel primele PREVIEW, restul la cerere.
-            const collapsed = !q && p.hits.length > PREVIEW && !openAll[p.id]
-            const shown = collapsed ? p.hits.slice(0, PREVIEW) : p.hits
+            // Momentele emisiunii pe pagini de câte PREVIEW (pagina se ține pe emisiune)
+            const pg = paged(p.hits, pageOf[p.id] ?? 0, PREVIEW)
+            const shown = pg.rows
             return (
               <section key={p.id} className="clip-group" aria-label={p.title}>
                 {/* Antetul emisiunii: cadrul 16:9, titlul, cifrele, starea și acțiunea secundară „Deschide emisiunea”. */}
                 <header className="clip-ep">
                   <span className="clip-ep-cover" aria-hidden="true">
-                    {coverSrc ? <VideoCover src={coverSrc} /> : <Icon name="play" size={18} />}
+                    {p.thumb ? <img src={p.thumb} alt="" loading="lazy" decoding="async" /> : coverSrc ? <VideoCover src={coverSrc} /> : <Icon name="play" size={18} />}
                   </span>
                   <div className="clip-ep-info">
                     <h2 className="clip-ep-title">{p.title}</h2>
@@ -168,12 +175,12 @@ export default function Clipuri() {
                       <span className={`pill pill-${tone}`}>{st}</span>
                     </div>
                   </div>
-                  <Link to={`/clipuri/emisiune/${p.id}`} className="btn btn-secondary clip-ep-open">Deschide emisiunea</Link>
+                  <Link to={`/clipuri/emisiune/${p.id}`} className="btn btn-secondary clip-ep-open"><Icon name="film" size={16} />Deschide emisiunea</Link>
                 </header>
                 <div className="mc-grid">
-                  {shown.map((m, i) => <MomentCard key={m.id} sb={m.sb} clips={m.clips} index={i} />)}
+                  {shown.map((m, i) => <MomentCard key={m.id} sb={m.sb} clips={m.clips} index={i} published={published} />)}
                 </div>
-                {collapsed && <button type="button" className="btn btn-secondary clip-more" onClick={() => setOpenAll({ ...openAll, [p.id]: true })}>Vezi toate cele {p.hits.length} momente</button>}
+                <Pager page={pg.page} pages={pg.pages} total={p.hits.length} unit="momente" onPage={(n) => setPageOf({ ...pageOf, [p.id]: n })} />
               </section>
             )
           })}
@@ -184,8 +191,9 @@ export default function Clipuri() {
                 <span className="clip-section-count">{showGenerated.length}</span>
               </header>
               <div className="mc-grid">
-                {showGenerated.map((g, i) => <MomentCard key={g.id} sb={g.sb} clips={g.clips} index={i} />)}
+                {genPg.rows.map((g, i) => <MomentCard key={g.id} sb={g.sb} clips={g.clips} index={i} published={published} />)}
               </div>
+              <Pager page={genPg.page} pages={genPg.pages} total={showGenerated.length} unit="clipuri" onPage={(n) => setPageOf({ ...pageOf, ai: n })} />
             </section>
           )}
         </div>

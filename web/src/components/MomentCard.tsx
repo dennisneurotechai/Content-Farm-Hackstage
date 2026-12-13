@@ -6,7 +6,8 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import Icon from './Icon'
-import { CLIP_STATUS, aiTag, mediaUrl, variantName, type Clip, type StoryMeta } from '../lib/data'
+import { platformsOf, type Published } from '../lib/posts'
+import { CLIP_STATUS, aiTag, mediaUrl, platformLabel, variantName, type Clip, type StoryMeta } from '../lib/data'
 import '../styles/clipuri.css'
 import { POSTER_AT_S, VideoCover } from './Media'
 
@@ -46,7 +47,8 @@ function stateOf(live: CardClip[]): [string, string] {
 
 // sb: storyboard-ul momentului; clips: variantele lui; expected: variantele așteptate cât timp montajul nu le-a scris încă;
 // index: poziția în grilă, pentru intrarea în cascadă (opțional; fără el, cardul apare fără întârziere).
-export default function MomentCard({ sb, clips, expected, index }: { sb: StoryMeta | null | undefined; clips: CardClip[]; expected?: string[]; index?: number }) {
+// published: rețelele pe care au ieșit clipurile (lib/posts.ts); cu măcar una, cardul arată „Publicat” cu iconițele lor.
+export default function MomentCard({ sb, clips, expected, index, published }: { sb: StoryMeta | null | undefined; clips: CardClip[]; expected?: string[]; index?: number; published?: Published }) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const timer = useRef<number | undefined>(undefined)
 
@@ -82,6 +84,8 @@ export default function MomentCard({ sb, clips, expected, index }: { sb: StoryMe
   const enterStyle = index != null && index < CASCADE_MAX ? ({ '--i': index } as CSSProperties) : undefined
 
   // Fața cardului: posterul WebP (VideoCover; clipul se încarcă doar la previzualizare), gradientul și textele.
+  // Rețelele pe care a ieșit deja oricare variantă a momentului
+  const nets = platformsOf(live.map((c) => c.id), published)
   const face = (
     <>
       {src ? (
@@ -90,7 +94,12 @@ export default function MomentCard({ sb, clips, expected, index }: { sb: StoryMe
         // Fără video încă: montajul lucrează; iconița pulsează discret.
         <span className="mc-working" aria-hidden="true"><span className="mc-working-ic"><Icon name="clip" size={20} /></span></span>
       )}
-      <span className={`pill pill-${tone} mc-state`}>{state}</span>
+      {nets.length > 0 ? (
+        // Publicat: pastila verde cu iconița fiecărei rețele (Instagram, TikTok), în locul stării
+        <span className="pill pill-green mc-state mc-published" title={`Publicat pe ${nets.map(platformLabel).join(' și ')}`}>
+          Publicat{nets.map((n) => <Icon key={n} name={n === 'tiktok' ? 'tiktok' : 'instagram'} size={14} />)}
+        </span>
+      ) : <span className={`pill pill-${tone} mc-state`}>{state}</span>}
       <span className="mc-shade" aria-hidden="true" />
       <span className="mc-caption">
         <span className="mc-title">{title}</span>

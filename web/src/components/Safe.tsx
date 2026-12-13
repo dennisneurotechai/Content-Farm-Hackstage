@@ -1,4 +1,5 @@
 import { Component, useEffect, useState, type ReactNode } from 'react'
+import Icon from './Icon'
 
 // Un ecran care cade nu mai lasă pagina albă (bug-ul „Acordul”): arată eroarea și un buton de reîncărcare.
 export class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
@@ -10,7 +11,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
       <section className="card empty">
         <h2 style={{ fontSize: 20 }}>Ecranul nu s-a putut afișa</h2>
         <p className="muted small">{this.state.error.message}</p>
-        <button type="button" className="btn btn-secondary" onClick={() => location.reload()}>Reîncarcă</button>
+        <button type="button" className="btn btn-secondary" onClick={() => location.reload()}><Icon name="retry" size={16} />Reîncarcă</button>
       </section>
     )
   }

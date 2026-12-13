@@ -56,7 +56,7 @@ export default function Documentare() {
         subtitle="Fișa de referințe pe temă: ce recunoaște publicul, cum îl folosim, ce nu atingem."
         meta={sheets === null ? ' ' : sheets.length ? `${sheets.length} ${sheets.length === 1 ? 'fișă' : 'fișe'} · ultima ${when(sheets[0].created_at)}` : 'Nicio fișă încă'}
         tabs={<nav className="tabs" aria-label="Secțiunea Trenduri"><NavLink to="/trenduri" end>Trenduri</NavLink><NavLink to="/documentare" end>Documentare</NavLink></nav>}
-        actions={sheet && !approved ? <button type="button" className="btn btn-primary btn-sm tr-scan" onClick={() => approve(sheet)}>Aprobă fișa</button> : undefined}
+        actions={sheet && !approved ? <button type="button" className="btn btn-primary btn-sm tr-scan" onClick={() => approve(sheet)}><Icon name="check" size={16} />Aprobă fișa</button> : undefined}
       />
 
       {sheets === null ? (
@@ -66,7 +66,7 @@ export default function Documentare() {
           <span className="bubble"><Icon name="doc" size={30} /></span>
           <h2 className="tr-empty-title">Nicio fișă de documentare încă</h2>
           <p className="muted">Când pornești un brief, sistemul scrie fișa de referințe pentru tema lui. O găsești aici, gata de aprobat.</p>
-          <Link to="/briefuri" className="btn btn-primary btn-sm">Vezi brief-urile</Link>
+          <Link to="/briefuri" className="btn btn-primary btn-sm"><Icon name="doc" size={16} />Vezi brief-urile</Link>
         </section>
       ) : (
         <div className={`tr-doc${sheets.length > 1 ? '' : ' single'}`}>
