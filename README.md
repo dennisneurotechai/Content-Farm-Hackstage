@@ -10,10 +10,10 @@
 </p>
 
 <p align="center">
-  <a href="https://hackstage.neurotechagency.net/neurotech-ai.mp4"><img src="docs/readme/btn-video.svg" alt="Vezi video-ul de prezentare, 1:20" height="52"></a>
-  <a href="https://hackstage.neurotechagency.net"><img src="docs/readme/btn-app.svg" alt="Aplicația live" height="52"></a>
-  <a href="https://hackstage.neurotechagency.net/prezentare/"><img src="docs/readme/btn-prezentare.svg" alt="Prezentarea pe o pagină" height="52"></a>
-  <a href="Prezentare-Content-Farm.pdf"><img src="docs/readme/btn-pdf.svg" alt="Prezentarea PDF, 12 slide-uri" height="52"></a>
+  <a href="https://hackstage.neurotechagency.net"><img src="https://img.shields.io/badge/Aplica%C8%9Bia_live-0E9F6E?style=for-the-badge" alt="Aplicația live"></a>
+  <a href="https://hackstage.neurotechagency.net/prezentare/"><img src="https://img.shields.io/badge/Prezentarea-E8590C?style=for-the-badge" alt="Prezentarea pe o pagină"></a>
+  <a href="Prezentare-Content-Farm.pdf"><img src="https://img.shields.io/badge/PDF-12_slide--uri-C2255C?style=for-the-badge" alt="Prezentarea PDF"></a>
+  <a href="https://hackstage.neurotechagency.net/neurotech-ai.mp4"><img src="https://img.shields.io/badge/Video-1:20-2E44CE?style=for-the-badge" alt="Video de prezentare"></a>
 </p>
 
 <p align="center">
