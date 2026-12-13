@@ -22,11 +22,12 @@ const NAV: NavItem[] = [
 ]
 // Butonul „+ Creează”: felurile de a porni producția, într-un singur loc. Scurtmetrajul scos din meniu (Cristian, 13 dec);
 // pagina /scurtmetraj rămâne, doar că nu mai e oferită de aici.
-const CREATE: { to: string; label: string; hint: string }[] = [
-  { to: '/briefuri/nou', label: 'Clip dintr-o idee', hint: 'Scrii ideea, sistemul face clipul' },
-  { to: '/clipping', label: 'Clipuri dintr-o emisiune', hint: 'Un link sau un fișier, momentele bune tăiate vertical' },
-  { to: '/avatare/nou', label: 'Avatar nou', hint: 'Un artist sau un personaj, din poze, cu planșele lui' },
-  { to: '/recuzita', label: 'Obiect de recuzită', hint: 'Biletul, un logo, un obiect: poza devine referința exactă' },
+// Fiecare intrare: iconița, numele și o descriere scurtă (încape pe un rând în meniul de 340 px)
+const CREATE: { to: string; label: string; hint: string; icon: IconName }[] = [
+  { to: '/briefuri/nou', label: 'Clip dintr-o idee', hint: 'Scrii ideea, sistemul face clipul', icon: 'sparkle' },
+  { to: '/clipping', label: 'Clipuri dintr-o emisiune', hint: 'Momentele bune, tăiate vertical', icon: 'scissors' },
+  { to: '/avatare/nou', label: 'Avatar nou', hint: 'Un artist sau un personaj, din poze', icon: 'user-plus' },
+  { to: '/recuzita', label: 'Obiect de recuzită', hint: 'Poza lui devine referința exactă', icon: 'image' },
 ]
 // Numele paginii-părinte, pentru legătura „‹ Înapoi” de deasupra titlului (paginile de detaliu)
 const PARENT_LABEL: Record<string, string> = { '/briefuri': 'Brief-uri', '/clipuri': 'Clipuri', '/avatare': 'Avatare', '/joburi': 'Joburi', '/trenduri': 'Trenduri' }
@@ -81,11 +82,11 @@ export default function Shell() {
             <Icon name="plus" size={18} /><span className="create-text">Creează</span>
           </button>
           {open === 'create' && (
-            <div className="menu" role="menu" style={{ right: 0, width: 320 }}>
+            <div className="menu create-menu" role="menu" style={{ right: 0, width: 340 }}>
               {CREATE.map((c) => (
-                <button key={c.to} type="button" role="menuitem" className="menu-item" onClick={() => go(c.to)}>
-                  <span style={{ display: 'block', fontWeight: 600 }}>{c.label}</span>
-                  <span className="muted" style={{ display: 'block', fontSize: 13, marginTop: 2 }}>{c.hint}</span>
+                <button key={c.to} type="button" role="menuitem" className="menu-item create-item" onClick={() => go(c.to)}>
+                  <span className="create-ico"><Icon name={c.icon} size={18} /></span>
+                  <span className="create-body"><b>{c.label}</b><small>{c.hint}</small></span>
                 </button>
               ))}
             </div>

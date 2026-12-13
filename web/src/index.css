@@ -659,3 +659,12 @@ textarea.input { border-radius: var(--r-ctl); }
 
 /* Insigna „Publicat” de pe carduri (MomentCard): pastila verde cu iconițele rețelelor */
 .mc-published { display: inline-flex; align-items: center; gap: 5px; }
+
+/* Meniul „+ Creează” (Shell.tsx): iconița într-un pătrat, alături numele și descrierea, una sub alta */
+.create-item { gap: 12px; padding: 10px 12px; }
+.create-ico { flex: none; width: 36px; height: 36px; border-radius: 10px; background: rgba(46, 68, 206, 0.08); color: var(--royal);
+  display: flex; align-items: center; justify-content: center; }
+.create-ico svg { opacity: 1; }
+.create-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.create-body b { font-weight: 600; font-size: 15px; line-height: 1.3; }
+.create-body small { font-size: 13px; line-height: 1.35; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
